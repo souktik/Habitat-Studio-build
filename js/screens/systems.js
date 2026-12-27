@@ -117,7 +117,7 @@ export function render(root, app) {
     const button = [...side.querySelectorAll('.seg')].find((x) => x.textContent === focus);
     if (button) button.focus({ preventScroll: true });
   }
-  const list = functionList(app, (id) => {
+  const pick = (id) => {
     chosen = id;
     learning = false;
     for (const button of list.children) {
@@ -128,12 +128,18 @@ export function render(root, app) {
     fill();
     side.scrollTop = 0;
     if (window.matchMedia && window.matchMedia('(max-width:1080px)').matches) side.scrollIntoView({ block: 'start' }); // one column: the panel is below the list
-  });
+  };
+  const list = functionList(app, pick), picture = h('div', { class: 'slot' });
   fill();
   root.append(h('div', { class: 'grid' },
     h('section', { class: 'col side', 'aria-label': 'Functions' }, list, startButtons(app)),
     h('section', { class: 'col', 'aria-label': 'Your base' }, totals(app),
-      h('div', { class: 'panel base3d' }, h('div', { class: 'row' }, h('h2', null, 'Your base')),
-        h('div', { class: 'slot', id: 'base-3d' }, h('span', { class: 'muted' }, 'The 3D picture of your base will be here.')))),
+      h('div', { class: 'panel base3d' }, h('div', { class: 'row' }, h('h2', null, 'Your base'), h('span', { class: 'small muted' }, 'Tap a part to choose it · drag to turn')), picture)),
     side));
+  // three.js is large, so the rest of the screen does not wait for it.
+  let shown = null, over = false;
+  import('../three/stage.js').then(({ stage }) => {
+    if (!over) shown = stage(picture, app, { view: 'systems', names: true, soil: true, small: true, label: 'Small 3D picture of your base', onTap: pick });
+  }).catch((error) => { console.error(error); picture.textContent = 'The 3D picture could not be loaded.'; });
+  return () => { over = true; if (shown) shown.stop(); };
 }

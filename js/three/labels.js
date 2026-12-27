@@ -1,0 +1,64 @@
+// Name labels: finds where each one goes, keeps them from covering each other, and draws them on the page or in a saved picture.
+import { Ray, Vector3 } from 'three';
+import { h } from '../dom.js';
+
+const FONT = '600 12px Raleway, sans-serif', BIG = '700 13px Raleway, sans-serif', TALL = 22, PAD = 8, GAP = 3;
+let pen = null;
+function widthOf({ text, main }) {
+  if (!pen) pen = document.createElement('canvas').getContext('2d');
+  pen.font = main ? BIG : FONT;
+  return Math.ceil(pen.measureText(text).width) + PAD * 2;
+}
+
+// labels: [{ at: Vector3, text, main }]. Returns the ones that fit in width × height: { text, main, x, y, w, px, py }.
+// x, y: top left corner; px, py: the point it names. Module names are placed first, then the nearest things.
+// solids: the modules, as { inverse (matrix), box }. The name of something behind a module is left out.
+export function place(labels, camera, width, height, keepOut = [], solids = []) {
+  const spot = new Vector3(), taken = [...keepOut], out = [];
+  const eyes = solids.map(({ inverse }) => camera.position.clone().applyMatrix4(inverse)), hit = new Vector3();
+  const hidden = ({ at, main }) => !main && solids.some(({ inverse, box }, i) => {
+    const way = at.clone().applyMatrix4(inverse).sub(eyes[i]), far = way.length();
+    return new Ray(eyes[i], way.normalize()).intersectBox(box, hit) !== null && hit.distanceTo(eyes[i]) < far - 0.5;
+  });
+  const seen = labels.filter((label) => !hidden(label)).map((label) => { spot.copy(label.at).project(camera); return { ...label, px: (spot.x + 1) / 2 * width, py: (1 - spot.y) / 2 * height, z: spot.z }; })
+    .filter((l) => l.z < 1 && l.z > -1 && l.px > 0 && l.px < width && l.py > 0 && l.py < height + TALL)
+    .sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0) || a.z - b.z);
+  const free = (x, y, w) => y >= 2 && !taken.some((t) => x < t.x + t.w + GAP && x + w + GAP > t.x && y < t.y + t.h + GAP && y + TALL + GAP > t.y);
+  for (const label of seen) {
+    const w = widthOf(label), x = Math.min(width - w - 4, Math.max(4, label.px - w / 2));
+    for (const lift of [0, 1, 2, 3]) { // step upwards until there is room; a name with no room is left out
+      const y = Math.max(4, label.py - TALL) - lift * (TALL + GAP);
+      if (!free(x, y, w)) continue;
+      taken.push({ x, y, w, h: TALL });
+      out.push({ text: label.text, main: label.main, px: label.px, py: label.py, x, y, w });
+      break;
+    }
+  }
+  return out;
+}
+
+export function show(layer, placed) {
+  layer.replaceChildren(...placed.map((l) => [
+    l.py - TALL - l.y > 4 && h('i', { style: `left:${l.px.toFixed(1)}px;top:${(l.y + TALL).toFixed(1)}px;height:${(l.py - TALL - l.y).toFixed(1)}px` }),
+    h('span', { class: l.main ? 'main' : null, style: `width:${l.w}px;transform:translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)` }, l.text)
+  ]).flat().filter(Boolean));
+}
+
+// The same labels on a 2D canvas that is `scale` times as large as the page.
+export function paint(ctx, placed, scale) {
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  placed.forEach((l) => {
+    if (l.py - TALL - l.y > 4) { ctx.fillStyle = 'rgba(246,246,246,.6)'; ctx.fillRect(l.px - 0.5, l.y + TALL, 1, l.py - TALL - l.y); }
+    ctx.fillStyle = 'rgba(5,8,15,.78)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(l.x, l.y, l.w, TALL, 6); else ctx.rect(l.x, l.y, l.w, TALL);
+    ctx.fill();
+    ctx.fillStyle = l.main ? '#F6F6F6' : '#C9D3D6';
+    ctx.font = l.main ? BIG : FONT;
+    ctx.fillText(l.text, l.x + l.w / 2, l.y + TALL / 2 + 0.5);
+  });
+  ctx.restore();
+}
