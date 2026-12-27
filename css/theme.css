@@ -151,13 +151,13 @@ canvas.view{display:block;width:100%;height:100%;border-radius:12px;background:v
 .plan.site{touch-action:pan-y pinch-zoom}
 .plan.site [data-key]{cursor:move;touch-action:none}
 .plan.site [tabindex]:focus{outline:0}
-.plan.site [tabindex]:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
 .plan .lines{fill:none;stroke:rgba(208,227,255,.12);stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}
 .plan .pad{fill:transparent;stroke:transparent;pointer-events:all}
 .plan .item{stroke:var(--bg);stroke-width:1px;vector-effect:non-scaling-stroke}
 .plan .body{stroke:#3A4560;stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .plan .body.on{stroke:var(--blue);stroke-width:5px}
 .plan .body.bad{stroke:var(--pink);stroke-width:5px}
+.plan.site .item:focus-visible,.plan.site :focus-visible .body{stroke:#FFFFFF;stroke-width:5px} /* an outline would be measured in metres */
 .plan .texts{fill:var(--muted);font-weight:700;text-anchor:middle;pointer-events:none}
 .plan .texts .id{fill:#08111F}
 .planbar{align-items:center}
