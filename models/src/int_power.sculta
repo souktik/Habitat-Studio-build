@@ -1,0 +1,12 @@
+# Power rack: battery drawers below, switches and meters above. 1.05 x 0.86 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+_side = box(0.05, 0.86, 1.94, at=(0.5,0,1.03))
+_shell = [_side, _side | mirror(x), box(1.05, 0.86, 0.1, at=(0,0,0.05)), box(1.05, 0.86, 0.06, at=(0,0,1.97)), box(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
+frame = _shell | mat("main", color=(1.000,0.831,0.361), roughness=0.6)
+drawers = [box(0.92, 0.72, 0.26, at=(0,-0.04,0.27+i*0.29)) for i in range(4)] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+handles = [box(0.36, 0.04, 0.04, at=(-0.15,-0.41,0.27+i*0.29)) for i in range(4)] + [box(0.94, 0.68, 0.03, at=(0,-0.04,0.415+i*0.29)) for i in range(4)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+panel = box(0.92, 0.6, 0.52, at=(0,0.0,1.63)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+switches = [box(0.06, 0.05, 0.12, at=(-0.36+i*0.1,-0.31,1.5)) for i in range(8)] | mat("main", color=(1.000,0.831,0.361), roughness=0.6)
+meters = [box(0.24, 0.03, 0.18, at=(x,-0.305,1.75)) for x in [-0.28,0.02]] | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
+lights = [box(0.14, 0.03, 0.05, at=(0.33,-0.405,0.27+i*0.29)) for i in range(4)] + [box(0.05, 0.03, 0.05, at=(0.25+i*0.09,-0.305,1.75)) for i in range(3)] | mat("light", color=(0.51,0.92,0.55), emissive=(0.3,0.8,0.35))
+cables = [tube([(x,-0.29,1.42), (x,-0.36,1.36), (x,-0.36,1.3)], r=0.022, segs=8) for x in [-0.3,-0.2,-0.1]] | mat("warm", color=(0.93,0.47,0.27), roughness=0.6) | smooth(50)

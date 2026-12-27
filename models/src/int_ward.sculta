@@ -1,0 +1,10 @@
+# Wardroom table with four stools, food trays and mugs. 1.8 x 1.4 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+table = extrude2d(rect2d(1.26, 0.86, r=0.16), 0.72, 0.78) | mat("main", color=(0.902,0.816,0.541), roughness=0.6)
+legs = [cyl(r=0.06, h=0.7, segs=16, at=(0,0,0.37)), cyl(r=0.3, h=0.04, segs=24, at=(0,0,0.02)), box(0.9, 0.08, 0.05, at=(0,0,0.695))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6) | smooth(35)
+_stool = cyl(r=0.19, h=0.07, segs=24, at=(0,0,0.455))
+seats = [_stool | move(x,y,0) for x in [-0.71,0.71] for y in [-0.51,0.51]] | mat("main", color=(0.902,0.816,0.541), roughness=0.6) | smooth(35)
+stands = [cyl(r=0.035, h=0.4, segs=12, at=(x,y,0.22)) for x in [-0.71,0.71] for y in [-0.51,0.51]] + [cyl(r=0.17, h=0.03, segs=24, at=(x,y,0.015)) for x in [-0.71,0.71] for y in [-0.51,0.51]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+trays = [box(0.3, 0.22, 0.03, at=(x,y,0.79)) for x in [-0.36,0.36] for y in [-0.25,0.25]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+food = [box(0.12, 0.1, 0.04, at=(x-0.05,y,0.815)) for x in [-0.36,0.36] for y in [-0.25,0.25]] + [cyl(r=0.035, h=0.1, segs=14, at=(x,0,0.825)) for x in [-0.3,0.3]] | mat("warm", color=(0.93,0.47,0.27), roughness=0.6)
+tablet = box(0.24, 0.16, 0.02, at=(0,0,0.785)) | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
