@@ -6,8 +6,7 @@
 - js/dom.js: h, s, clear. js/state.js: `app`, as in SPEC, plus app.save() (object for a design file) and app.open(object) (true or false).
 - js/source.js: sourceTag(kind, sourceId, figureName) makes the tag button that opens the source. kind: published, maker claim, reported, estimate, calculated. Not in the SPEC file map; every screen can use it.
 - js/app.js: five-step top bar, Build tabs, "Coming next", bottom bar, page address (#build/library).
-- js/screens/site.js: step 1.
-- js/screens/systems.js: Build > Systems. List of 12 functions, totals, choice panel, lesson.
+- js/screens/site.js: step 1. js/screens/systems.js: Build > Systems. List of 12 functions, totals, choice panel, lesson.
 - js/systems/choices.js: choices and figures of each function (v2 panel() texts); every figure has [kind, source id]. lessons.js: its two lesson lines.
 - js/systems/sums.js: asks the engine questions such as "how much water is enough" by trying designs on it.
 - js/totals.js: the strip of live totals (moved out of systems.js), for every Build screen.
@@ -51,8 +50,7 @@
 
 ## Known problems
 - E.editableLayout returns connectors as [place, place, kind], but design.design needs {a, b, t} with module ids, or they vanish. edit.js converts them.
-- Placing an item copies the automatic layout into design.design, so "Back to automatic layout" on the site plan also removes the items.
-- On a round floor the engine only keeps the middle 0.8 m clear.
+- Placing an item copies the automatic layout into design.design, so "Back to automatic layout" on the site plan also removes the items. On a round floor the engine keeps only the middle 0.8 m clear.
 - E.exits names modules by place in the list, so checks.js swaps in the real ids.
 - Save and Open file buttons, shown in reference picture 03, are left for the Share screen.
 - Not carried over from v2: the flight path sketch on the Mars Site screen, and in the lessons the numbered steps on the 3D model and the quick check question.
