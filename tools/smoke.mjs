@@ -75,6 +75,29 @@ for (const file of files) {
   }
 }
 
+// Interior: add one of each item, turn and remove one, export, arrange, and clear.
+async function interior(page, press) {
+  const named = async (name) => {
+    const all = [...page.querySelectorAll('main button')], i = all.findIndex((x) => x.textContent === name);
+    if (i < 0) return fail(`no button "${name}"`);
+    return press('main button', i);
+  };
+  const items = () => E.layout(app.c).items.length, start = items(), kinds = page.querySelectorAll('[data-item]').length;
+  for (let k = 0; k < kinds; k += 1) await press('[data-item]', k);
+  if (items() !== start + kinds) fail(`${items() - start} items were added, not ${kinds}`);
+  await named('Turn');
+  await named('Remove');
+  if (items() !== start + kinds - 1) fail('Remove did not remove one item');
+  let file = null;
+  URL.createObjectURL = (blob) => { file = blob; return 'blob:test'; };
+  window.HTMLAnchorElement.prototype.click = () => {};
+  await named('Export schedule');
+  if (!file || (await file.text()).split('\r\n').length < items() + 3) fail('the room schedule is missing or too short');
+  await named('Arrange all for me');
+  if (!items() || page.querySelector('.ring.bad')) fail('the automatic arrangement is empty or has red outlines');
+  await named('Clear deck');
+}
+
 // 2. The whole app: open every step and tab by pressing its button.
 where = 'app';
 try {
@@ -102,6 +125,7 @@ try {
       for (let u = 0; u < page.querySelectorAll('.tabs.sub .seg').length; u += 1) {
         await press('.tabs.sub .seg', u);
         for (let k = 0; k < page.querySelectorAll('[data-add]').length; k += 1) await press('[data-add]', k); // Site plan: add one module of each kind
+        if (page.querySelector('[data-item]')) await interior(page, press);
       }
     }
   }

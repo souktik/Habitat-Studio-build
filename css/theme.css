@@ -169,6 +169,26 @@ canvas.view{display:block;width:100%;height:100%;border-radius:12px;background:v
 .modcard .val{font-size:16px}
 .sizename{flex:0 0 62px}
 .seg.join{flex:none}
+/* Build > Interior */
+.plan .deck{fill:#1B2640;stroke:var(--blue);stroke-width:3px;vector-effect:non-scaling-stroke}
+.plan .aisle{fill:rgba(208,227,255,.12);pointer-events:none}
+.plan.floor .body{stroke:var(--bg)}
+.plan .body.shelter{fill-opacity:.3}
+.plan .name{fill:#08111F;font-weight:700;text-anchor:middle;pointer-events:none}
+.plan .name.shelter{fill:var(--blue)}
+.plan .rings{fill:none;pointer-events:none}
+.plan .rings rect{stroke:none;vector-effect:non-scaling-stroke}
+.plan .rings .dashes{stroke:var(--blue);stroke-width:1.5px;stroke-dasharray:7 4}
+.plan .ring.bad .red{stroke:#FF2F4F;stroke-width:4px}
+.plan .ring.on .white{stroke:#FFFFFF;stroke-width:3px}
+.gap{width:12px}
+.swatch{display:inline-block;margin-right:6px}
+.floorhead h2{margin:0}
+.itemcard{min-height:72px}
+.score{font-size:30px}
+.good{color:var(--green)}
+.short{color:var(--orange)}
+.bad.small{color:#FF8A9C}
 @media (max-width:640px){
 .hdr{gap:10px;justify-content:space-between}
 .rail{order:3;gap:4px;flex-wrap:nowrap}
