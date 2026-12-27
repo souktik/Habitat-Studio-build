@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Habitat simulator, playable</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&family=Michroma&display=swap">
+<style>
+body{margin:0;background:#05080F}
+*{box-sizing:border-box;font-variant-numeric:lining-nums tabular-nums !important}
+button,input,textarea{font-family:Raleway,sans-serif}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+.root{min-height:900px;padding:12px 16px;background:#05080F;color:#F6F6F6;font:400 14px/1.4 Raleway,sans-serif;display:flex;flex-direction:column;gap:10px}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.brand{font-family:Michroma,sans-serif;font-size:16px;letter-spacing:2px;flex:0 0 auto}
+.rail{flex:1 1 520px;display:flex;gap:8px;justify-content:center}
+.step{flex:1 1 0;max-width:176px;min-height:44px;border-radius:100px;border:1px solid rgba(208,227,255,0.3);background:rgba(208,227,255,0.06);color:#D0E3FF;font-weight:600;font-size:13px}
+.step.on{background:#D0E3FF;color:#08111F;font-weight:700;border-color:#D0E3FF}
+.step.done{border-color:#A9D18E;color:#A9D18E}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:100px;border:1px solid rgba(208,227,255,0.26);color:#C9D3D6;font-size:13px}
+h1{margin:0;font-size:22px;line-height:1.2;font-weight:700}
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:12px;align-items:stretch;flex:1 1 auto}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.side{max-height:max(720px,calc(100vh - 164px));overflow:auto}
+.side>*{flex:none}
+.side{padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(208,227,255,0.35) transparent}
+@media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr)}.rail{flex-basis:100%;flex-wrap:wrap}.side{max-height:none}}
+.panel{border:1px solid rgba(208,227,255,0.26);border-radius:16px;background:rgba(208,227,255,0.08);padding:10px 12px}
+.panel h2{margin:0 0 6px;font-size:14px;color:#D0E3FF;font-weight:700}
+.muted{color:#C9D3D6}
+.small{font-size:12px}
+.blk{display:block}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stack{display:flex;flex-direction:column;gap:6px}
+.fpath{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:center}
+@media (max-width:640px){.fpath{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;text-align:left;border-radius:12px;border:1px solid rgba(208,227,255,0.24);background:rgba(208,227,255,0.05);color:#F6F6F6;font-size:14px}
+.opt.on{border:2px solid #A9D18E;background:rgba(169,209,142,0.14)}
+.fnb{display:flex;align-items:center;gap:10px;width:100%;min-height:45px;padding:3px 10px;text-align:left;border-radius:12px;border:1px solid rgba(208,227,255,0.18);background:rgba(208,227,255,0.05);color:#F6F6F6;font-size:13px;line-height:1.25}
+.fnb.on{border:2px solid #D0E3FF;background:rgba(208,227,255,0.16)}
+.dot{flex:none;width:12px;height:12px;border-radius:50%}
+.seg{flex:1 1 0;min-height:44px;padding:4px 6px;border-radius:10px;border:1px solid rgba(208,227,255,0.28);background:transparent;color:#F6F6F6;font-size:13px;font-weight:600;line-height:1.2}
+.seg.on{background:#A9D18E;color:#0B1208;border-color:#A9D18E;font-weight:700}
+.pm{min-width:44px;height:44px;border-radius:12px;border:1px solid rgba(208,227,255,0.36);background:rgba(208,227,255,0.1);color:#F6F6F6;font-size:20px;font-weight:700}
+.pm.big{font-size:14px}
+.val{text-align:center;font-size:20px;font-weight:700;flex:1 1 auto}
+.tag{flex:none;min-height:32px;min-width:44px;padding:0 10px;border-radius:100px;border:1px solid rgba(208,227,255,0.45);background:transparent;color:#D0E3FF;font-size:11px;font-weight:700;white-space:nowrap}
+.tag.E{border-style:dashed;border-color:#FFB86B;color:#FFB86B}
+.tag.M,.tag.R{border-color:#FFB86B;color:#FFB86B}
+.fig{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(208,227,255,0.14);font-size:13px}
+.link{min-height:44px;min-width:44px;border:0;background:transparent;color:#D0E3FF;font-size:13px;font-weight:700;text-decoration:underline}
+.cta{min-height:46px;padding:0 24px;border-radius:100px;border:0;background:#A9D18E;color:#0B1208;font-size:15px;font-weight:700}
+.ghost{min-height:46px;padding:0 20px;border-radius:100px;border:1px solid rgba(208,227,255,0.36);background:transparent;color:#D0E3FF;font-size:14px;font-weight:600}
+.ftr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.num{flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:13px;color:#08111F}
+.stepline{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(208,227,255,0.14)}
+.scene{display:block;width:100%;height:100%;min-height:400px;border-radius:12px;background:#0D1322;cursor:grab;touch-action:none;user-select:none}
+.cam{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.cam button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.42);background:rgba(5,8,15,0.85);color:#F6F6F6;font-size:19px;font-weight:700}
+.flow{stroke-dasharray:9 7;animation:flow 0.9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{flex:1 1 110px;border:1px solid rgba(208,227,255,0.26);border-radius:14px;background:rgba(208,227,255,0.08);padding:6px 10px}
+.tile strong{display:block;font-size:16px;white-space:nowrap}
+.bar{height:8px;border-radius:8px;background:rgba(208,227,255,0.16);overflow:hidden}
+.fill{height:8px;border-radius:8px;background:#A9D18E}
+.why{border:2px solid #FFB86B;border-radius:16px;background:rgba(255,184,107,0.12);padding:10px 12px}
+.ok{border:2px solid #A9D18E;border-radius:16px;background:rgba(169,209,142,0.12);padding:10px 12px}
+.thumb{display:block;width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none}
+.field{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(208,227,255,0.36);background:#0D1322;color:#F6F6F6;font-size:14px}
+.pop{position:fixed;right:16px;bottom:72px;width:360px;max-width:calc(100vw - 32px);z-index:9;background:#0D1322;border:2px solid #D0E3FF;border-radius:18px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,0.6)}
+.pop a{color:#D0E3FF;word-break:break-all;user-select:all}
+.rockets{display:flex;gap:6px;overflow-x:auto}
+.rk{flex:1 1 0;min-width:80px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;border-radius:14px;border:1px solid rgba(208,227,255,0.24);background:#071025;padding:6px 2px 8px;color:#F6F6F6;font-size:12px;line-height:1.25}
+.rk.on{border:2px solid #A9D18E;background:#0B1A2E}
+.rk svg{display:block;max-width:100%}
+.rk strong{display:flex;align-items:center;justify-content:center;min-height:32px;text-align:center}
+.grid.wide{grid-template-columns:minmax(0,1fr)}
+.grid.wide>.side{display:none}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:10px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.facts.two2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wrap{display:flex;flex-wrap:wrap;gap:6px}
+.wrap>.seg{flex:1 1 auto}
+.chipbtn{flex:none;min-height:40px;padding:0 14px;border-radius:100px;border:1px solid rgba(208,227,255,0.36);background:rgba(208,227,255,0.06);color:#F6F6F6;font-size:13px;font-weight:600}
+.chipbtn.on{background:#D0E3FF;border-color:#D0E3FF;color:#08111F;font-weight:700}
+.loopbar{display:flex;flex-wrap:wrap;gap:12px}
+.loopbar>*{flex:1 1 240px}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:10px;align-items:start}
+.libgrid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:10px;align-items:start}
+@media (max-width:980px){.studio,.libgrid{grid-template-columns:minmax(0,1fr)}}
+.plan{display:block;width:100%;height:clamp(360px,62vh,720px);border-radius:12px;background:#10182A;touch-action:none;user-select:none}
+.plan.floor{height:clamp(300px,46vh,500px)}
+.glbox{position:relative;width:100%;height:clamp(380px,62vh,720px)}
+.glbox.inner{height:300px}
+.glbox.film{height:auto;aspect-ratio:16/9}
+canvas.view{display:block;width:100%;height:100%;border-radius:12px;background:#0D1322;touch-action:none;cursor:grab}
+.filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}
+.filebtn input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.filebtn:focus-within{outline:2px solid #FFFFFF}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:max(640px,calc(100vh - 240px));overflow:auto;align-content:start}
+.lcard{display:flex;flex-direction:column;gap:2px;text-align:left;border-radius:14px;border:1px solid rgba(208,227,255,0.24);background:#071025;color:#F6F6F6;padding:8px;font-size:13px;line-height:1.25}
+.lcard.on{border:2px solid #A9D18E;background:#0B1A2E}
+.lcard svg{display:block;width:100%;height:84px}
+.charts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:10px}
+.chart svg{display:block;width:100%;height:auto;cursor:crosshair}
+.hbar{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.stackbar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:rgba(208,227,255,0.1);margin:2px 0 6px}
+.grid.graphs{grid-template-columns:300px minmax(0,1fr)}
+.grid.graphs>aside.side{display:none}
+@media (max-width:1080px){.grid.graphs{grid-template-columns:minmax(0,1fr)}}
+.savelink{display:flex;align-items:center;justify-content:center;text-decoration:none}
+</style>
+</helmet>
+<div class="root">
+  <header class="hdr">
+    <div class="brand">LASAR LAB</div>
+    <nav class="rail" aria-label="Steps">
+      <sc-for list="{{ rail }}" as="r" hint-placeholder-count="5"><button type="button" class="step {{ r.cls }}" onClick="{{ r.go }}">{{ r.label }}</button></sc-for>
+    </nav>
+    <div class="chip">{{ siteChip }}</div>
+  </header>
+  <h1>{{ title }}</h1>
+  <main class="grid {{ gridCls }}">
+
+    <section class="col side" aria-label="Choices">
+      <sc-if value="{{ isSite }}" hint-placeholder-val="{{ true }}">
+        <sc-for list="{{ sites }}" as="s" hint-placeholder-count="3">
+          <button type="button" class="opt {{ s.cls }}" onClick="{{ s.pick }}"><img class="thumb" src="{{ s.img }}" alt=""><span><strong class="blk">{{ s.name }}</strong><span class="small muted">{{ s.line }}</span></span></button>
+        </sc-for>
+        <div class="panel"><h2>Crew</h2><div class="row"><button type="button" class="pm" aria-label="One crew member fewer" onClick="{{ crewDown }}">−</button><span class="val">{{ crew }} <span class="small muted">people</span></span><button type="button" class="pm" aria-label="One crew member more" onClick="{{ crewUp }}">+</button></div></div>
+        <sc-if value="{{ notMarsSite }}" hint-placeholder-val="{{ true }}">
+        <div class="panel"><h2>Stay on the surface</h2><div class="row" style="gap: 4px"><sc-for list="{{ dayChoices }}" as="d" hint-placeholder-count="5"><button type="button" class="seg {{ d.cls }}" onClick="{{ d.pick }}">{{ d.text }}</button></sc-for></div></div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}">
+        <div class="stack" style="gap: 3px" role="group" aria-label="Critical functions">
+          <sc-for list="{{ fns }}" as="x" hint-placeholder-count="12"><button type="button" class="fnb {{ x.cls }}" aria-pressed="{{ x.pressed }}" onClick="{{ x.pick }}"><span class="dot" style="background: {{ x.color }}"></span><span style="flex: 1 1 auto; min-width: 0"><strong class="blk">{{ x.name }}</strong><span class="small muted blk">{{ x.sum }}</span></span><span style="flex: none; font-weight: 700; font-size: 12px; color: {{ x.sc }}">{{ x.state }}</span></button></sc-for>
+        </div>
+        <div class="row"><button type="button" class="ghost" style="flex: 1 1 0; padding: 0 8px" onClick="{{ startEmpty }}">Start empty</button><button type="button" class="ghost" style="flex: 1 1 0; padding: 0 8px" onClick="{{ loadSample }}">Load a sample</button></div>
+      </sc-if>
+
+      <sc-if value="{{ isSim }}" hint-placeholder-val="{{ false }}">
+        <div class="panel">
+          <div class="row"><strong style="font-size: 22px">Day {{ day }}</strong><span class="muted">of {{ days }}</span></div>
+          <input type="range" min="0" max="{{ days }}" value="{{ day }}" onChange="{{ setDay }}" aria-label="Mission day" style="width: 100%; height: 36px; accent-color: #A9D18E">
+          <div class="row"><button type="button" class="cta" style="flex: 1 1 0" onClick="{{ run }}">{{ runLabel }}</button><button type="button" class="ghost" onClick="{{ restart }}">Day 0</button></div>
+        </div>
+        <div class="panel"><h2>What happens to your base</h2>
+          <sc-for list="{{ events }}" as="e" hint-placeholder-count="8"><div style="display: flex; align-items: center; gap: 4px; border-bottom: 1px solid rgba(208,227,255,0.14)">
+            <button type="button" onClick="{{ e.jump }}" style="display: flex; flex: 1 1 auto; min-height: 46px; gap: 8px; align-items: center; text-align: left; border: 0; padding: 2px 0; background: transparent; color: {{ e.color }}; font-size: 13px; font-weight: {{ e.weight }}"><span style="width: 52px; flex: none">Day {{ e.day }}</span><span style="flex: 1 1 auto">{{ e.text }}<span class="small muted blk" style="font-weight: 400">{{ e.note }}</span></span><span style="width: 14px; flex: none">{{ e.mark }}</span></button>
+            <sc-if value="{{ e.can }}" hint-placeholder-val="{{ true }}"><button type="button" class="seg {{ e.swCls }}" style="flex: none; width: 44px" aria-label="{{ e.swLabel }}" aria-pressed="{{ e.swPressed }}" onClick="{{ e.toggle }}">{{ e.sw }}</button></sc-if>
+          </div></sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isShare }}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{ survived }}" hint-placeholder-val="{{ true }}">
+          <div class="ok"><strong>Survived all {{ days }} days</strong><div class="muted">{{ siteName }} · {{ massText }} landed · {{ doseText }}</div></div>
+        </sc-if>
+        <sc-if value="{{ notSurvived }}" hint-placeholder-val="{{ false }}">
+          <div class="why"><strong>{{ fail.title }}</strong><div class="small" style="margin: 4px 0 8px">{{ fail.fix }}</div><button type="button" class="cta" style="width: 100%" onClick="{{ fixIt }}">Fix it before posting</button></div>
+        </sc-if>
+        <div class="panel"><h2>Name your base</h2><input class="field" type="text" aria-label="Base name" value="{{ name }}" onChange="{{ setName }}"></div>
+        <div class="panel"><h2>Design note</h2><input class="field" type="text" aria-label="Design note" placeholder="One line about your idea" value="{{ note }}" onChange="{{ setNote }}"></div>
+        <sc-if value="{{ survived }}" hint-placeholder-val="{{ true }}"><button type="button" class="cta" onClick="{{ makePic }}">Make the picture</button></sc-if>
+        <div class="panel"><h2>Build code</h2><input class="field" type="text" readonly aria-label="Build code" value="{{ code }}"><div class="row" style="margin-top: 6px"><button type="button" class="ghost" style="flex: 1 1 0" onClick="{{ copy }}">Copy code</button></div></div>
+        <div class="panel"><h2>Open someone’s code</h2><div class="row"><input class="field" type="text" aria-label="Paste a build code" placeholder="Paste it here" value="{{ codeIn }}" onChange="{{ setCodeIn }}"><button type="button" class="ghost" onClick="{{ openCode }}">Open</button></div></div>
+        <div class="small" role="status" style="color: #A9D18E">{{ codeMsg }}</div>
+      </sc-if>
+
+      <sc-if value="{{ isLaunch }}" hint-placeholder-val="{{ false }}">
+        <div class="panel"><h2>Start from a strategy, or from nothing</h2><div class="wrap"><sc-for list="{{ bat.templates }}" as="t" hint-placeholder-count="4"><button type="button" class="chipbtn" onClick="{{ t.pick }}">{{ t.text }}</button></sc-for></div></div>
+        <div class="panel"><h2>Add a flight</h2><div class="stack"><sc-for list="{{ bat.adds }}" as="a" hint-placeholder-count="10"><button type="button" class="opt" onClick="{{ a.add }}"><span class="dot" style="background: {{ a.color }}"></span><span><strong class="blk">{{ a.name }}</strong><span class="small muted">{{ a.sub }}</span></span></button></sc-for></div></div>
+      </sc-if>
+    </section>
+
+    <section class="col" aria-label="View">
+      <sc-if value="{{ hasTabs }}" hint-placeholder-val="{{ false }}">
+        <div class="row" style="gap: 6px; flex-wrap: wrap"><sc-for list="{{ btabs }}" as="t" hint-placeholder-count="5"><button type="button" class="seg {{ t.cls }}" onClick="{{ t.pick }}">{{ t.text }}</button></sc-for></div>
+      </sc-if>
+      <sc-if value="{{ hasSimTabs }}" hint-placeholder-val="{{ false }}">
+        <div class="row" style="gap: 6px"><sc-for list="{{ simTabs }}" as="t" hint-placeholder-count="3"><button type="button" class="seg {{ t.cls }}" onClick="{{ t.pick }}">{{ t.text }}</button></sc-for></div>
+      </sc-if>
+      <sc-if value="{{ isSite }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ isMarsSite }}" hint-placeholder-val="{{ false }}">
+          <div class="panel"><h2>Flight path to Mars</h2>
+          <div class="fpath">
+            <svg viewBox="0 0 320 240" role="img" aria-label="Schematic of the flight path: solid line out, dashed line back" style="display: block; width: 100%; max-width: 190px; margin: 0 auto">
+              <circle cx="160" cy="120" r="8" fill="#FFD45C"></circle>
+              <circle cx="160" cy="120" r="33" fill="none" stroke="rgba(208,227,255,0.12)"></circle>
+              <circle cx="160" cy="120" r="55" fill="none" stroke="rgba(111,160,224,0.55)"></circle>
+              <circle cx="160" cy="120" r="95" fill="none" stroke="rgba(229,120,80,0.55)"></circle>
+              <path d="{{ art.out }}" fill="none" stroke="#A9D18E" stroke-width="2.5"></path>
+              <path d="{{ art.back }}" fill="none" stroke="#FFB86B" stroke-width="2" stroke-dasharray="6 4"></path>
+              <circle cx="215" cy="120" r="5" fill="#6FA0E0"></circle>
+              <circle cx="{{ art.mx }}" cy="{{ art.my }}" r="5" fill="#E57850"></circle>
+              <text x="4" y="14" fill="#A9D18E" font-size="12" font-weight="700">out</text>
+              <text x="34" y="14" fill="#FFB86B" font-size="12" font-weight="700">back</text>
+              <text x="316" y="234" fill="#9AA3B8" font-size="10" text-anchor="end">Sketch, not to scale</text>
+            </svg>
+            <div><div class="stack"><sc-for list="{{ flights }}" as="o" hint-placeholder-count="3"><button type="button" class="opt {{ o.cls }}" onClick="{{ o.pick }}"><span><strong class="blk">{{ o.name }}</strong><span class="small muted">{{ o.sub }}</span></span></button></sc-for></div>
+            <div class="small muted" style="margin-top: 6px">{{ flightNote }}</div></div></div>
+          </div>
+        </sc-if>
+        <div class="panel" style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px">
+          <div class="row"><h2 style="margin: 0">{{ site.name }}</h2><span class="muted">{{ site.coords }}</span></div>
+          <div style="position: relative; width: 100%; max-width: 660px; aspect-ratio: 1 / 1; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000">
+            <img src="{{ site.img }}" alt="{{ site.alt }}" style="display: block; width: 100%; height: 100%; object-fit: cover">
+            <span aria-hidden="true" style="position: absolute; left: 12px; bottom: 12px; width: 33.333%; height: 8px; border: 2px solid #F6F6F6; border-top: 0"></span>
+            <span style="position: absolute; left: 12px; bottom: 22px; font-weight: 700; text-shadow: 0 0 4px #000">5 km</span>
+          </div>
+          <div class="small muted" style="text-align: center">Real orbital image. {{ site.credit }}</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}">
+        <div class="tiles"><sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5"><div class="tile"><span class="small muted">{{ t.k }}</span><strong style="color: {{ t.c }}">{{ t.v }}</strong></div></sc-for></div>
+      </sc-if>
+
+      <sc-if value="{{ needShell }}" hint-placeholder-val="{{ false }}">
+        <div class="panel"><h2>Choose a shell first</h2><div class="small muted" style="margin-bottom: 8px">The base has no modules yet.</div><button type="button" class="cta" onClick="{{ pickShell }}">Start with rigid modules</button></div>
+      </sc-if>
+
+      <sc-if value="{{ isDesign }}" hint-placeholder-val="{{ false }}">
+        <div class="row" style="gap: 10px; flex-wrap: wrap">
+          <div class="row" style="gap: 4px; flex: 0 1 390px"><sc-for list="{{ modes }}" as="o" hint-placeholder-count="3"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+          <span class="small muted" style="flex: 1 1 200px">{{ dsum }}</span>
+          <button type="button" class="ghost" style="flex: none" onClick="{{ saveDesign }}">Save design file</button>
+          <label class="ghost filebtn">Open file<input type="file" accept=".json,application/json" aria-label="Open a design file" onChange="{{ loadDesign }}"></label>
+        </div>
+        <div class="small" role="status" style="color: #A9D18E">{{ saveMsg }}</div>
+        <sc-if value="{{ hasPdfUrl }}" hint-placeholder-val="{{ false }}"><a href="{{ pdfUrl }}" download="{{ pdfName }}" class="ghost savelink">Save {{ pdfName }}</a></sc-if>
+
+        <sc-if value="{{ isSitePlan }}" hint-placeholder-val="{{ false }}">
+          <div class="studio">
+            <div class="panel stack">
+              <div class="wrap" style="align-items: center"><sc-for list="{{ adds }}" as="a" hint-placeholder-count="4"><button type="button" class="chipbtn" onClick="{{ a.add }}">{{ a.text }}</button></sc-for>
+                <sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}"><button type="button" class="link" onClick="{{ resetLayout }}">Back to automatic layout</button></sc-if></div>
+              <svg class="plan" viewBox="{{ plan.box }}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Site plan seen from above, drawn in metres" onPointerMove="{{ plan.move }}" onPointerUp="{{ plan.up }}" onPointerCancel="{{ plan.up }}">
+                <rect x="-3000" y="-3000" width="6000" height="6000" fill="#10182A" onPointerDown="{{ plan.bg }}"></rect>
+                <sc-for list="{{ plan.grid }}" as="g" hint-placeholder-count="0"><path d="{{ g.d }}" stroke="rgba(208,227,255,0.12)" stroke-width="{{ plan.sw }}" fill="none" style="pointer-events: none"></path></sc-for>
+                <sc-for list="{{ plan.links }}" as="l" hint-placeholder-count="0"><g style="pointer-events: none"><line x1="{{ l.x1 }}" y1="{{ l.y1 }}" x2="{{ l.x2 }}" y2="{{ l.y2 }}" stroke="{{ l.c }}" stroke-width="{{ l.w }}" stroke-dasharray="{{ l.dash }}"></line><circle cx="{{ l.cx }}" cy="{{ l.cy }}" r="{{ l.nr }}" fill="{{ l.c }}"></circle></g></sc-for>
+                <sc-for list="{{ plan.mods }}" as="m" hint-placeholder-count="0"><g transform="{{ m.tr }}" onPointerDown="{{ m.down }}" style="cursor: move">
+                  <sc-for list="{{ m.wheels }}" as="w" hint-placeholder-count="0"><rect x="{{ w.x }}" y="{{ w.y }}" width="1.4" height="0.7" rx="0.3" fill="#5A647C"></rect></sc-for>
+                  <rect x="{{ m.x }}" y="{{ m.y }}" width="{{ m.w }}" height="{{ m.h }}" rx="{{ m.rx }}" fill="{{ m.fill }}" stroke="{{ m.stroke }}" stroke-width="{{ m.sw }}"></rect>
+                  <rect x="{{ m.hx }}" y="{{ m.hy }}" width="{{ m.hw }}" height="1.8" fill="#D9533B"></rect>
+                </g></sc-for>
+                <sc-for list="{{ plan.ext }}" as="x" hint-placeholder-count="0"><path d="{{ x.d }}" fill="{{ x.fill }}" stroke="#05080F" stroke-width="{{ plan.sw }}" onPointerDown="{{ x.down }}" style="cursor: move"></path></sc-for>
+                <sc-for list="{{ plan.texts }}" as="t" hint-placeholder-count="0"><text x="{{ t.x }}" y="{{ t.y }}" font-size="{{ t.fs }}" font-weight="700" fill="{{ t.c }}" text-anchor="middle" style="pointer-events: none">{{ t.text }}</text></sc-for>
+              </svg>
+              <div class="small muted">Grid squares are 5 m. Drag modules and equipment to move them. Red bars are hatches.</div>
+            </div>
+            <div class="stack">
+              <div class="{{ egressCls }} small">{{ egressText }}</div>
+              <sc-for list="{{ warnRows }}" as="w" hint-placeholder-count="0"><div class="why small">{{ w.text }}</div></sc-for>
+              <sc-if value="{{ noCard }}" hint-placeholder-val="{{ true }}"><div class="panel small muted">Tap a module to resize, turn, connect or remove it.</div></sc-if>
+              <sc-if value="{{ hasCard }}" hint-placeholder-val="{{ false }}">
+                <div class="panel stack"><h2 style="margin: 0">{{ card.title }}</h2>
+                  <div class="wrap"><sc-for list="{{ card.types }}" as="o" hint-placeholder-count="4"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+                  <div class="row" style="gap: 4px"><sc-for list="{{ card.orients }}" as="o" hint-placeholder-count="2"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+                  <sc-for list="{{ card.sizes }}" as="z" hint-placeholder-count="3"><div class="row" style="gap: 6px"><span class="small muted" style="width: 62px">{{ z.title }}</span><button type="button" class="pm" aria-label="Less: {{ z.title }}" onClick="{{ z.down }}">−</button><strong class="val" style="font-size: 16px">{{ z.value }}</strong><button type="button" class="pm" aria-label="More: {{ z.title }}" onClick="{{ z.up }}">+</button></div></sc-for>
+                  <div class="row" style="gap: 4px"><button type="button" class="seg {{ card.mobCls }}" onClick="{{ card.mob }}">{{ card.mobText }}</button><button type="button" class="seg {{ card.hatchCls }}" onClick="{{ card.hatch }}">{{ card.hatchText }}</button></div>
+                  <div class="facts two2"><sc-for list="{{ card.facts }}" as="x" hint-placeholder-count="4"><div class="tile"><span class="small muted">{{ x.k }}</span><strong>{{ x.v }}</strong></div></sc-for></div>
+                  <div class="small" style="color: {{ card.fitColor }}">{{ card.fits }}</div>
+                  <div class="small muted">Connector for new links</div>
+                  <div class="wrap"><sc-for list="{{ card.conns }}" as="o" hint-placeholder-count="3"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+                  <button type="button" class="seg {{ card.connCls }}" style="flex: none" onClick="{{ card.connect }}">{{ card.connText }}</button>
+                  <sc-for list="{{ card.links }}" as="k" hint-placeholder-count="1"><div class="row" style="gap: 4px"><span class="small" style="flex: 1 1 auto">{{ k.text }}</span><button type="button" class="tag" onClick="{{ k.swap }}">Change type</button><button type="button" class="tag" aria-label="Remove: {{ k.text }}" onClick="{{ k.cut }}">✕</button></div></sc-for>
+                  <div class="row" style="gap: 6px"><button type="button" class="ghost" style="flex: 1 1 0" onClick="{{ card.copy }}">Duplicate</button><button type="button" class="ghost" style="flex: 1 1 0" onClick="{{ card.remove }}">Delete</button></div>
+                </div>
+              </sc-if>
+              <div class="facts two2"><sc-for list="{{ totals }}" as="x" hint-placeholder-count="4"><div class="tile"><span class="small muted">{{ x.k }}</span><strong>{{ x.v }}</strong></div></sc-for></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ noModules }}" hint-placeholder-val="{{ false }}"><div class="panel">Add a module on the site plan first. The interior is fitted deck by deck.</div></sc-if>
+        <sc-if value="{{ isInside }}" hint-placeholder-val="{{ false }}">
+          <div class="wrap"><sc-for list="{{ modChips }}" as="o" hint-placeholder-count="3"><button type="button" class="chipbtn {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for><span style="width: 16px"></span><sc-for list="{{ deckChips }}" as="o" hint-placeholder-count="0"><button type="button" class="chipbtn {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+          <sc-if value="{{ isAirlockMod }}" hint-placeholder-val="{{ false }}"><div class="panel small muted">This module is an airlock. Nothing else is fitted inside it.</div></sc-if>
+          <sc-if value="{{ hasFloor }}" hint-placeholder-val="{{ true }}">
+            <div class="studio">
+              <div class="stack">
+                <div class="panel stack"><h2 style="margin: 0">{{ floorTitle }}</h2>
+                  <svg class="plan floor" viewBox="{{ fl.box }}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan of this deck, drawn in metres" onPointerMove="{{ fl.move }}" onPointerUp="{{ fl.up }}" onPointerCancel="{{ fl.up }}">
+                    <rect x="-100" y="-100" width="200" height="200" fill="#10182A" onPointerDown="{{ fl.bg }}"></rect>
+                    <rect x="{{ fl.x }}" y="{{ fl.y }}" width="{{ fl.fw }}" height="{{ fl.fh }}" rx="0.25" fill="#1B2640" stroke="#D0E3FF" stroke-width="0.07" style="pointer-events: none"></rect>
+                    <circle cx="0" cy="0" r="{{ fl.cr }}" fill="#1B2640" stroke="#D0E3FF" stroke-width="0.07" style="pointer-events: none"></circle>
+                    <rect x="{{ fl.x }}" y="{{ fl.ay }}" width="{{ fl.aw }}" height="{{ fl.ah }}" fill="rgba(208,227,255,0.09)" style="pointer-events: none"></rect>
+                    <sc-for list="{{ fl.grid }}" as="g" hint-placeholder-count="0"><path d="{{ g.d }}" stroke="rgba(208,227,255,0.10)" stroke-width="0.015" fill="none" style="pointer-events: none"></path></sc-for>
+                    <sc-for list="{{ fl.items }}" as="it" hint-placeholder-count="0"><g onPointerDown="{{ it.down }}" style="cursor: move"><rect x="{{ it.x }}" y="{{ it.y }}" width="{{ it.w }}" height="{{ it.h }}" rx="0.1" fill="{{ it.fill }}" stroke="{{ it.stroke }}" stroke-width="{{ it.sw }}" stroke-dasharray="{{ it.dash }}"></rect><text x="{{ it.cx }}" y="{{ it.cy }}" transform="{{ it.turn }}" font-size="{{ it.fs }}" font-weight="700" fill="{{ it.ink }}" text-anchor="middle" style="pointer-events: none">{{ it.name }}</text></g></sc-for>
+                  </svg>
+                  <div class="small muted">Grid squares are 0.5 m. The shaded strip is the walkway. Red outlines do not fit or overlap.</div>
+                </div>
+                <div class="panel"><h2>Add to this deck <span class="small muted">(placed / needed for this crew)</span></h2><div class="wrap"><sc-for list="{{ fl.palette }}" as="r" hint-placeholder-count="12"><button type="button" class="chipbtn" onClick="{{ r.add }}"><span class="dot" style="display: inline-block; margin-right: 6px; background: {{ r.color }}"></span>{{ r.name }} <span style="color: {{ r.c }}">{{ r.count }}</span></button></sc-for></div></div>
+              </div>
+              <div class="stack">
+                <sc-if value="{{ hasGl }}" hint-placeholder-val="{{ true }}"><div class="panel"><div class="glbox inner"><canvas class="view" ref="{{ innerRef }}" role="img" aria-label="3D view of this deck. Drag to turn, scroll to zoom."></canvas></div></div></sc-if>
+                <sc-if value="{{ fl.hasSel }}" hint-placeholder-val="{{ false }}"><div class="panel row"><span><strong class="blk">{{ fl.selName }}</strong><span class="small muted">{{ fl.selSize }}</span></span><span class="row" style="gap: 6px"><button type="button" class="ghost" onClick="{{ fl.turn }}">Turn</button><button type="button" class="ghost" onClick="{{ fl.drop }}">Remove</button></span></div></sc-if>
+                <div class="row" style="gap: 6px; flex-wrap: wrap"><button type="button" class="cta" style="flex: 1 1 220px" onClick="{{ fl.auto }}">Arrange all for me</button><button type="button" class="ghost" onClick="{{ fl.clear }}">Clear deck</button><button type="button" class="ghost" onClick="{{ csv }}">Export schedule</button></div>
+                <div class="small muted" role="status">{{ fl.fitNote }}</div>
+                <div class="panel"><div class="row"><h2 style="margin: 0">Layout score, whole base</h2><strong style="font-size: 30px; color: {{ fl.scoreColor }}">{{ fl.score }}</strong></div>
+                  <sc-for list="{{ fl.rules }}" as="r" hint-placeholder-count="10"><div class="fig"><span><strong style="color: {{ r.c }}">{{ r.mark }}</strong> {{ r.text }}</span><span class="small muted">{{ r.pts }}</span></div></sc-for></div>
+              </div>
+            </div>
+          </sc-if>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ isLib }}" hint-placeholder-val="{{ false }}">
+        <div class="wrap"><sc-for list="{{ lib.cats }}" as="o" hint-placeholder-count="18"><button type="button" class="chipbtn {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+        <div class="libgrid">
+          <div class="stack">
+            <div class="small muted">{{ lib.count }}</div>
+            <div class="cards"><sc-for list="{{ lib.cards }}" as="t" hint-placeholder-count="12"><button type="button" class="lcard {{ t.cls }}" onClick="{{ t.pick }}"><svg viewBox="{{ t.box }}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="{{ t.body }}" fill="rgba(208,227,255,0.16)" stroke="#D0E3FF" stroke-width="1.2" vector-effect="non-scaling-stroke"></path><path d="{{ t.lines }}" fill="none" stroke="rgba(208,227,255,0.65)" stroke-width="1" vector-effect="non-scaling-stroke"></path><path d="{{ t.acc }}" fill="#A9D18E" stroke="none"></path></svg><strong>{{ t.name }}</strong><span class="small muted">{{ t.maker }}</span><span class="small" style="color: {{ t.sc }}">{{ t.status }} <strong style="color: #A9D18E">{{ t.got }}</strong></span></button></sc-for></div>
+          </div>
+          <div class="stack">
+            <div class="panel stack">
+              <div><h2 style="margin: 0; font-size: 17px">{{ lib.name }}</h2><div class="small muted">{{ lib.maker }} · <span style="color: {{ lib.sc }}">{{ lib.status }}</span></div></div>
+              <svg viewBox="{{ lib.box }}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Simple drawing with a person for scale" style="display: block; width: 100%; height: 190px; background: #0D1322; border-radius: 12px"><path d="{{ lib.body }}" fill="rgba(208,227,255,0.16)" stroke="#D0E3FF" stroke-width="1.5" vector-effect="non-scaling-stroke"></path><path d="{{ lib.lines }}" fill="none" stroke="rgba(208,227,255,0.65)" stroke-width="1" vector-effect="non-scaling-stroke"></path><path d="{{ lib.acc }}" fill="#A9D18E"></path><path d="{{ lib.person }}" fill="#FFB86B"></path></svg>
+              <sc-for list="{{ lib.params }}" as="p" hint-placeholder-count="3"><div class="row" style="gap: 6px"><span class="small muted" style="width: 110px">{{ p.label }}</span><button type="button" class="pm" aria-label="Less: {{ p.label }}" onClick="{{ p.down }}">−</button><strong class="val" style="font-size: 16px">{{ p.value }}</strong><button type="button" class="pm" aria-label="More: {{ p.label }}" onClick="{{ p.up }}">+</button></div></sc-for>
+              <div><sc-for list="{{ lib.outs }}" as="x" hint-placeholder-count="3"><div class="fig"><span class="muted">{{ x.k }}</span><span><strong>{{ x.v }}</strong> <span class="small" style="color: {{ x.c }}">{{ x.tag }}</span></span></div></sc-for></div>
+              <sc-if value="{{ lib.canAdd }}" hint-placeholder-val="{{ true }}"><button type="button" class="cta" onClick="{{ lib.add }}">Add to my base</button></sc-if>
+              <sc-if value="{{ lib.lander }}" hint-placeholder-val="{{ false }}"><div class="small muted">Landers and rockets are used in step 5, the mission bat chart.</div></sc-if>
+              <div class="small" role="status" style="color: #A9D18E">{{ lib.msg }}</div>
+              <div><strong class="small">Published facts</strong><sc-for list="{{ lib.facts }}" as="x" hint-placeholder-count="4"><div class="fig"><span class="muted">{{ x.k }}</span><span style="text-align: right"><strong>{{ x.v }}</strong> <span class="small" style="color: {{ x.c }}">{{ x.tag }}</span></span></div></sc-for></div>
+              <div class="row"><sc-if value="{{ lib.hasUrl }}" hint-placeholder-val="{{ true }}"><a href="{{ lib.url }}" target="_blank" rel="noopener noreferrer" style="color: #D0E3FF; font-size: 13px">{{ lib.urlName }}</a></sc-if><button type="button" class="link" onClick="{{ lib.reset }}">Reset sizes</button></div>
+            </div>
+            <sc-if value="{{ lib.hasMine }}" hint-placeholder-val="{{ false }}"><div class="panel"><h2>In your base from the library</h2><sc-for list="{{ lib.mine }}" as="x" hint-placeholder-count="2"><div class="fig"><span><strong class="blk">{{ x.name }}</strong><span class="small muted">{{ x.mass }}</span></span><button type="button" class="tag" aria-label="Remove {{ x.name }}" onClick="{{ x.cut }}">Remove</button></div></sc-for></div></sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isLoop }}" hint-placeholder-val="{{ false }}">
+        <div class="panel" style="min-width: 0">
+          <div class="loopbar">
+            <div class="row" style="gap: 4px"><sc-for list="{{ airSeg }}" as="o" hint-placeholder-count="2"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+            <sc-if value="{{ showCap }}" hint-placeholder-val="{{ true }}"><div class="row" style="gap: 4px"><sc-for list="{{ capSeg }}" as="o" hint-placeholder-count="2"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div></sc-if>
+            <sc-if value="{{ showRed }}" hint-placeholder-val="{{ true }}"><div class="row" style="gap: 4px"><sc-for list="{{ redSeg }}" as="o" hint-placeholder-count="3"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div></sc-if>
+            <div class="row" style="gap: 4px"><sc-for list="{{ recSeg }}" as="o" hint-placeholder-count="3"><button type="button" class="seg {{ o.cls }}" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+          </div>
+          <div style="overflow-x: auto; max-width: 100%"><svg viewBox="0 0 720 330" role="img" aria-label="Diagram of the air and water loop with daily amounts" style="display: block; width: 100%; min-width: 620px; margin-top: 8px">
+            <sc-for list="{{ loopArrows }}" as="a" hint-placeholder-count="9"><g><path d="{{ a.d }}" fill="none" stroke="{{ a.color }}" stroke-width="3" class="flow"></path><text x="{{ a.lx }}" y="{{ a.ly }}" fill="#F6F6F6" stroke="#0D1322" stroke-width="4" paint-order="stroke" font-size="11.5" text-anchor="middle">{{ a.label }}</text></g></sc-for>
+            <sc-for list="{{ loopNodes }}" as="n" hint-placeholder-count="6"><g><rect x="{{ n.x }}" y="{{ n.y }}" width="150" height="60" rx="12" fill="#0D1322" stroke="{{ n.color }}" stroke-width="2.5" stroke-dasharray="{{ n.dash }}"></rect><text x="{{ n.tx }}" y="{{ n.t1 }}" fill="{{ n.ink }}" font-size="14" font-weight="700" text-anchor="middle">{{ n.title }}</text><text x="{{ n.tx }}" y="{{ n.t2 }}" fill="#C9D3D6" font-size="11.5" text-anchor="middle">{{ n.val }}</text></g></sc-for>
+          </svg></div>
+        </div>
+        <div class="panel"><h2>What leaves the loop each day</h2><sc-for list="{{ loopOut }}" as="x" hint-placeholder-count="3"><div class="fig"><span>{{ x.k }}</span><strong>{{ x.v }}</strong></div></sc-for></div>
+      </sc-if>
+
+      <sc-if value="{{ show3d }}" hint-placeholder-val="{{ false }}">
+        <div class="panel stack">
+          <div class="glbox"><canvas class="view" ref="{{ baseRef }}" role="img" aria-label="3D view of the whole base. Drag to turn, scroll to zoom."></canvas>
+            <div class="cam"><button type="button" aria-label="Rotate left" onClick="{{ spinL }}">↺</button><button type="button" aria-label="Rotate right" onClick="{{ spinR }}">↻</button><button type="button" aria-label="Zoom in" onClick="{{ nearer }}">+</button><button type="button" aria-label="Zoom out" onClick="{{ further }}">−</button></div></div>
+          <div class="row" style="gap: 8px; flex-wrap: wrap"><sc-if value="{{ hasRoof }}" hint-placeholder-val="{{ false }}"><button type="button" class="seg {{ roofCls }}" style="flex: 0 1 220px" onClick="{{ toggleRoof }}">{{ roofText }}</button></sc-if>
+            <sc-if value="{{ picture }}" hint-placeholder-val="{{ false }}"><button type="button" class="ghost" onClick="{{ picture }}">Save picture</button><button type="button" class="ghost" onClick="{{ toFilm }}">Watch it being built</button></sc-if>
+            <span class="small muted" style="flex: 1 1 200px">Drag to turn. Scroll to zoom. {{ saveMsg }}</span></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ noGlHere }}" hint-placeholder-val="{{ false }}"><div class="why">This browser cannot draw the 3D view (WebGL 2 is off). The site plan and floor plans still work.</div></sc-if>
+
+      <sc-if value="{{ hasFilm }}" hint-placeholder-val="{{ false }}">
+        <div class="panel stack">
+          <div class="glbox film"><canvas class="view" ref="{{ filmRef }}" role="img" aria-label="Film of the base being built step by step. Press Play."></canvas></div>
+          <div class="row" style="gap: 8px; flex-wrap: wrap"><button type="button" class="cta" onClick="{{ play }}">Play or pause</button><button type="button" class="ghost" onClick="{{ prevStep }}">‹ Step</button><button type="button" class="ghost" onClick="{{ nextStep }}">Step ›</button><button type="button" class="ghost" onClick="{{ spinL }}" aria-label="Rotate left">↺</button><button type="button" class="ghost" onClick="{{ spinR }}" aria-label="Rotate right">↻</button><button type="button" class="ghost" onClick="{{ record }}">Save as video</button></div>
+          <div class="small" role="status" style="color: #A9D18E">{{ saveMsg }}</div>
+          <sc-if value="{{ hasPdfUrl }}" hint-placeholder-val="{{ false }}"><a href="{{ pdfUrl }}" download="{{ pdfName }}" class="ghost savelink">Save {{ pdfName }}</a></sc-if>
+        </div>
+        <div class="panel"><h2>Build order (estimated)</h2><sc-for list="{{ buildRows }}" as="x" hint-placeholder-count="8"><div class="fig" style="justify-content: flex-start"><strong style="width: 24px">{{ x.n }}</strong><span style="flex: 1 1 auto">{{ x.label }}</span><span class="small muted">{{ x.when }}</span></div></sc-for></div>
+      </sc-if>
+
+      <sc-if value="{{ isGraphs }}" hint-placeholder-val="{{ false }}">
+        <div class="small muted">Tap any graph to jump to that day. Orange and red mean a problem. The shaded part is after the crew is lost.</div>
+        <div class="charts2"><sc-for list="{{ big }}" as="c" hint-placeholder-count="6"><div class="panel chart">
+          <div class="row"><h2 style="margin: 0; font-size: 16px">{{ c.title }} <span class="small muted">({{ c.unit }})</span></h2><span class="small">{{ c.now }}</span></div>
+          <div style="font-weight: 700; color: {{ c.hc }}">{{ c.headline }}</div>
+          <svg viewBox="0 0 560 260" role="img" aria-label="{{ c.aria }}" onPointerDown="{{ c.pick }}">
+            <rect x="{{ c.shade.x }}" y="{{ c.shade.y }}" width="{{ c.shade.w }}" height="{{ c.shade.h }}" fill="rgba(255,79,109,0.16)"></rect>
+            <sc-for list="{{ c.grid }}" as="g" hint-placeholder-count="0"><path d="{{ g.d }}" stroke="{{ g.c }}" fill="none"></path></sc-for>
+            <path d="{{ c.area }}" fill="{{ c.stroke }}" opacity="0.14"></path>
+            <path d="{{ c.line }}" fill="none" stroke="{{ c.stroke }}" stroke-width="2.6" stroke-linejoin="round"></path>
+            <path d="{{ c.limitD }}" stroke="#FF8A9E" stroke-width="1.4" stroke-dasharray="6 4" fill="none"></path>
+            <text x="{{ c.limitX }}" y="{{ c.limitY }}" fill="#FF8A9E" font-size="11" text-anchor="end">{{ c.limitText }}</text>
+            <sc-for list="{{ c.marks }}" as="m" hint-placeholder-count="0"><g><path d="{{ m.d }}" stroke="rgba(246,246,246,0.35)" stroke-dasharray="2 4" fill="none"></path><text x="{{ m.tx }}" y="{{ m.ty }}" fill="#C9D3D6" font-size="11" text-anchor="middle">{{ m.text }}</text></g></sc-for>
+            <sc-for list="{{ c.ylab }}" as="t" hint-placeholder-count="0"><text x="{{ t.x }}" y="{{ t.y }}" fill="#9AA3B8" font-size="12" text-anchor="end">{{ t.text }}</text></sc-for>
+            <sc-for list="{{ c.xlab }}" as="t" hint-placeholder-count="0"><text x="{{ t.x }}" y="{{ t.y }}" fill="#9AA3B8" font-size="12" text-anchor="middle">{{ t.text }}</text></sc-for>
+            <text x="304" y="258" fill="#9AA3B8" font-size="11" text-anchor="middle">day</text>
+            <path d="{{ c.cursor }}" stroke="#F6F6F6" stroke-width="1" fill="none"></path>
+            <circle cx="{{ c.dotX }}" cy="{{ c.dotY }}" r="4.5" fill="#F6F6F6"></circle>
+          </svg>
+        </div></sc-for></div>
+        <div class="charts2">
+          <div class="panel"><div class="row"><h2>Landed mass by system</h2><strong>{{ bars.total }}</strong></div>
+            <sc-for list="{{ bars.mass }}" as="x" hint-placeholder-count="10"><div class="hbar"><span>{{ x.name }}</span><div class="stackbar" style="margin: 0"><div style="width: {{ x.w }}; background: {{ x.color }}"></div></div><span style="text-align: right">{{ x.v }} <span class="small muted">{{ x.share }}</span></span></div></sc-for></div>
+          <div class="panel"><h2>Power: made and used</h2>
+            <div class="row small"><strong>Made</strong><span>{{ bars.madeText }}</span></div><div class="stackbar"><sc-for list="{{ bars.made }}" as="x" hint-placeholder-count="2"><div style="width: {{ x.w }}; background: {{ x.color }}" title="{{ x.name }} {{ x.v }}"></div></sc-for></div>
+            <div class="wrap small"><sc-for list="{{ bars.made }}" as="x" hint-placeholder-count="2"><span><span class="dot" style="display: inline-block; margin-right: 4px; background: {{ x.color }}"></span>{{ x.name }} {{ x.v }}</span></sc-for></div>
+            <div class="row small" style="margin-top: 10px"><strong>Needed</strong><span>{{ bars.usedText }}</span></div><div class="stackbar"><sc-for list="{{ bars.used }}" as="x" hint-placeholder-count="5"><div style="width: {{ x.w }}; background: {{ x.color }}" title="{{ x.name }} {{ x.v }}"></div></sc-for></div>
+            <div class="wrap small"><sc-for list="{{ bars.used }}" as="x" hint-placeholder-count="5"><span><span class="dot" style="display: inline-block; margin-right: 4px; background: {{ x.color }}"></span>{{ x.name }} {{ x.v }}</span></sc-for></div>
+            <div style="margin-top: 10px; font-weight: 700; color: {{ bars.pc }}">{{ bars.power }}</div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showScene }}" hint-placeholder-val="{{ false }}">
+        <div class="panel" style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px">
+          <div class="row"><h2 style="margin: 0">{{ sceneTitle }}</h2><span class="small muted">{{ sceneHint }}</span></div>
+          <sc-if value="{{ hasGhost }}" hint-placeholder-val="{{ false }}"><div class="small" style="color: #FFB86B">Dashed parts are not in your base yet.</div></sc-if>
+          <div style="position: relative; flex: 1 1 auto; min-height: 400px">
+            <svg class="scene" ref="{{ svgRef }}" role="img" aria-label="{{ sceneAlt }}" viewBox="{{ viewBox }}" preserveAspectRatio="xMidYMid meet" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" onWheel="{{ wheel }}" style="position: absolute; left: 0; top: 0">
+              <sc-for list="{{ shapes }}" as="f" hint-placeholder-count="0"><path d="{{ f.d }}" fill="{{ f.fill }}" stroke="{{ f.stroke }}" stroke-width="{{ f.sw }}" stroke-dasharray="{{ f.dash }}" opacity="{{ f.op }}" stroke-linejoin="round" onClick="{{ f.pick }}" style="pointer-events: {{ f.pe }}; cursor: {{ f.cur }}"></path></sc-for>
+              <sc-for list="{{ flows }}" as="w" hint-placeholder-count="0"><path class="flow" d="{{ w.d }}" fill="none" stroke="{{ w.color }}" stroke-width="{{ w.sw }}" stroke-linecap="round" style="pointer-events: none"></path></sc-for>
+              <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="0"><g style="pointer-events: none"><circle cx="{{ n.x }}" cy="{{ n.y }}" r="{{ n.r }}" fill="{{ n.fill }}" stroke="{{ n.ring }}" stroke-width="{{ n.sw }}"></circle><text x="{{ n.x }}" y="{{ n.ty }}" text-anchor="middle" font-size="{{ n.fs }}" font-weight="700" fill="{{ n.ink }}">{{ n.n }}</text></g></sc-for>
+              <sc-for list="{{ leads }}" as="l" hint-placeholder-count="0"><path d="{{ l.d }}" fill="none" stroke="rgba(246,246,246,0.55)" stroke-width="{{ l.sw }}" style="pointer-events: none"></path></sc-for>
+              <g font-size="{{ fontSize }}" font-weight="700" fill="#F6F6F6" stroke="#05080F" stroke-width="{{ halo }}" paint-order="stroke" text-anchor="middle" style="pointer-events: none"><sc-for list="{{ labels }}" as="t" hint-placeholder-count="0"><text x="{{ t.x }}" y="{{ t.y }}">{{ t.text }}</text></sc-for></g>
+            </svg>
+            <div class="cam"><button type="button" aria-label="Rotate left" onClick="{{ rotL }}">↺</button><button type="button" aria-label="Rotate right" onClick="{{ rotR }}">↻</button><button type="button" aria-label="Zoom in" onClick="{{ zoomIn }}">+</button><button type="button" aria-label="Zoom out" onClick="{{ zoomOut }}">−</button><button type="button" aria-label="Reset view" onClick="{{ reset }}">⌂</button></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ hasPng }}" hint-placeholder-val="{{ false }}">
+        <div class="panel stack"><img src="{{ png }}" alt="Picture of your habitat with its name and key figures" style="display: block; width: 100%; border-radius: 12px">
+          <div class="row"><span class="small muted">Save the picture, then post it with your build code. {{ saveMsg }}</span><button type="button" class="ghost" style="flex: none" onClick="{{ savePic }}">Save picture</button><button type="button" class="ghost" style="flex: none" onClick="{{ backTo3d }}">Back to 3D</button></div></div>
+      </sc-if>
+
+      <sc-if value="{{ isLaunch }}" hint-placeholder-val="{{ false }}">
+        <div class="panel stack">
+          <div class="row" style="flex-wrap: wrap"><h2 style="margin: 0; font-size: 17px">Mission bat chart</h2><span><strong>{{ bat.launches }}</strong> · <strong style="color: {{ bat.scoreColor }}">{{ bat.score }}</strong></span></div>
+          <div class="bar" role="img" aria-label="Share of the base delivered"><div class="fill" style="width: {{ bat.pct }}"></div></div>
+          <div class="small muted">{{ bat.landedText }}</div>
+          <sc-if value="{{ bat.empty }}" hint-placeholder-val="{{ false }}"><div class="why small">Nothing is planned yet. Add a flight, or start from a strategy.</div></sc-if>
+          <div style="overflow-x: auto; max-width: 100%"><svg viewBox="{{ bat.vb }}" role="img" aria-label="Bat chart of every flight between Earth and the base" style="display: block; width: 100%; min-width: {{ bat.style }}; background: #0D1322; border-radius: 12px">
+            <sc-for list="{{ bat.bands }}" as="b" hint-placeholder-count="4"><g><rect x="0" y="{{ b.ry }}" width="{{ bat.w }}" height="{{ b.rh }}" fill="{{ b.fill }}"></rect><path d="{{ b.d }}" stroke="rgba(208,227,255,0.25)" fill="none"></path><text x="10" y="{{ b.ly }}" fill="#D0E3FF" font-size="12" font-weight="700">{{ b.name }}</text></g></sc-for>
+            <sc-for list="{{ bat.hits }}" as="h" hint-placeholder-count="0"><rect x="{{ h.x }}" y="8" width="{{ h.w }}" height="464" rx="10" fill="{{ h.fill }}" onClick="{{ h.pick }}" style="cursor: pointer"></rect></sc-for>
+            <sc-for list="{{ bat.paths }}" as="p" hint-placeholder-count="0"><path d="{{ p.d }}" fill="none" stroke="{{ p.color }}" stroke-width="{{ p.sw }}" stroke-dasharray="{{ p.dash }}" opacity="{{ p.op }}" stroke-linecap="round" style="pointer-events: none"></path></sc-for>
+            <sc-for list="{{ bat.dots }}" as="d" hint-placeholder-count="0"><path d="{{ d.d }}" fill="{{ d.fill }}" style="pointer-events: none"></path></sc-for>
+            <sc-for list="{{ bat.texts }}" as="t" hint-placeholder-count="0"><text x="{{ t.x }}" y="{{ t.y }}" fill="{{ t.c }}" font-size="{{ t.fs }}" style="pointer-events: none">{{ t.text }}</text></sc-for>
+          </svg></div>
+          <div class="small muted">Tap a column to edit that flight. Diamond: refuel. White dot: docking. Square: landing. Triangle: unloading. Dashed: tankers. Scroll sideways to see every flight.</div>
+          <div class="row" style="gap: 6px; flex-wrap: wrap; justify-content: flex-start"><button type="button" class="cta" onClick="{{ bat.report }}">Download mission report</button><button type="button" class="ghost" onClick="{{ bat.picture }}">Save chart picture</button><button type="button" class="ghost" onClick="{{ download }}">Full habitat report</button><button type="button" class="ghost" onClick="{{ saveDesign }}">Save design file</button><label class="ghost filebtn">Open file<input type="file" accept=".json,application/json" aria-label="Open a design file" onChange="{{ loadDesign }}"></label></div>
+          <div class="small" role="status" style="color: #A9D18E">{{ saveMsg }}</div>
+          <sc-if value="{{ hasPdfUrl }}" hint-placeholder-val="{{ false }}"><a href="{{ pdfUrl }}" download="{{ pdfName }}" class="ghost savelink">Save {{ pdfName }}</a></sc-if>
+        </div>
+        <sc-if value="{{ bat.has }}" hint-placeholder-val="{{ false }}">
+          <div class="panel stack">
+            <div class="row" style="flex-wrap: wrap"><h2 style="margin: 0; color: {{ bat.color }}">{{ bat.title }}</h2><span class="row" style="gap: 6px"><button type="button" class="tag" aria-label="Move flight earlier" onClick="{{ bat.earlier }}">‹ Earlier</button><button type="button" class="tag" aria-label="Move flight later" onClick="{{ bat.later }}">Later ›</button><button type="button" class="tag" onClick="{{ bat.remove }}">Remove flight</button></span></div>
+            <div class="wrap" style="align-items: center"><strong class="small">Route</strong><sc-for list="{{ bat.route }}" as="x" hint-placeholder-count="4"><span class="small">{{ x.sep }} {{ x.text }}</span></sc-for></div>
+            <div class="wrap"><sc-for list="{{ bat.next }}" as="x" hint-placeholder-count="2"><button type="button" class="chipbtn" onClick="{{ x.add }}">{{ x.text }}</button></sc-for><button type="button" class="link" onClick="{{ bat.undo }}">Undo last step</button><button type="button" class="link" onClick="{{ bat.usual }}">Usual route</button></div>
+            <sc-if value="{{ bat.tank }}" hint-placeholder-val="{{ false }}"><div class="row" style="gap: 6px"><span class="small muted" style="width: 90px">Launches</span><button type="button" class="pm" aria-label="One tanker fewer" onClick="{{ bat.fewer }}">−</button><strong class="val">{{ bat.count }}</strong><button type="button" class="pm" aria-label="One tanker more" onClick="{{ bat.more }}">+</button></div></sc-if>
+            <sc-if value="{{ bat.hasCrew }}" hint-placeholder-val="{{ false }}"><div class="row" style="gap: 6px"><span class="small muted" style="width: 90px">Crew on board</span><button type="button" class="pm" aria-label="One crew fewer" onClick="{{ bat.crewDown }}">−</button><strong class="val">{{ bat.crew }} <span class="small muted">of {{ bat.crewMax }}</span></strong><button type="button" class="pm" aria-label="One crew more" onClick="{{ bat.crewUp }}">+</button></div></sc-if>
+            <sc-if value="{{ bat.hasCargo }}" hint-placeholder-val="{{ false }}">
+              <div class="row"><strong class="small">Cargo</strong><strong style="color: {{ bat.loadColor }}">{{ bat.loadText }}</strong></div>
+              <div class="bar" role="img" aria-label="How full"><div class="fill" style="width: {{ bat.loadPct }}; background: {{ bat.loadColor }}"></div></div>
+              <div class="row" style="gap: 6px"><button type="button" class="ghost" style="flex: 1 1 0" onClick="{{ bat.fill }}">Fill with what is waiting</button><button type="button" class="ghost" onClick="{{ bat.empty2 }}">Unload</button></div>
+              <div style="max-height: 360px; overflow: auto"><sc-for list="{{ bat.rows }}" as="x" hint-placeholder-count="8"><div class="row" style="gap: 6px; padding: 2px 0; border-bottom: 1px solid rgba(208,227,255,0.14); opacity: {{ x.dim }}"><span style="flex: 1 1 auto"><strong class="blk">{{ x.name }}</strong><span class="small muted">{{ x.sub }}</span></span><button type="button" class="pm" aria-label="Less {{ x.name }}" onClick="{{ x.less }}">−</button><strong style="min-width: 56px; text-align: center; color: {{ x.got }}">{{ x.here }}</strong><button type="button" class="pm" aria-label="More {{ x.name }}" onClick="{{ x.more }}">+</button></div></sc-for></div>
+            </sc-if>
+          </div>
+        </sc-if>
+        <div class="panel"><h2>Will this mission work?</h2><sc-for list="{{ bat.checks }}" as="r" hint-placeholder-count="8"><div class="fig" style="padding: 5px 0; justify-content: flex-start; align-items: flex-start"><strong style="color: {{ r.c }}">{{ r.mark }}</strong><span><strong class="blk">{{ r.name }}</strong><span class="small muted">{{ r.detail }}</span></span></div></sc-for></div>
+        <div class="panel"><div class="row"><h2>Rockets, drawn to one scale</h2><span class="small muted">green figure = a person</span></div>
+          <div class="rockets">
+            <button type="button" class="rk {{ rk.starship }}" onClick="{{ pickV.starship }}"><!--ROCKET:starship--><strong>Super Heavy</strong><span class="muted">80 MN</span></button>
+            <button type="button" class="rk {{ rk.sls }}" onClick="{{ pickV.sls }}"><!--ROCKET:sls--><strong>SLS</strong><span class="muted">39 MN</span></button>
+            <button type="button" class="rk {{ rk.china }}" onClick="{{ pickV.china }}"><!--ROCKET:china--><strong>Long March 10</strong><span class="muted">26 MN</span></button>
+            <button type="button" class="rk {{ rk.bluemoon }}" onClick="{{ pickV.bluemoon }}"><!--ROCKET:bluemoon--><strong>New Glenn</strong><span class="muted">17 MN</span></button>
+            <button type="button" class="rk {{ rk.argonaut }}" onClick="{{ pickV.argonaut }}"><!--ROCKET:argonaut--><strong>Ariane 64</strong><span class="muted">15 MN</span></button>
+            <button type="button" class="rk {{ rk.lupex }}" onClick="{{ pickV.lupex }}"><!--ROCKET:lupex--><strong>H3</strong><span class="muted">12 MN</span></button>
+            <button type="button" class="rk {{ rk.vikram }}" onClick="{{ pickV.vikram }}"><!--ROCKET:vikram--><strong>LVM3</strong><span class="muted">10 MN</span></button>
+            <button type="button" class="rk {{ rk.angara }}" onClick="{{ pickV.angara }}"><!--ROCKET:angara--><strong>Angara A5</strong><span class="muted">9.6 MN</span></button>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+
+    <aside class="col side" aria-label="Information">
+      <sc-if value="{{ isSite }}" hint-placeholder-val="{{ true }}">
+        <div class="panel"><h2>What your base must cover</h2>
+          <sc-for list="{{ reqs }}" as="q" hint-placeholder-count="6"><div class="fig" style="padding: 6px 0"><span><span class="muted">{{ q.k }}</span><strong class="blk" style="font-size: 16px">{{ q.v }}</strong></span><button type="button" class="tag {{ q.tcls }}" onClick="{{ q.open }}">{{ q.tag }} ›</button></div></sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isBuild }}" hint-placeholder-val="{{ false }}">
+        <div class="row"><strong style="font-size: 17px; color: {{ cur.color }}">{{ cur.name }}</strong><span style="font-weight: 700; color: {{ cur.sc }}">{{ cur.state }}</span></div>
+        <div class="row" style="gap: 6px"><button type="button" class="seg {{ tabChoose }}" onClick="{{ showChoose }}">Choose</button><button type="button" class="seg {{ tabLearn }}" onClick="{{ showLearn }}">How it works</button></div>
+        <sc-if value="{{ isChoose }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ controls }}" as="c" hint-placeholder-count="2">
+            <sc-if value="{{ c.isList }}" hint-placeholder-val="{{ true }}"><div class="panel"><h2>{{ c.title }}</h2><div class="stack"><sc-for list="{{ c.options }}" as="o" hint-placeholder-count="3"><button type="button" class="opt {{ o.cls }}" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}"><span><strong class="blk">{{ o.label }}</strong><span class="small muted">{{ o.sub }}</span></span></button></sc-for></div></div></sc-if>
+            <sc-if value="{{ c.isRow }}" hint-placeholder-val="{{ false }}"><div class="panel"><h2>{{ c.title }}</h2><div class="row" style="gap: 4px"><sc-for list="{{ c.options }}" as="o" hint-placeholder-count="3"><button type="button" class="seg {{ o.cls }}" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div></sc-if>
+            <sc-if value="{{ c.isStep }}" hint-placeholder-val="{{ false }}"><div class="panel"><h2>{{ c.title }}</h2><div class="row" style="gap: 4px">
+              <sc-if value="{{ c.hasBig }}" hint-placeholder-val="{{ false }}"><button type="button" class="pm big" aria-label="{{ c.bigDown }} {{ c.unit }}" onClick="{{ c.down2 }}">{{ c.bigDown }}</button></sc-if><button type="button" class="pm" aria-label="Less: {{ c.title }}" onClick="{{ c.down }}">−</button><span class="val">{{ c.value }} <span class="small muted">{{ c.unit }}</span></span><button type="button" class="pm" aria-label="More: {{ c.title }}" onClick="{{ c.up }}">+</button><sc-if value="{{ c.hasBig }}" hint-placeholder-val="{{ false }}"><button type="button" class="pm big" aria-label="{{ c.bigUp }} {{ c.unit }}" onClick="{{ c.up2 }}">{{ c.bigUp }}</button></sc-if></div><div class="small muted" style="margin-top: 4px">{{ c.sub }}</div></div></sc-if>
+            <sc-if value="{{ c.isNote }}" hint-placeholder-val="{{ false }}"><div class="small muted" style="padding: 0 4px">{{ c.title }}</div></sc-if>
+          </sc-for>
+          <div class="panel"><h2>Figures behind this</h2><sc-for list="{{ figs }}" as="g" hint-placeholder-count="4"><div class="fig"><span>{{ g.text }} <strong>{{ g.value }}</strong></span><button type="button" class="tag {{ g.tcls }}" aria-label="Source for {{ g.text }}" onClick="{{ g.open }}">{{ g.tag }} ›</button></div></sc-for></div>
+        </sc-if>
+        <sc-if value="{{ isLearn }}" hint-placeholder-val="{{ false }}">
+          <div class="panel"><div style="margin-bottom: 4px; font-weight: 600">{{ lesson.lead }}</div>
+            <sc-for list="{{ lesson.steps }}" as="t" hint-placeholder-count="4"><div class="stepline"><span class="num" style="background: {{ cur.color }}">{{ t.n }}</span><span>{{ t.text }}<span class="small blk" style="color: #FFB86B">{{ t.missing }}</span></span></div></sc-for>
+            <div class="row" style="margin-top: 6px"><span class="small muted">{{ lesson.real }}</span><button type="button" class="tag" onClick="{{ lesson.openSrc }}">source ›</button></div>
+          </div>
+          <div class="panel"><h2>Quick check</h2><div style="margin-bottom: 8px">{{ lesson.q }}</div>
+            <div class="stack"><sc-for list="{{ lesson.options }}" as="o" hint-placeholder-count="3"><button type="button" class="seg {{ o.cls }}" style="flex: none; text-align: left; padding: 4px 12px" onClick="{{ o.pick }}">{{ o.text }}</button></sc-for></div>
+            <div role="status" style="margin-top: 6px; font-weight: 700; color: {{ lesson.fbColor }}">{{ lesson.feedback }}</div>
+          </div>
+          <div class="panel"><h2>Key figures</h2><sc-for list="{{ lessonFigs }}" as="g" hint-placeholder-count="4"><div class="fig"><span>{{ g.text }} <strong>{{ g.value }}</strong></span><button type="button" class="tag {{ g.tcls }}" aria-label="Source for {{ g.text }}" onClick="{{ g.open }}">{{ g.tag }} ›</button></div></sc-for></div>
+          <button type="button" class="cta" onClick="{{ showChoose }}">Got it, keep building</button>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ isSim }}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{ failedNow }}" hint-placeholder-val="{{ false }}">
+          <div class="why" role="status"><strong style="font-size: 16px">{{ fail.title }}</strong><div style="margin: 4px 0">{{ fail.why }}</div><div style="font-weight: 700; color: #FFB86B">{{ fail.fix }}</div><div class="row" style="margin-top: 8px"><button type="button" class="cta" style="flex: 1 1 0" onClick="{{ fixIt }}">Fix it</button><button type="button" class="ghost" onClick="{{ learnWhy }}">How it works</button></div></div>
+        </sc-if>
+        <sc-if value="{{ wonNow }}" hint-placeholder-val="{{ false }}">
+          <div class="ok" role="status"><strong style="font-size: 16px">{{ crewHome }}</strong><div class="row" style="margin-top: 8px"><button type="button" class="cta" style="flex: 1 1 0" onClick="{{ toShare }}">Share this base</button></div></div>
+        </sc-if>
+        <sc-if value="{{ hasWarn }}" hint-placeholder-val="{{ false }}">
+          <div class="panel small"><h2>Design warnings</h2><sc-for list="{{ warns }}" as="w" hint-placeholder-count="2"><div class="stepline" style="padding: 4px 0"><span style="color: #FFB86B; font-weight: 700">!</span><span>{{ w.text }}</span></div></sc-for></div>
+        </sc-if>
+        <button type="button" class="ghost" onClick="{{ toGraphs }}">See large graphs</button>
+        <div class="panel"><div class="row"><h2>Day by day</h2><span class="small muted">dashed = limit</span></div>
+          <sc-for list="{{ charts }}" as="c" hint-placeholder-count="6"><div style="padding: 3px 0; border-bottom: 1px solid rgba(208,227,255,0.14)"><div class="row small"><strong>{{ c.name }}</strong><span style="color: {{ c.color }}; font-weight: 700">{{ c.now }}</span></div><svg viewBox="0 0 300 44" width="100%" height="34" preserveAspectRatio="none" role="img" aria-label="{{ c.aria }}"><path d="{{ c.limit }}" stroke="#FFB86B" stroke-width="1" stroke-dasharray="4 4" fill="none"></path><path d="{{ c.line }}" stroke="{{ c.stroke }}" stroke-width="2" fill="none"></path><path d="{{ c.cursor }}" stroke="#F6F6F6" stroke-width="1" fill="none"></path></svg></div></sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isShareStep }}" hint-placeholder-val="{{ false }}">
+        <div class="panel"><h2>Design review</h2><sc-for list="{{ review }}" as="r" hint-placeholder-count="9"><div class="fig" style="padding: 5px 0; align-items: flex-start"><span><strong class="blk">{{ r.name }}</strong><span class="small muted">{{ r.detail }}</span></span><strong style="color: {{ r.c }}">{{ r.mark }}</strong></div></sc-for></div>
+        <button type="button" class="cta" onClick="{{ download }}">Download PDF report</button>
+        <div class="small" role="status" style="color: #A9D18E">{{ saveMsg }}</div>
+        <sc-if value="{{ hasPdfUrl }}" hint-placeholder-val="{{ false }}"><a href="{{ pdfUrl }}" download="{{ pdfName }}" class="ghost" style="display: flex; align-items: center; justify-content: center; text-decoration: none">Save {{ pdfName }}</a></sc-if>
+      </sc-if>
+      <sc-if value="{{ showTest }}" hint-placeholder-val="{{ false }}">
+        <div class="panel"><h2>Failure test</h2><div class="small muted" style="margin-bottom: 6px">Takes one thing away at a time and flies the mission again.</div>
+          <button type="button" class="ghost" style="width: 100%" onClick="{{ startTest }}">Start test</button>
+          <sc-if value="{{ hasTest }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 8px"><strong>{{ testHead }}</strong><div class="small" style="color: #FFB86B">{{ testBase }}</div>
+            <sc-for list="{{ testRows }}" as="r" hint-placeholder-count="8"><div class="fig" style="padding: 5px 0; justify-content: flex-start; align-items: flex-start"><strong style="color: {{ r.c }}">{{ r.mark }}</strong><span><strong class="blk">{{ r.name }}</strong><span class="small muted">{{ r.result }}</span></span></div></sc-for></div></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isShare }}" hint-placeholder-val="{{ false }}">
+        <div class="panel"><div class="row"><h2>Design sheet</h2><strong>{{ massText }}</strong></div>
+          <sc-for list="{{ sheet }}" as="x" hint-placeholder-count="12"><div class="fig" style="padding: 5px 0"><span class="dot" style="background: {{ x.color }}"></span><span style="flex: 1 1 auto"><strong class="blk">{{ x.name }}</strong><span class="small muted">{{ x.choice }}</span></span><span style="flex: none">{{ x.mass }}</span></div></sc-for></div>
+        <div class="panel"><h2>Sources used</h2><sc-for list="{{ sourceList }}" as="x" hint-placeholder-count="5"><button type="button" class="link" style="display: block; text-align: left; min-height: 34px; padding: 0; font-weight: 600; font-size: 12px" onClick="{{ x.open }}">{{ x.title }}</button></sc-for></div>
+      </sc-if>
+
+      <sc-if value="{{ isLaunch }}" hint-placeholder-val="{{ false }}">
+        <div class="panel"><h2 style="font-size: 17px">{{ vehicle.name }}</h2><div class="muted small" style="margin-bottom: 6px">{{ vehicle.who }}</div>
+          <div class="fig"><span>Cargo to the surface <strong>{{ vehicle.cargoText }}</strong></span><sc-if value="{{ vehicle.hasTag }}" hint-placeholder-val="{{ true }}"><button type="button" class="tag" onClick="{{ vehicle.open }}">{{ vehicle.tagText }} ›</button></sc-if></div>
+          <div class="small muted" style="padding-top: 4px">{{ vehicle.claim }}</div></div>
+        <div class="panel"><h2>Rocket: {{ vehicle.rocket }}</h2>
+          <div class="fig"><span class="muted">Height</span><strong>{{ vehicle.h }}</strong></div>
+          <div class="fig"><span class="muted">Engines</span><strong style="text-align: right">{{ vehicle.eng }}</strong></div>
+          <div class="fig"><span class="muted">Thrust at liftoff</span><strong>{{ vehicle.thrust }}</strong></div>
+          <div class="fig"><span class="muted">Fuel</span><strong style="text-align: right">{{ vehicle.fuel }}</strong></div></div>
+        <div class="panel"><h2>Lander or spacecraft</h2>
+          <div class="fig"><span class="muted">Vehicle</span><strong style="text-align: right">{{ vehicle.lander }}</strong></div>
+          <div class="fig"><span class="muted">Engines</span><strong style="text-align: right">{{ vehicle.leng }}</strong></div>
+          <div class="fig"><span class="muted">Thrust</span><strong>{{ vehicle.lthrust }}</strong></div>
+          <div class="fig"><span class="muted">Fuel</span><strong style="text-align: right">{{ vehicle.lfuel }}</strong></div></div>
+        <div class="panel small">{{ vehicle.status }}</div>
+      </sc-if>
+    </aside>
+  </main>
+  <footer class="ftr">
+    <sc-if value="{{ hasBack }}" hint-placeholder-val="{{ true }}"><button type="button" class="ghost" onClick="{{ back }}">Back</button></sc-if><sc-if value="{{ noBack }}" hint-placeholder-val="{{ false }}"><span></span></sc-if>
+    <span class="muted" style="flex: 1 1 0; text-align: center">{{ hint }}</span>
+    <button type="button" class="cta" onClick="{{ next }}">{{ nextLabel }}</button>
+  </footer>
+  <sc-if value="{{ hasSrc }}" hint-placeholder-val="{{ false }}">
+    <div class="pop" role="dialog" aria-label="Source">
+      <div class="row"><span class="small" style="color: #FFB86B; font-weight: 700">{{ pop.tag }}</span><button type="button" class="pm" style="font-size: 16px" aria-label="Close source" onClick="{{ closeSrc }}">✕</button></div>
+      <div style="font-weight: 700">{{ pop.title }}</div>
+      <div class="muted" style="margin: 6px 0">{{ pop.says }}</div>
+      <sc-if value="{{ pop.hasUrl }}" hint-placeholder-val="{{ true }}"><a href="{{ pop.url }}" target="_blank" rel="noopener noreferrer">{{ pop.url }}</a></sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["site","build","simulate","share","launch"],"default":"site"},"preset":{"editor":"enum","options":["empty","half","flawed","good"],"default":"empty"},"site":{"editor":"enum","options":["pole","equator","mars"],"default":"pole"},"lesson":{"editor":"enum","options":["","shell","rad","heat","power","air","water","food","exit","fire","med","comms","isru"],"default":""},"$preview":{"width":1440,"height":900}}'>
+/*LOGIC*/
+</script>
+</body>
+</html>
