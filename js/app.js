@@ -14,7 +14,7 @@ const STEPS = [
   { id: 'site', name: 'Site', title: 'Where will your crew live?', hint: 'Pick a place, a crew and a stay.', load: () => import('./screens/site.js') },
   { id: 'build', name: 'Build', title: 'Build your base', hint: missingHint, tabs: [
     { id: 'systems', name: 'Systems', load: () => import('./screens/systems.js') },
-    { id: 'studio-plan', name: 'Site plan', group: 'Design studio' },
+    { id: 'studio-plan', name: 'Site plan', group: 'Design studio', load: () => import('./screens/studio-plan.js') },
     { id: 'studio-interior', name: 'Interior', group: 'Design studio' },
     { id: 'studio-view', name: '3D view', group: 'Design studio' },
     { id: 'library', name: 'Component library' },

@@ -99,7 +99,10 @@ try {
     }
     for (let t = 0; t < page.querySelectorAll('.tabs:not(.sub) .seg').length; t += 1) {
       await press('.tabs:not(.sub) .seg', t);
-      for (let u = 0; u < page.querySelectorAll('.tabs.sub .seg').length; u += 1) await press('.tabs.sub .seg', u);
+      for (let u = 0; u < page.querySelectorAll('.tabs.sub .seg').length; u += 1) {
+        await press('.tabs.sub .seg', u);
+        for (let k = 0; k < page.querySelectorAll('[data-add]').length; k += 1) await press('[data-add]', k); // Site plan: add one module of each kind
+      }
     }
   }
 } catch (error) { fail(error); }
