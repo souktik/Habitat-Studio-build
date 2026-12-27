@@ -14,7 +14,7 @@
 - js/screens/studio-interior.js: Build > Design studio > Interior. Deck picker, items to add, Arrange all, score, schedule. js/studio/schedule.js: CSV text. js/export/files.js: fileName and download, for every export.
 - js/studio/floor-svg.js: draws one deck; mouse, touch and keys. js/studio/rooms.js: finds room, edits items, says what is wrong with them.
 - tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step, tab and function panel adds modules on the site plan and fits out the interior.
-- models/: shell kits (shell_rigid, shell_inflatable, shell_telescopic, airlock) out_<kind> for all 11 outside kinds and int_<id> for all 19 ids in E.INTERIOR; sources in models/src/*.sculta. Rebuild one with the command in SPEC, then look at it.
+- models/: shell kits (shell_rigid, shell_inflatable, shell_telescopic, airlock), out_<kind> for all 11 outside kinds and int_<id> for all 19 ids in E.INTERIOR; sources in models/src/*.sculta. Rebuild one with the command in SPEC, then look at it.
 
 ## Using the models (GLB: Y up; Sculta's +Y is the GLB's -Z)
 - A part can hold several materials, so three.js loads it as a Group with the part's name. Shell parts sit at the origin; measure cap depth from its box (each kit differs).
