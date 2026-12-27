@@ -1,0 +1,9 @@
+# One regenerative fuel cell: oxygen tank (blue band), hydrogen tank (red band) and the cell stack, on a 1.5 x 1.8 m skid. Metres, Z up, origin on the ground.
+# Front is -Y. The app repeats it, 1.7 m apart along X and 2 m along Y.
+skid = [box(1.5, 0.12, 0.14, at=(0,y,0.2)) for y in [-0.8,0,0.8]] + [box(0.12, 1.7, 0.14, at=(x,0,0.22)) for x in [-0.66,0.66]] + [cyl(r=0.12, h=0.14, segs=10, at=(x,y,0.07)) for x in [-0.66,0.66] for y in [-0.8,0.8]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+_tank = revolve([(0,0.28), (0.2,0.32), (0.32,0.45), (0.34,0.6), (0.34,1.85), (0.32,2.0), (0.2,2.13), (0,2.17)], segs=20) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+tanks = [_tank | move(x,0.38,0) for x in [-0.36,0.36]] | smooth(35)
+band_oxygen = pipe(0.352, 0.31, 0.16, segs=20, at=(-0.36,0.38,1.5)) | mat("oxygen", color=(0.34,0.54,0.87)) | smooth(35)
+band_hydrogen = pipe(0.352, 0.31, 0.16, segs=20, at=(0.36,0.38,1.5)) | mat("hydrogen", color=(0.85,0.30,0.28)) | smooth(35)
+stack = box(1.1, 0.6, 0.85, at=(0,-0.42,0.7)) | bevel(vertical, 0.04) | mat("foil", color=(0.90,0.66,0.28), metallic=0.35, roughness=0.4) | add([box(0.05, 0.64, 0.7, at=(-0.4+i*0.16,-0.42,0.7)) for i in range(6)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4))
+pipes = [tube([(x,0.38,2.1), (x,0.38,2.26), (x,-0.42,2.26), (x,-0.42,1.1)], r=0.03, segs=6) for x in [-0.36,0.36]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(50)

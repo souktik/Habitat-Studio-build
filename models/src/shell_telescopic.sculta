@@ -1,0 +1,25 @@
+# Shell kit, telescopic module: three hard sections that slide out of each other. Unit size: diameter 1, body length 1, axis X.
+# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
+# Section radius: 0.47 for x < -0.18, 0.50 in the middle, 0.44 for x > 0.18.
+def _drum(r, x0, x1) = cyl(r=r, h=x1-x0, segs=32, axis=x, at=((x0+x1)/2,0,0)) | mat("hull", color=(0.74,0.80,0.88), metallic=0.1, roughness=0.6)
+def _collar(r, x) = pipe(r+0.012, r-0.08, 0.03, segs=32) | rot(0,90,0) | move(x,0,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+def _track(r, x0, x1) = [box(x1-x0, 0.03, 0.016, at=((x0+x1)/2,0,r+0.004)) | rot(k*60+30,0,0) for k in range(6)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+def _hand(s) = tube([(-0.13,s*0.335,0.335), (-0.13,s*0.375,0.375), (0.13,s*0.375,0.375), (0.13,s*0.335,0.335)], r=0.007, segs=6) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+_drums = _drum(0.47,-0.5,-0.1) | add(_drum(0.44,0.1,0.5)) | add(_drum(0.5,-0.18,0.18))
+_tracks = _track(0.47,-0.485,-0.17) | add(_track(0.44,0.17,0.485))
+_collars = _collar(0.5,-0.175) | add(_collar(0.5,0.175)) | add(_collar(0.47,-0.485)) | add(_collar(0.44,0.485))
+body = _drums | add(_tracks) | add(_collars) | add(_hand(-1)) | add(_hand(1)) | smooth(35)
+def _cap(r) = revolve([(0,0), (r,0), (r-0.015,0.05), (r-0.07,0.11), (r-0.16,0.155), (0.2,0.18), (0,0.18)], segs=32) | mat("cap", color=(0.62,0.68,0.77), roughness=0.6) | add(cyl(r=0.2, h=0.04, segs=24, at=(0,0,0.18)) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)) | rot(0,90,0) | smooth(35)
+cap_fore = _cap(0.44)
+cap_aft = _cap(0.47) | rot(0,0,180)
+# A wide flange, so it meets the hull on every section.
+ring = pipe(0.516, 0.4, 0.024, segs=32) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+# Same on both sides, so it fits either end without turning.
+_collar = pipe(0.17, 0.12, 0.06, segs=24) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+_door = cyl(r=0.12+0.01, h=0.03, segs=24, axis=x) | mat("door", color=(0.72,0.74,0.77), roughness=0.5)
+_bar = [box(0.052, 0.02, 0.12*1.2), box(0.052, 0.12*1.2, 0.02)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+hatch = _collar | add(_door) | add(_bar) | smooth(35)
+_frame = cyl(r=0.08, h=0.03, segs=20, axis=y) | cut(cyl(r=0.06, h=0.1, segs=20, axis=y)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+window = _frame | add(cyl(r=0.065, h=0.018, segs=20, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)) | smooth(35)
+leg = tube([(0,0,-0.5),(0,0,0.5)], r=0.025, segs=10) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+pad = cone(0.07, 0.045, 0.02, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
