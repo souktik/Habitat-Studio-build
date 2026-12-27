@@ -1,0 +1,13 @@
+# CO2 removal rack: two round filter beds above a fan. 1.05 x 0.86 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+_side = box(0.05, 0.86, 1.94, at=(0.5,0,1.03))
+_shell = [_side, _side | mirror(x), box(1.05, 0.86, 0.1, at=(0,0,0.05)), box(1.05, 0.86, 0.06, at=(0,0,1.97)), box(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
+frame = _shell | mat("main", color=(0.608,0.827,0.690), roughness=0.6)
+beds = [cyl(r=0.2, h=0.62, segs=28, axis=y, at=(x,-0.07,1.175)) for x in [-0.235,0.235]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+lids = [cyl(r=0.15, h=0.05, segs=28, axis=y, at=(x,-0.39,1.175)) for x in [-0.235,0.235]] | mat("main", color=(0.608,0.827,0.690), roughness=0.6) | smooth(35)
+unit = box(0.92, 0.7, 0.86, at=(0,-0.04,0.55)) | cut(cyl(r=0.28, h=0.2, segs=36, axis=y, at=(-0.13,-0.39,0.56))) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+_fan = [box(0.5, 0.03, 0.09, at=(0,0,0)) | rot(25,0,0) | rot(0,k*45,0) for k in range(4)]
+fan = [union(_fan) | move(-0.13,-0.34,0.56), cyl(r=0.07, h=0.1, segs=18, axis=y, at=(-0.13,-0.35,0.56))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+ducts = [tube([(x,-0.25,1.34), (x,-0.25,1.7), (0,-0.25,1.7)], r=0.045, segs=12) for x in [-0.235,0.235]] + [tube([(0,0.1,1.7), (0,-0.25,1.7), (0,-0.25,0.96)], r=0.04, segs=12)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(50)
+display = box(0.2, 0.03, 0.14, at=(0.32,-0.4,0.8)) | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
+lights = [box(0.05, 0.03, 0.05, at=(0.32,-0.4,0.3+i*0.12)) for i in range(3)] | mat("light", color=(0.51,0.92,0.55), emissive=(0.3,0.8,0.35))

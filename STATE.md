@@ -14,13 +14,15 @@
 - js/screens/studio-interior.js: Build > Design studio > Interior. Deck picker, items to add, Arrange all, score, schedule. js/studio/schedule.js: CSV text. js/export/files.js: fileName and download, for every export.
 - js/studio/floor-svg.js: draws one deck; mouse, touch and keys. js/studio/rooms.js: finds room, edits items, says what is wrong with them.
 - tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step, tab and function panel adds modules on the site plan and fits out the interior.
-- models/: shell kits (shell_rigid, shell_inflatable, shell_telescopic, airlock) and out_<kind> for all 11 outside kinds; sources in models/src/*.sculta. Rebuild one with the command in SPEC, then look at it.
+- models/: shell kits (shell_rigid, shell_inflatable, shell_telescopic, airlock), out_<kind> for all 11 outside kinds and int_<id> for all 19 ids in E.INTERIOR; sources in models/src/*.sculta. Rebuild one with the command in SPEC, then look at it.
 
 ## Using the models (GLB: Y up; Sculta's +Y is the GLB's -Z)
 - A part can hold several materials, so three.js loads it as a Group with the part's name. Shell parts sit at the origin; measure cap depth from its box (each kit differs).
 - One unit each, repeat e.n times: battery every 1.5 m, 4 a row; rfc 1.7 m, rows 2 m apart; rtg 1.1 m; radiator 3.6 m along X. crop is a 6 m section: use e.n / 6.
 - Facing +X: mast cells, comms dish, rover front, lander ladder. isru takes soil in at -X. The mast is 11 m (Moon); scale by 0.48 on Mars.
 - shell_telescopic is narrower beyond x = 0.18 (radius 0.44) and x = -0.18 (0.47): put windows on the middle section.
+
+- int_<id>: footprint w x h of E.INTERIOR, origin at the floor centre, front is GLB +Z, back is -Z. Put the back to the nearest wall (half a turn on the other side of the walkway); item.r adds a quarter turn. The item's colour is the material "main". int_shelter has no floor and see-through water walls (material "water"); int_sleep fits inside it. int_ward has no back.
 
 ## How to add a screen
 1. Write js/screens/name.js with `render(root, app)`; it may return a cleanup function.
@@ -44,8 +46,8 @@
 - Interior: red outline = does not fit, overlaps, or is in the walkway (E.layoutScore and E.inWalkway). Arrange all replaces every item; Undo brings them back.
 
 ## Next: the screens still marked "Coming next"
-- Task 8: put the 3D picture of the deck in the hidden box #deck-3d (js/screens/studio-interior.js) and unhide it.
-- Save and Open file buttons (reference picture 03) belong to the Share screen. Interior models (int_<id>.glb) are not made yet.
+- Task 8: put the 3D picture of the deck in the hidden box #deck-3d (js/screens/studio-interior.js) and unhide it. No screen loads the models yet.
+- Save and Open file buttons (reference picture 03) belong to the Share screen.
 - Task 7: put the 3D picture of the base in the box #base-3d (js/screens/systems.js). Tapping a part there should choose its function.
 
 ## Known problems
@@ -54,6 +56,5 @@
 - E.exits names modules by place in the list, so checks.js swaps in the real ids.
 - Not carried over from v2: the flight path sketch on the Mars Site screen, and in the lessons the numbered steps on the 3D model and the quick check question.
 - Flights planned for the Moon stay in app.c.flights after switching to Mars; the Launch screen must handle that.
-- Sources that v2 did not have: radioisotope generator figures and the telescoping shell mass are tagged as estimates.
-- Summaries in the function list (such as 60 kW) have no tag; the panel or the totals tag them.
+- Sources that v2 did not have: radioisotope generator figures and the telescoping shell mass are tagged as estimates. Summaries in the function list (such as 60 kW) have no tag; the panel or the totals tag them.
 - Room per person changes nothing once modules are placed by hand; the panel says so.

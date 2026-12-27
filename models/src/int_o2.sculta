@@ -1,0 +1,12 @@
+# Oxygen rack: two tanks above the unit that makes oxygen from water. 1.05 x 0.86 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+_side = box(0.05, 0.86, 1.94, at=(0.5,0,1.03))
+_shell = [_side, _side | mirror(x), box(1.05, 0.86, 0.1, at=(0,0,0.05)), box(1.05, 0.86, 0.06, at=(0,0,1.97)), box(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
+frame = _shell | mat("main", color=(0.561,0.757,1.000), roughness=0.6)
+_tank = revolve([(0,0.95), (0.12,0.97), (0.19,1.05), (0.19,1.68), (0.12,1.77), (0,1.79)], segs=24)
+tanks = [_tank | move(x,-0.12,0) for x in [-0.23,0.23]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+bands = [pipe(0.198, 0.17, 0.09, segs=24, at=(x,-0.12,1.5)) for x in [-0.23,0.23]] | mat("main", color=(0.561,0.757,1.000), roughness=0.6) | smooth(35)
+unit = box(0.92, 0.7, 0.72, at=(0,-0.04,0.48)) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+cells = [box(0.04, 0.03, 0.44, at=(-0.36+i*0.075,-0.4,0.5)) for i in range(7)] + [box(0.95, 0.74, 0.04, at=(0,-0.02,0.9))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+pipes = [tube([(x,-0.12,1.76), (x,-0.12,1.86), (0,-0.12,1.86)], r=0.02, segs=8) for x in [-0.23,0.23]] + [tube([(0,-0.12,1.88), (0,-0.12,0.9)], r=0.02, segs=8), cyl(r=0.07, h=0.04, segs=18, axis=y, at=(0.33,-0.4,0.42))] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(50)
+display = box(0.24, 0.03, 0.14, at=(0.32,-0.4,0.66)) | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)

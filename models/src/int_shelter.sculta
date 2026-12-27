@@ -1,0 +1,8 @@
+# Storm shelter: water walls and a water roof on a frame, open to the front. A bunk (2.1 x 1.1 x 1.85 m) fits inside it. 2.4 x 1.6 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+frame = [box(0.08, 0.08, 2.1, at=(x,y,1.05)) for x in [-1.16,1.16] for y in [-0.76,0.76]] + [box(2.4, 0.08, 0.08, at=(0,y,2.06)) for y in [-0.76,0.76]] + [box(0.08, 1.6, 0.08, at=(x,0,2.06)) for x in [-1.16,1.16]] | mat("main", color=(0.361,0.561,0.839), roughness=0.6)
+water_back = [box(0.52, 0.12, 1.88, at=(-0.84+i*0.56,0.71,1.0)) | bevel(all, 0.03) for i in range(4)] | mat("water", color=(0.361,0.561,0.839,0.55), alpha=0.55, roughness=0.15)
+water_sides = [box(0.1, 0.44, 1.88, at=(x,-0.48+i*0.48,1.0)) | bevel(all, 0.03) for x in [-1.14,1.14] for i in range(3)] | mat("water", color=(0.361,0.561,0.839,0.55), alpha=0.55, roughness=0.15)
+water_roof = [box(0.52, 1.4, 0.08, at=(-0.84+i*0.56,0,2.04)) | bevel(all, 0.03) for i in range(4)] | mat("water", color=(0.361,0.561,0.839,0.55), alpha=0.55, roughness=0.15)
+bands = [box(2.32, 0.02, 0.05, at=(0,0.79,z)) for z in [0.5,1.5]] + [box(0.02, 1.5, 0.05, at=(x,0,z)) for x in [-1.19,1.19] for z in [0.5,1.5]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+sign = [box(0.4, 0.02, 0.14, at=(0,-0.78,1.95))] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
