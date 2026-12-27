@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LASAR LAB Habitat Studio: kit check</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","mediabunny":"./vendor/mediabunny/mediabunny.min.mjs"}}</script>
+<style>body{margin:0;background:#05080F;color:#F6F6F6;font:16px/1.6 Raleway,system-ui;padding:24px}h1{font:400 20px Michroma,sans-serif}canvas{display:block;max-width:100%;border:1px solid rgba(255,255,255,.12);border-radius:14px}li{color:#C9D3D6}li.ok{color:#A9D18E}li.no{color:#FFB86B}</style>
+</head>
+<body>
+<h1>LASAR LAB</h1>
+<p>Habitat Studio is being built. This page checks that the kit works.</p>
+<ul id="log"></ul>
+<canvas id="view" width="640" height="360"></canvas>
+<script type="module">
+const log = (ok, text) => { const li = document.createElement('li'); li.className = ok ? 'ok' : 'no'; li.textContent = (ok ? 'OK: ' : 'Problem: ') + text; document.getElementById('log').append(li); };
+try {
+  const E = await import('./core/engine.js');
+  const c = { site: 'pole', crew: 4, days: 180, off: {}, flights: [] };
+  c.design = E.presets(c.site, c.crew, c.days).good;
+  log(true, 'engine: sample base lands ' + E.mass(c).total.toFixed(1) + ' t');
+} catch (e) { log(false, 'engine: ' + e.message); }
+try {
+  const THREE = await import('three');
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('view'), antialias: true });
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0D1322');
+  const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 100); camera.position.set(2.2, 1.4, 2.6); camera.lookAt(0, 0, 0);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#223044', 1.6));
+  const sun = new THREE.DirectionalLight('#ffffff', 2); sun.position.set(3, 4, 2); scene.add(sun);
+  const gltf = await new GLTFLoader().loadAsync('models/shell_rigid.glb');
+  const part = (n) => gltf.scene.getObjectByName(n);
+  const fore = part('cap_fore'), aft = part('cap_aft'); fore.position.x = 0.5; aft.position.x = -0.5;
+  const pick = [part('body'), fore, aft, part('ring')]; pick.forEach((o) => scene.add(o));
+  renderer.render(scene, camera);
+  log(true, '3D library and the sample Sculta model');
+} catch (e) { log(false, '3D: ' + e.message); }
+try { await import('mediabunny'); log('VideoEncoder' in window, 'video export ' + ('VideoEncoder' in window ? 'is possible in this browser' : 'needs a newer browser')); }
+catch (e) { log(false, 'video library: ' + e.message); }
+</script>
+</body>
+</html>

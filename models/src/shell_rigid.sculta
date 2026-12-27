@@ -1,0 +1,13 @@
+# Shell kit, rigid module. Unit size: diameter 1, body length 1, axis X, centred on the origin.
+# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
+_shell = cyl(r=0.5, h=1, segs=48, axis=x)
+body = _shell | mat("hull", color=(0.80,0.78,0.72), metallic=0.1, roughness=0.7) | smooth(35)
+_dome = sphere(r=0.5, segs=48, rings=24) | scale(0.45,1,1)
+_cut = box(0.6, 1.2, 1.2, at=(-0.3,0,0))
+cap_fore = _dome | cut(_cut) | mat("cap", color=(0.72,0.71,0.66), roughness=0.7) | smooth(35)
+cap_aft = cap_fore | rot(0,0,180) | mat("cap", color=(0.72,0.71,0.66), roughness=0.7)
+ring = torus(R=0.508, r=0.012, segs=48) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+hatch = pipe(0.17, 0.12, 0.06) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+window = cyl(r=0.08, h=0.02, segs=32, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)
+leg = cyl(r=0.025, h=1, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+pad = cyl(r=0.07, h=0.02, segs=24) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
