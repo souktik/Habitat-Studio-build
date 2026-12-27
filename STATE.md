@@ -12,7 +12,12 @@
 - js/systems/choices.js: the choices and figures of each function (v2 panel() texts). Every figure has [kind, source id].
 - js/systems/lessons.js: the two lesson lines of each function (v2 lesson() texts).
 - js/systems/sums.js: asks the engine questions such as "how much water is enough" by trying designs on it.
-- tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step, tab and function panel.
+- js/totals.js: the strip of live totals (moved out of systems.js), for every Build screen.
+- js/screens/studio-plan.js: Build > Design studio > Site plan. Buttons, checks, card of the chosen module.
+- js/studio/edit.js: every hand edit of the layout, and Undo. Interior should use its `edit(app, fn)` too.
+- js/studio/plan-svg.js: draws the plan; mouse, touch and arrow keys. js/studio/shapes.js: sizes, colours, overlaps, view (from v2).
+- js/studio/checks.js: warnings from E.exits, E.moduleSpec and the drawing.
+- tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step, tab and function panel and adds modules on the site plan.
 
 ## How to add a screen
 1. Write js/screens/name.js with `render(root, app)`; it may return a cleanup function.
@@ -30,17 +35,22 @@
 - Frame and Site screen. The last design is kept in localStorage; an opened file is checked by the engine.
 - The needs on the Site screen come from the engine: it simulates a base that carries everything and recycles nothing.
 - On Mars the stay is one of the engine's three flight paths. Moving between Moon and Mars sets that site's usual stay.
-
 - Systems: "Needs ... or more" is the smallest amount that passes in the engine, so it can differ a little from v2's rounded rule.
 - Systems: the lesson opens when the first part of a function is added, once per function until Start empty or a reload. "How it works" opens it again.
 - Systems: after Start empty or Load a sample, "Bring back my last base" undoes it until the next change.
 - The hint at the bottom of Build lists what is still missing.
+- Site plan: the first edit copies the automatic layout into design.design; "Back to automatic layout" removes it. Undo goes back up to 40 edits until something else changes the design.
+- Mobile base puts every module on wheels and sets design.mobile; the engine then ignores soil cover. Wheels can also be set per module.
+- A base holds 30 modules at most, because a design file keeps no more.
 
 ## Next
 - The other screens.
 - Task 7: put the 3D picture of the base in the box #base-3d (js/screens/systems.js). Tapping a part there should choose its function.
 
 ## Known problems
+- E.editableLayout returns connectors as [place, place, kind], but design.design needs {a, b, t} with module ids, or they vanish. edit.js converts them.
+- E.exits names modules by place in the list, so checks.js swaps in the real ids.
+- Save and Open file buttons, shown in reference picture 03, are left for the Share screen.
 - Not carried over from v2: the small flight path sketch on the Mars Site screen.
 - Flights planned for the Moon stay in app.c.flights after switching to Mars; the Launch screen must handle that.
 - Not carried over from v2's lessons: the numbered steps on the 3D model and the quick check question.
