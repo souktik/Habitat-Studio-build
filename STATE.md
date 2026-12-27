@@ -8,7 +8,11 @@
 - js/source.js: sourceTag(kind, sourceId, figureName) makes the tag button that opens the source. kind: published, maker claim, reported, estimate, calculated. Not in the SPEC file map; every screen can use it.
 - js/app.js: five-step top bar, Build tabs, "Coming next", bottom bar, page address (#build/library).
 - js/screens/site.js: step 1.
-- tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step and tab.
+- js/screens/systems.js: Build > Systems. List of 12 functions, totals, choice panel, lesson.
+- js/systems/choices.js: the choices and figures of each function (v2 panel() texts). Every figure has [kind, source id].
+- js/systems/lessons.js: the two lesson lines of each function (v2 lesson() texts).
+- js/systems/sums.js: asks the engine questions such as "how much water is enough" by trying designs on it.
+- tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step, tab and function panel.
 
 ## How to add a screen
 1. Write js/screens/name.js with `render(root, app)`; it may return a cleanup function.
@@ -27,10 +31,19 @@
 - The needs on the Site screen come from the engine: it simulates a base that carries everything and recycles nothing.
 - On Mars the stay is one of the engine's three flight paths. Moving between Moon and Mars sets that site's usual stay.
 
+- Systems: "Needs ... or more" is the smallest amount that passes in the engine, so it can differ a little from v2's rounded rule.
+- Systems: the lesson opens when the first part of a function is added, once per function until Start empty or a reload. "How it works" opens it again.
+- Systems: after Start empty or Load a sample, "Bring back my last base" undoes it until the next change.
+- The hint at the bottom of Build lists what is still missing.
+
 ## Next
-- Build > Systems, then the other screens.
+- The other screens.
+- Task 7: put the 3D picture of the base in the box #base-3d (js/screens/systems.js). Tapping a part there should choose its function.
 
 ## Known problems
 - Not carried over from v2: the small flight path sketch on the Mars Site screen.
 - Flights planned for the Moon stay in app.c.flights after switching to Mars; the Launch screen must handle that.
-- The Build hint (v2: "Still missing: ...") waits for the Systems screen.
+- Not carried over from v2's lessons: the numbered steps on the 3D model and the quick check question.
+- Sources that v2 did not have: radioisotope generator figures and the telescoping shell mass are tagged as estimates.
+- The short summaries in the function list (such as 60 kW) have no tag of their own; the same settings are tagged in the panel or the totals.
+- Room per person changes nothing once modules are placed by hand (design.design); the panel says so.

@@ -28,6 +28,7 @@ const quiet = new VirtualConsole();
 quiet.on('jsdomError', fail);
 const { window } = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole: quiet });
 window.scrollTo = () => {};
+window.Element.prototype.scrollIntoView = () => {}; // jsdom has no layout, so nothing to scroll
 window.HTMLCanvasElement.prototype.getContext = () => null; // jsdom cannot draw; screens must cope with no WebGL
 for (const key of Object.getOwnPropertyNames(window)) {
   if (!(key in globalThis)) Object.defineProperty(globalThis, key, { get: () => window[key], configurable: true });
@@ -92,6 +93,10 @@ try {
   if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
   for (let i = 0; i < steps; i += 1) {
     await press('.step', i);
+    for (let f = 0; f < page.querySelectorAll('.fnb').length; f += 1) { // Systems: the panel of each function
+      await press('.fnb', f);
+      await press('aside .seg', 1);
+    }
     for (let t = 0; t < page.querySelectorAll('.tabs:not(.sub) .seg').length; t += 1) {
       await press('.tabs:not(.sub) .seg', t);
       for (let u = 0; u < page.querySelectorAll('.tabs.sub .seg').length; u += 1) await press('.tabs.sub .seg', u);

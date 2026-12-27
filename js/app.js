@@ -4,11 +4,16 @@ import { app } from './state.js';
 import { h, clear } from './dom.js';
 import { closeSource } from './source.js';
 
+function missingHint() {
+  const missing = E.FUNCTIONS.filter((f) => E.status(f.id, app.c, app.result()).k === 'miss').map((f) => f.name.toLowerCase());
+  return missing.length ? `Still missing: ${missing.join(', ')}.` : 'Every critical function is covered. Now test it.';
+}
+
 // When a screen is built, give it a line here: load: () => import('./screens/name.js')
 const STEPS = [
   { id: 'site', name: 'Site', title: 'Where will your crew live?', hint: 'Pick a place, a crew and a stay.', load: () => import('./screens/site.js') },
-  { id: 'build', name: 'Build', title: 'Build your base', tabs: [
-    { id: 'systems', name: 'Systems' },
+  { id: 'build', name: 'Build', title: 'Build your base', hint: missingHint, tabs: [
+    { id: 'systems', name: 'Systems', load: () => import('./screens/systems.js') },
     { id: 'studio-plan', name: 'Site plan', group: 'Design studio' },
     { id: 'studio-interior', name: 'Interior', group: 'Design studio' },
     { id: 'studio-view', name: '3D view', group: 'Design studio' },
@@ -55,7 +60,7 @@ function drawFooter(step) {
   const at = STEPS.indexOf(step), back = STEPS[at - 1], next = STEPS[at + 1];
   clear(footer).append(
     back ? h('button', { type: 'button', class: 'ghost', onClick: () => app.go(back.id) }, 'Back') : '',
-    h('span', { class: 'hint muted' }, step.hint || ''),
+    h('span', { class: 'hint muted' }, (typeof step.hint === 'function' ? step.hint() : step.hint) || ''),
     next ? h('button', { type: 'button', class: 'cta', onClick: () => app.go(next.id) }, 'Next: ' + next.name.toLowerCase()) : '');
 }
 
