@@ -1,0 +1,104 @@
+// Draws every built screen with the sample base and fails on any error. Run from the habitat folder:
+//   npm install --no-save jsdom      (once; for testing only, never shipped)
+//   node tools/smoke.mjs
+import { readFileSync, readdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { inspect } from 'node:util';
+
+const home = new URL('../', import.meta.url);
+const html = readFileSync(new URL('index.html', home), 'utf8');
+const problems = [];
+let where = 'start';
+const fail = (what) => problems.push(`${where}: ${what && what.stack ? what.stack : what}`);
+
+let JSDOM, VirtualConsole;
+try { ({ JSDOM, VirtualConsole } = await import('jsdom')); } catch {
+  console.log('smoke: jsdom is missing. Run: npm install --no-save jsdom');
+  process.exit(1);
+}
+
+// Find 'three' and the others through the import map, as the browser does.
+const map = Object.entries(JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports);
+registerHooks({ resolve(name, context, next) {
+  const hit = map.find(([key]) => (key.endsWith('/') ? name.startsWith(key) : name === key));
+  return hit ? { url: new URL(hit[1] + name.slice(hit[0].length), home).href, shortCircuit: true } : next(name, context);
+} });
+
+const quiet = new VirtualConsole();
+quiet.on('jsdomError', fail);
+const { window } = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true, virtualConsole: quiet });
+window.scrollTo = () => {};
+window.HTMLCanvasElement.prototype.getContext = () => null; // jsdom cannot draw; screens must cope with no WebGL
+for (const key of Object.getOwnPropertyNames(window)) {
+  if (!(key in globalThis)) Object.defineProperty(globalThis, key, { get: () => window[key], configurable: true });
+}
+for (const key of ['window', 'document', 'navigator', 'location', 'history', 'localStorage', 'Event', 'CustomEvent', 'EventTarget']) {
+  Object.defineProperty(globalThis, key, { value: key === 'window' ? window : window[key], configurable: true, writable: true });
+}
+console.error = (...all) => fail(all.map((x) => (typeof x === 'string' ? x : inspect(x))).join(' '));
+window.addEventListener('error', (event) => fail(event.error || event.message));
+process.on('unhandledRejection', fail);
+process.on('uncaughtException', fail);
+
+const settle = () => new Promise((done) => setTimeout(done, 30));
+function look(root) {
+  if (!root.children.length) return fail('nothing was drawn');
+  const bad = root.textContent.match(/.{0,30}(undefined|NaN|\[object |Infinity).{0,30}/);
+  if (bad) fail('bad text on screen: ' + bad[0]);
+}
+
+const E = await import(new URL('core/engine.js', home));
+const { app } = await import(new URL('js/state.js', home));
+const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
+const bases = [['pole', 4, 180, 'good'], ['equator', 2, 30, 'good'], ['mars', 8, 500, 'good'], ['pole', 4, 180, 'empty']];
+const files = readdirSync(new URL('js/screens/', home)).filter((x) => x.endsWith('.js'));
+let drawn = 0;
+
+// 1. Each screen on its own, with each base.
+for (const file of files) {
+  where = file;
+  let screen;
+  try { screen = await import(new URL('js/screens/' + file, home)); } catch (error) { fail(error); continue; }
+  for (const base of bases) {
+    where = `${file} with ${base.join(' ')}`;
+    const root = document.body.appendChild(document.createElement('main'));
+    try {
+      app.update((c) => Object.assign(c, sample(...base)));
+      const end = screen.render(root, app);
+      await settle();
+      look(root);
+      if (typeof end === 'function') end();
+      drawn += 1;
+    } catch (error) { fail(error); }
+    root.remove();
+  }
+}
+
+// 2. The whole app: open every step and tab by pressing its button.
+where = 'app';
+try {
+  app.update((c) => Object.assign(c, sample(...bases[0])));
+  await import(new URL('js/app.js', home));
+  await settle();
+  const page = document.getElementById('app');
+  const press = async (selector, i) => {
+    const button = page.querySelectorAll(selector)[i];
+    where = 'app, ' + button.textContent;
+    button.click();
+    await settle();
+    look(page.querySelector('main'));
+  };
+  const steps = page.querySelectorAll('.step').length;
+  if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
+  for (let i = 0; i < steps; i += 1) {
+    await press('.step', i);
+    for (let t = 0; t < page.querySelectorAll('.tabs:not(.sub) .seg').length; t += 1) {
+      await press('.tabs:not(.sub) .seg', t);
+      for (let u = 0; u < page.querySelectorAll('.tabs.sub .seg').length; u += 1) await press('.tabs.sub .seg', u);
+    }
+  }
+} catch (error) { fail(error); }
+
+problems.slice(0, 20).forEach((x) => console.log('FAIL', x));
+console.log(problems.length ? `smoke: ${problems.length} problems` : `smoke: all good (${files.length} screens, ${drawn} drawings, and the whole app)`);
+process.exit(problems.length ? 1 : 0);
