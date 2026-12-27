@@ -1,0 +1,6 @@
+# One radioisotope generator, 0.9 m tall, with eight cooling fins. Metres, Z up, origin on the ground. The app repeats it, 1.1 m apart.
+stand = [tube([(0.12,0,0.3), (0.36,0,0.03)], r=0.022, segs=6), cyl(r=0.06, h=0.04, segs=8, at=(0.36,0,0.02))] | radial(4) | rot(0,0,22.5) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+core = revolve([(0,0.2), (0.15,0.2), (0.19,0.25), (0.19,0.75), (0.15,0.81), (0,0.81)], segs=16) | mat("core", color=(0.30,0.32,0.37), metallic=0.5, roughness=0.5) | smooth(35)
+fins = extrude2d([(0.17,0.27), (0.38,0.33), (0.38,0.67), (0.17,0.73)], -0.01, 0.01, plane="xz") | radial(8) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+handle = tube([(-0.1,0,0.79), (-0.1,0,0.9), (0.1,0,0.9), (0.1,0,0.79)], r=0.015, segs=6) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+socket = cyl(r=0.05, h=0.12, segs=8, axis=y, at=(0,-0.2,0.24)) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)

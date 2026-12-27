@@ -1,0 +1,13 @@
+# Fission power unit, 5.4 m tall: reactor and shield low down, converters above, four radiator wings. Metres, Z up, origin on the ground.
+_leg = [tube([(0.75,0,1.0), (1.8,0,0.1)], r=0.07, segs=6), tube([(0.75,0,0.4), (1.45,0,0.35)], r=0.05, segs=6), cone(0.3, 0.2, 0.12, segs=12, at=(1.8,0,0.06))]
+legs = _leg | radial(4) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+reactor = revolve([(0,0.3), (0.7,0.3), (0.85,0.42), (0.85,1.2), (0.6,1.75), (0,1.75)], segs=24) | mat("shield", color=(0.36,0.39,0.44), metallic=0.4, roughness=0.55) | smooth(35)
+_stripe = pipe(0.87, 0.8, 0.12, segs=24, at=(0,0,1.05)) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+stripe = _stripe | smooth(35)
+_engine = [cyl(r=0.11, h=0.75, segs=10, at=(0.48,0,2.1)), cyl(r=0.07, h=0.2, segs=10, at=(0.48,0,2.55))]
+converters = _engine | radial(8) | rot(0,0,22.5) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+column = [cyl(r=0.32, h=1.2, segs=16, at=(0,0,2.2)), cyl(r=0.62, h=0.12, segs=16, at=(0,0,2.72)), cyl(r=0.16, h=2.6, segs=12, at=(0,0,4.0))] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+_wing = box(1.75, 0.06, 2.3, at=(1.15,0,4.0)) | mat("radiator", color=(0.90,0.91,0.93), roughness=0.45)
+_ribs = [box(0.04, 0.1, 2.3, at=(0.45+i*0.35,0,4.0)) for i in range(5)] + [box(2.0, 0.12, 0.07, at=(1.1,0,z)) for z in [2.86,5.14]]
+wings = _wing | add(_ribs | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)) | radial(4)
+beacon = sphere(r=0.1, segs=10, rings=6, at=(0,0,5.35)) | mat("beacon", color=(1,0.30,0.22), emissive=(0.8,0.15,0.1)) | smooth(60)
