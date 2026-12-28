@@ -1,6 +1,9 @@
 // Files in and out: downloads with a link to fall back on, the design file, and the build code.
 import { h } from '../dom.js';
 
+let afterSave = () => {};
+export const onSave = (fn) => { afterSave = fn; }; // called each time a person saves a file
+
 const urls = new Map(); // the newest file of each name; its link works until that file is made again
 
 // 'My base' and ' schedule.csv' → 'My base schedule.csv'. From v2.
@@ -15,7 +18,7 @@ export function makeFile(name, type, data) {
 }
 
 // A link the person can press to save the file: h('a') with the file's name in it.
-export const fileLink = ({ name, url }, props) => h('a', { class: 'btn savelink', href: url, download: name, ...props }, 'Save ' + name);
+export const fileLink = ({ name, url }, props) => h('a', { class: 'btn savelink', href: url, download: name, onClick: () => afterSave(), ...props }, 'Save ' + name);
 
 // Starts the download at once. Returns the file, so that a screen can also show its fileLink.
 export function download(name, type, data) {

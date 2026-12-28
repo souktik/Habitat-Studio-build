@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LASAR LAB Habitat Studio</title>
-<meta name="description" content="Design a Moon or Mars surface base, test it and plan the flights.">
+<title>Space Mission and Architecture Simulation</title>
+<meta name="description" content="Design a base on the Moon or Mars, test whether its crew survives the stay, and plan the flights that bring it there. Beta version, created by LASAR LAB.">
+<meta property="og:title" content="Space Mission and Architecture Simulation">
+<meta property="og:description" content="Design a base on the Moon or Mars, test whether its crew survives the stay, and plan the flights that bring it there. Beta version, created by LASAR LAB.">
+<meta property="og:type" content="website">
 <meta name="theme-color" content="#F8FBFD">
-<link rel="icon" href="data:,">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/tokens.css">
@@ -15,10 +19,15 @@
 <link rel="stylesheet" href="css/view.css">
 <link rel="stylesheet" href="css/build.css">
 <link rel="stylesheet" href="css/mission.css">
+<link rel="stylesheet" href="css/start.css">
+<script>
+// The landing page shows its picture at once: ask for it before the app itself has arrived.
+if (location.hash.length < 2) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', imageSrcset: 'img/start-1280.webp 1280w, img/start-2560.webp 2560w', imageSizes: 'max(100vw, 178vh)' }));
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","mediabunny":"./vendor/mediabunny/mediabunny.min.mjs"}}</script>
 </head>
 <body>
-<div id="app" class="root"><noscript>Habitat Studio needs JavaScript. Please switch it on and reload.</noscript></div>
+<div id="app" class="root"><noscript>Space Mission and Architecture Simulation needs JavaScript. Please switch it on and reload.</noscript></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

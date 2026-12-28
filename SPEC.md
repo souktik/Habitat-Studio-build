@@ -1,10 +1,11 @@
 # Space Mission and Architecture Simulation (Beta version, created by LASAR LAB): build spec
-The name is used everywhere from stage 4 of PLAN.md on. Until then the pictures, PDFs and the film still show the old one.
+The name, the maker and the sentence about the app stand once in js/brand.js; every screen and export takes them from there.
 
 ## What it is
 A browser tool for mission designers and space architects to design a Moon or Mars surface base, test it, plan the flights and take the results away. Think "a small BIM package for space habitats", in plain language. It should feel like a CAD/BIM tool that space architects trust. Laptop first; usable at 420 px wide.
 
 ## Screens (top bar, in this order)
+0. Landing page, before the steps: a picture made by this app, the name, one sentence, Start designing, Continue my design (if there is one), Open a design file, and the links to follow LASAR LAB. After a download the links are shown once per visit, in a small box that blocks nothing.
 1. Site, two views (from orbit: the real image; on the ground: 3D): pick site, crew, stay; what the base must cover.
 2. Build, six views:
    - Systems: the 12 functions with their status in a list, the base in 3D, the choices of one function in the inspector, and a short lesson the first time a part is added.
@@ -54,8 +55,8 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - Hover, focus, pressed, empty, loading and error states for everything. Panels move in 150 to 200 ms; reduced motion is respected.
 
 ## File map
-index.html · css/base.css, tokens.css, frame.css, controls.css, view.css, build.css, mission.css · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
-js/screens/: site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
+index.html · css/base.css, tokens.css, frame.css, controls.css, view.css, build.css, mission.css, start.css (landing page) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/brand.js (the name) · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
+js/screens/: start.js (landing page), site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
 js/three/: viewer.js (renderer, camera, lights), world.js (terrain and sky per site), base.js (build a base from E.layout), models.js (load GLB), film.js
 js/charts/: graphs.js, launchchart.js (screen), batchart.js (picture and PDF), loopchart.js · js/export/: files.js (download), report.js, film-export.js
 core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · vendor/ · reference/ · v2/ · tools/ (checks) · docs/review/ (pictures of each stage) · PLAN.md · STATE.md

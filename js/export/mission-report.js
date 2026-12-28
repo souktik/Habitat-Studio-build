@@ -1,6 +1,7 @@
 // The mission PDF: bat chart, flight table, cargo of each flight, checks and sources. Page logic from v2's missionBlocks (reference/v2-src/ui_report.js).
 // It loads in node. chartPng at the end needs a browser.
 import * as E from '../../core/engine.js';
+import { NAME, SIGNED } from '../brand.js';
 import { withoutLeftovers } from '../launch/flights.js';
 import { CHECK_SOURCES, cargoSource } from '../launch/sources.js';
 import { LEGEND, TABLE_EDGE, cargoTable, chartPicture, flightTable, paperCharts, rowTall } from './mission-svg.js';
@@ -22,7 +23,8 @@ export function missionBlocks(app) {
   const { c } = app, { flights } = c, cargo = E.cargo(c), checks = E.missionChecks(c, flights), { tag, used } = sourceList(), calc = tag('calculated', 'calc');
   const { blocks, add, show, room, newPage, head, own, sources } = pages(), all = checks.rows.length;
   own('title', app.name || 'My habitat', 20, true);
-  add('sub', `LASAR LAB mission plan · ${E.SITES[c.site].name} · crew of ${c.crew} · ${c.days} days`);
+  add('sub', `Mission plan: ${E.SITES[c.site].name}, crew of ${c.crew}, ${c.days} days`);
+  add('note', `${NAME}. ${SIGNED}.`);
   if (app.note) own('text', app.note, 10);
   show(keyNumbers([
     { name: `Launches, for ${flights.length} ${flights.length === 1 ? 'flight' : 'flights'}`, value: String(checks.launches), tag: calc },

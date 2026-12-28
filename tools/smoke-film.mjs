@@ -1,4 +1,6 @@
 // Part of smoke.mjs. The build film: its scenes fill the 40 seconds in the right order, every part of the base gets its turn, and only one title is shown at a time.
+import { NAME } from '../js/brand.js';
+
 const ORDER = ['site', 'landing', 'modules', 'joins', 'gear', 'soil', 'inside', 'end'];
 
 export async function film({ E, fail, sample, bases }) {
@@ -24,7 +26,7 @@ export async function film({ E, fail, sample, bases }) {
     for (let i = 0; i < FRAMES; i += 5) {
       const said = [], ctx = new Proxy({ canvas: { width: 1920, height: 1080 }, measureText: (text) => ({ width: text.length * 20 }), createLinearGradient: () => ({ addColorStop() {} }), fillText(text) { said.push([text, this.font]); } }, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
       paintTitles(ctx, scenes, end, i / FPS);
-      const titles = said.filter(([text, font]) => /Michroma/.test(font) && text !== 'LASAR LAB'), bad = said.find(([text]) => /undefined|NaN|\[object|Infinity/.test(text));
+      const titles = said.filter(([text, font]) => /Michroma/.test(font) && text !== NAME), bad = said.find(([text]) => /undefined|NaN|\[object|Infinity/.test(text));
       if (titles.length !== 1) say(`${titles.length} titles at ${i / FPS} s`);
       if (bad) say('bad text: ' + bad[0]);
     }
