@@ -12,7 +12,7 @@ const RAD = Math.PI / 180;
 const FN = { mast: 'power', fission: 'power', battery: 'power', rfc: 'power', rtg: 'power', radiator: 'heat', comms: 'comms', crop: 'food', isru: 'isru', rover: 'exit' };
 // Several of one kind stand in rows: [across, away, in a row]. Length, height and width of the stand-in box come last.
 const ROWS = { battery: [1.5, 1.5, 4], rfc: [1.7, 2, 4], rtg: [1.1, 1.1, 4], radiator: [3.6, 0, 99] };
-const SIZE = { mast: [2, 11, 3.6], fission: [4.2, 5.4, 4.2], battery: [1.3, 1.2, 1], rfc: [1.5, 2.3, 1.8], rtg: [0.8, 0.9, 0.8], radiator: [3.3, 3.5, 1.4], comms: [2.6, 6, 3.2], crop: [6, 2.4, 4.8], isru: [6, 3, 3.8], rover: [3.3, 2, 1.9], lander: [4.9, 5.2, 4.9], kit: [1.8, 1.2, 1.4] };
+const SIZE = { mast: [2, 11, 3.6], fission: [4.2, 5.4, 4.2], battery: [1.3, 1.2, 1], rfc: [1.5, 2.3, 1.8], rtg: [0.8, 0.9, 0.8], radiator: [3.3, 3.5, 1.4], comms: [2.6, 6, 3.2], crop: [6, 2.4, 4.8], isru: [6, 3, 3.8], rover: [3.3, 2, 1.9], lander: [4.9, 5.2, 4.9], crate: [1.8, 1.2, 1.4] };
 const TURN = { rover: 0.5, lander: -1.9 };
 
 const parts = (c) => ({ plan: E.layout(c), outside: E.outsideItems(c) });
@@ -20,7 +20,7 @@ const parts = (c) => ({ plan: E.layout(c), outside: E.outsideItems(c) });
 // The model files this base uses.
 export function needed(c) {
   const { plan, outside } = parts(c), kits = plan.mods.map((m) => KIT[m.type] || KIT.rigid);
-  return [...new Set([...kits, ...(plan.hatches.length ? ['airlock'] : []), ...outside.filter((e) => e.kind !== 'kit').map((e) => 'out_' + e.kind)])];
+  return [...new Set([...kits, ...(plan.hatches.length ? ['airlock'] : []), ...outside.filter((e) => e.kind !== 'crate').map((e) => 'out_' + e.kind)])];
 }
 
 // Two bases with the same text look the same, so nothing has to be built again.
@@ -33,7 +33,7 @@ export const hasSoil = (c) => c.design.cover > 0 && !c.design.mobile && E.layout
 
 function outsideItem(e, site) {
   const out = new Group(), [across, away, most] = ROWS[e.kind] || [0, 0, 1], sections = e.kind === 'crop' ? Math.max(1, Math.round(e.n / 6)) : 0;
-  const one = () => model('out_' + e.kind) || box(...(SIZE[e.kind] || SIZE.kit));
+  const one = () => model('out_' + e.kind) || box(...(SIZE[e.kind] || SIZE.crate));
   if (sections) {
     for (let i = 0; i < sections; i += 1) { const x = one(); x.scale.x = e.n / 6 / sections; x.position.x = (i - (sections - 1) / 2) * e.n / sections; out.add(x); }
   } else if (ROWS[e.kind]) {

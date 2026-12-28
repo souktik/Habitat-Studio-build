@@ -5,7 +5,7 @@ import { TINT, cornerRadius, equipment, footLength, overlaps, snap, viewOf, whee
 
 const STEP = 0.5, TOUCH = 44; // metres in one move; pixels a finger needs
 const JOINT = { tunnel: '#7C8598', node: '#AEB8CC', airlock: '#F0BE3C' };
-const KIND = { mast: 'Solar mast', kit: 'Library part' };
+const KIND = { mast: 'Solar mast', crate: 'Library part' };
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 const n = (v) => +v.toFixed(2);
 

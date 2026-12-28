@@ -58,20 +58,22 @@ function place(mods, from, mod, joint) {
   return { ...mod, x: from.x, y: near(from.y + 14) };
 }
 
-// Adds a module joined to `beside` (or to the last one). `like` is a module to copy. Returns the new id.
-export function addModule(app, { type, like, beside, joint }) {
+// Adds a module joined to `beside` (or to the last one). `like` is a module to copy. With `times`, adds a row of them. Returns the last new id.
+export function addModule(app, { type, like, beside, joint, times = 1 }) {
   const { shell, orient, dia, len, mobile, exit } = app.c.design, air = type === 'airlock';
   let id = null;
   edit(app, (layout) => {
-    id = 'M' + (1 + layout.mods.reduce((top, m) => Math.max(top, +m.id.slice(1) || 0), 0));
-    const from = find(layout, beside) || layout.mods[layout.mods.length - 1];
-    const plain = { type, o: air ? 'lying' : orient, d: air ? 4 : dia, len: air ? 5.5 : len, mob: mobile };
-    let mod = { ...plain, ...like, id, x: 0, y: 0, a: 0, hatch: false };
-    if (from) {
-      mod = place(layout.mods, from, mod, joint);
-      layout.links.push({ a: from.id, b: id, t: joint });
-    } else mod.hatch = !air && exit !== 'none';
-    layout.mods.push(mod);
+    for (let i = 0; i < times; i += 1) {
+      const from = find(layout, id || beside) || layout.mods[layout.mods.length - 1];
+      id = 'M' + (1 + layout.mods.reduce((top, m) => Math.max(top, +m.id.slice(1) || 0), 0));
+      const plain = { type, o: air ? 'lying' : orient, d: air ? 4 : dia, len: air ? 5.5 : len, mob: mobile };
+      let mod = { ...plain, ...like, id, x: 0, y: 0, a: 0, hatch: false };
+      if (from) {
+        mod = place(layout.mods, from, mod, joint);
+        layout.links.push({ a: from.id, b: id, t: joint });
+      } else mod.hatch = !air && exit !== 'none';
+      layout.mods.push(mod);
+    }
     return shell === 'none' ? { shell: air ? 'rigid' : type } : {};
   });
   return id;
