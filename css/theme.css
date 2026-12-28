@@ -1,5 +1,5 @@
 /* LASAR LAB Habitat Studio. The look of every screen: colours first, then shared parts, then small screens. */
-:root{color-scheme:dark;--bg:#05080F;--panel:#0D1322;--panel2:#10182A;--line:rgba(255,255,255,.12);--edge:rgba(208,227,255,.36);--text:#F6F6F6;--muted:#C9D3D6;--green:#A9D18E;--blue:#D0E3FF;--orange:#FFB86B;--pink:#FF6B8A}
+:root{color-scheme:dark;scroll-padding:12px 0 80px;--bg:#05080F;--panel:#0D1322;--panel2:#10182A;--line:rgba(255,255,255,.12);--edge:rgba(208,227,255,.36);--text:#F6F6F6;--muted:#C9D3D6;--green:#A9D18E;--blue:#D0E3FF;--orange:#FFB86B;--pink:#FF6B8A}
 body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.4 Raleway,sans-serif}
 [hidden]{display:none!important}
 *{box-sizing:border-box;font-variant-numeric:lining-nums tabular-nums !important}
@@ -22,8 +22,7 @@ h1:focus{outline:0}
 .side>*{flex:none}
 .side{padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(208,227,255,0.35) transparent}
 @media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr)}.rail{flex-basis:100%;flex-wrap:wrap}.side{max-height:none}}
-.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px}
-.panel h2{margin:0 0 8px;font:400 12px/1.4 Michroma,sans-serif;color:var(--blue)}
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px} .panel h2{margin:0 0 8px;font:400 12px/1.4 Michroma,sans-serif;color:var(--blue)}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .blk{display:block}
@@ -67,7 +66,7 @@ h1:focus{outline:0}
 .thumb{display:block;width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none}
 .field{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);font-size:14px}
 .pop{position:fixed;right:16px;bottom:72px;width:360px;max-width:calc(100vw - 32px);z-index:9;background:var(--panel);border:2px solid var(--blue);border-radius:18px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,0.6)}
-.pop a{color:var(--blue);word-break:break-all;user-select:all}
+.pop a{display:block;padding:14px 0;color:var(--blue);word-break:break-all;user-select:all}
 .rockets{display:flex;gap:6px;overflow-x:auto}
 .rk{flex:1 1 0;min-width:80px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);padding:6px 2px 8px;color:var(--text);font-size:12px;line-height:1.25}
 .rk.on{border:2px solid var(--green);background:var(--panel2)}
@@ -206,7 +205,8 @@ h1{font-size:16px}
 .stage{position:relative;overflow:hidden;padding:0;border:0;border-radius:12px;background:var(--panel2);display:flex;align-items:center;justify-content:center}
 .stage .scene{position:absolute;inset:0;min-height:0}
 .stage .scene:active{cursor:grabbing}
-.stagenote{position:relative;padding:16px;text-align:center;pointer-events:none}
+.base3d:has(.no3d)>.row .muted,#deck-3d:has(.no3d) .muted:not(.stagenote){display:none}
+.stagenote{position:relative;max-width:520px;padding:16px;text-align:center;pointer-events:none}
 .names{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .names span{position:absolute;left:0;top:0;height:22px;border-radius:6px;background:rgba(5,8,15,.78);color:var(--muted);font:600 12px/22px Raleway,sans-serif;text-align:center;white-space:nowrap}
 .names .main{color:var(--text);font-weight:700;font-size:13px}
@@ -286,7 +286,7 @@ input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var
 .loopbox .boxname{font-size:14px;font-weight:700}
 .loopbox .boxline{fill:var(--muted);font-size:12px}
 .looppanel{display:flex;flex-direction:column;gap:6px}
-.loopsays{flex:none;min-height:92px;padding:4px 12px 8px;border:1px solid var(--edge);border-radius:12px;background:var(--panel2);scroll-margin:12px 0 80px}
+.loopsays{flex:none;min-height:92px;padding:4px 12px 8px;border:1px solid var(--edge);border-radius:12px;background:var(--panel2)}
 .loopsays .row{min-height:44px}
 .loopsays p{margin:0}
 .slidehint{display:none}

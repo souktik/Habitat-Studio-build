@@ -67,16 +67,19 @@ function drawFooter(step) {
 const message = (strong, text) => h('div', { class: 'panel soon' }, h('strong', null, strong), h('div', { class: 'muted' }, text));
 
 // A redraw replaces the buttons, so remember which one had the focus and how far each column was scrolled.
-const label = (el) => el.getAttribute('aria-label') || el.textContent;
+// data-keep: for a button whose words change when it is pressed.
+const label = (el) => el.dataset.keep || el.getAttribute('aria-label') || el.textContent;
 function remember() {
-  const el = document.activeElement, held = page.contains(el) && el.matches('button,a,input,select,textarea') ? { tag: el.tagName, label: label(el) } : null;
+  const el = document.activeElement, inside = page.contains(el), held = inside && el.matches('button,a,input,select,textarea') ? { tag: el.tagName, label: label(el) } : null;
   const scrolls = [...main.querySelectorAll('.side')].map((x) => x.scrollTop), top = window.scrollY;
   return () => {
     [...main.querySelectorAll('.side')].forEach((x, i) => { x.scrollTop = scrolls[i] || 0; });
     if (window.scrollY !== top) window.scrollTo(0, top);
-    if (!held || document.activeElement !== document.body) return;
-    const same = [...page.querySelectorAll(held.tag)].find((x) => label(x) === held.label);
+    if (!inside || document.activeElement !== document.body) return;
+    const same = held && [...page.querySelectorAll(held.tag)].find((x) => label(x) === held.label);
     if (same) same.focus({ preventScroll: true });
+    // The button is gone or switched off. A screen may choose what comes next (Launch does, one frame later); if not, go to the title.
+    if (document.activeElement === document.body) requestAnimationFrame(() => { if (document.activeElement === document.body) title.focus({ preventScroll: true }); });
   };
 }
 

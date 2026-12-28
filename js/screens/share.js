@@ -1,6 +1,7 @@
 // Share: name the base, make a picture to post, a PDF report, the mission downloads and the build film, save and open designs, read the design review, and run the failure test.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
+import { stageBox, stageFailed } from '../stage-box.js';
 import { reviewLimit, sourceTag } from '../source.js';
 import { download, fileLink, fileName, makeCode, makeFile, readCode, readDesign, saveDesign } from '../export/files.js';
 import { filmPanel } from '../export/film-panel.js';
@@ -180,12 +181,12 @@ function testPanel(app) {
 }
 
 export function render(root, app) {
-  const slot = h('div', { class: 'slot' });
+  const slot = stageBox('slot');
   let shown = null, over = false;
   // three.js is large, so the rest of the screen does not wait for it.
   const ready = import('../three/stage.js').then(({ stage }) => {
     if (!over) shown = stage(slot, app, { view: 'share', names: true, soil: true, label: '3D picture of your base' });
-  }).catch((error) => { console.error(error); slot.textContent = 'The 3D picture could not be loaded.'; });
+  }).catch((error) => stageFailed(slot, error));
   const getViewer = async () => {
     await ready;
     if (!shown || !shown.viewer) return null;
