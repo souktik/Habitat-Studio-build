@@ -1,7 +1,8 @@
-# LASAR LAB Habitat Studio: build spec
+# Space Mission and Architecture Simulation (Beta version, created by LASAR LAB): build spec
+The name is used everywhere from stage 4 of PLAN.md on. Until then, screens without the new frame still show the old one.
 
 ## What it is
-A browser tool for mission designers and space architects to design a Moon or Mars surface base, test it, plan the flights and take the results away. Think "a small BIM package for space habitats", in plain language. Laptop first; usable at 420 px wide.
+A browser tool for mission designers and space architects to design a Moon or Mars surface base, test it, plan the flights and take the results away. Think "a small BIM package for space habitats", in plain language. It should feel like a CAD/BIM tool that space architects trust. Laptop first; usable at 420 px wide.
 
 ## Screens (top bar, in this order)
 1. Site: pick site, crew, stay. Orbital image, what the base must cover.
@@ -18,11 +19,14 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - All sums come from core/engine.js (see ENGINE_API.md). Screens only show and edit.
 - Every figure keeps its tag (published, maker claim, reported, estimate, calculated) and a source one tap away.
 - No server, no accounts, no analytics, no cookies. Keep the last design in localStorage (inside try/catch); real saving is a JSON file.
+- core/engine.js may be edited only to place and save library parts (stage 7); no sum may change. Old design files and build codes must still open, and every export must still work.
 - No runtime CDNs: libraries live in vendor/ and load through an import map. No build step. Plain ES modules.
 - Every file under 300 lines. One job per file. Do not rewrite files you were not asked to change.
 - Plain words on screen. Buttons say what happens.
 
 ## Contract between files (keep it, so parts built in different chats fit)
+- A screen in the frame calls `workspace(root, { tools, left, right, view, over, refit })` and has `frame: true` in js/app.js.
+- app.undo(), app.redo(): every change made with app.update() or app.open().
 - js/state.js exports `app`: app.c (engine context {site,crew,days,design,off,flights}), app.name, app.note, app.screen, app.tab, app.update(mutator) (change, save to localStorage, redraw), app.go(screen, tab), app.result() (cached E.simulate(app.c)), app.on(listener).
 - Each screen module exports `render(root, app)` and may return a cleanup function. Screens never import each other.
 - js/dom.js exports `h(tag, props, ...children)`, `s(tag, attrs, ...children)` for SVG, and `clear(el)`.
@@ -33,15 +37,27 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - reference/: how v2 looks and its code (see reference/README.md). Keep the look; rewrite the structure.
 - v2/: the current working app, ready to host. Do not change it.
 
-## Look
-Dark and quiet, lots of space. Background #05080F, panels #0D1322 / #10182A, hairlines rgba(255,255,255,.12), text #F6F6F6, muted #C9D3D6, green #A9D18E (main action, OK), blue #D0E3FF (selected), orange #FFB86B (warning), pink #FF6B8A (missing). Headings and logo "LASAR LAB" in Michroma, body in Raleway (self-host both in vendor/fonts). Rounded panels 14 px, pill buttons, 44 px touch targets.
+## Frame (js/frame/, css/frame.css)
+- From 1280 x 620 up, no screen scrolls the page. Lists scroll inside their panel. Below 1280 px wide the side panels are drawers; at 860 px and less it is one scrolling column.
+- Top bar 44 px: name and Beta, the five steps, undo, redo, Follow, Back, Next. Under it, on Build, a row of 36 px with the views, the mission, and a button for each side panel.
+- Left: tool rail 40 px, then the model tree 230 px (or the screen's own list). Middle: the view, which also runs on under the panels. Right: inspector 300 px. Bottom: status bar 30 px.
+- Status bar: mass, power, heat, radiation, room, warnings. Every gauge has its limit at the same place on the upper edge of the bar; a press opens the source. This is the one distinctive element; everything else stays quiet.
+- A tool that does nothing yet is not shown.
+
+## Look: light ice (css/tokens.css has every value)
+- Background #EAF0F5. Panels over the view are frosted: white at 90% (never under 82%) with 16 px blur; tables, fields and numbers on solid white. Text #12202E, secondary #4A5D70. Main action #A9D18E with dark text. Selection #D0E3FF with border #1F5FBF. Focus and links #1F5FBF. Warning #8A5200. Missing #B3263E. Contrast 4.5:1 or better, also over the black lunar sky.
+- IBM Plex Sans (vendor/fonts), tabular figures, sizes 12, 13, 15, 20. Michroma only for the app name.
+- Controls 28 to 32 px with 6 px corners (44 px on touch), panels 10 px. No pill buttons, no all-caps labels, no strings joined with middle dots.
+- One icon set, Lucide (vendor/lucide, made by tools/icons.mjs). Every icon button has a name and a tooltip.
+- Hover, focus, pressed, empty, loading and error states for everything. Panels move in 150 to 200 ms; reduced motion is respected.
+- Screens that are not in the frame yet keep the first dark look (css/theme.css) until their stage.
 
 ## File map
-index.html · css/theme.css · js/app.js (tabs, routing) · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
+index.html · css/tokens.css, frame.css, controls.css, view.css (new look) · css/theme.css, launch.css (first look) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
 js/screens/: site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
 js/three/: viewer.js (renderer, camera, lights), world.js (terrain and sky per site), base.js (build a base from E.layout), models.js (load GLB), film.js
 js/charts/: graphs.js, batchart.js, loopchart.js · js/export/: files.js (download), report.js, film-export.js
-core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · vendor/ · reference/ · v2/ · tools/ (checks) · STATE.md
+core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · vendor/ · reference/ · v2/ · tools/ (checks) · docs/review/ (pictures of each stage) · PLAN.md · STATE.md
 
 ## 3D models (made with Sculta, committed as files)
 - Sculta runs only while building: `npm i sculta-3d` then `npx sculta eval --scene --strict --out models/x.glb --render /tmp/x.png models/src/x.sculta`. Look at the PNG before accepting. Sculta code is not shipped in the app (it is GPL-3.0-or-later).
@@ -49,10 +65,10 @@ core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · ve
 - Shell kits (models/shell_rigid.glb, shell_inflatable.glb, shell_telescopic.glb, airlock.glb): parts named body, cap_fore, cap_aft, ring, hatch, window, leg, pad. Model at diameter 1 m and body length 1 m, axis along X, centred on the origin. The app scales body by (len, d, d), scales caps by d, and places rings, hatches, windows and legs.
 - Interior fittings: one GLB each, models/int_<id>.glb for every id in E.INTERIOR, footprint exactly w × h metres, origin at the floor centre, at most 2.1 m tall.
 - Outside items: models/out_<kind>.glb for every kind in ENGINE_API.md, real size, origin on the ground.
-- Keep each GLB under 300 KB and the whole models folder under 8 MB. If a model is missing, draw a simple box of the right size.
+- Library parts: 500 to 4,000 triangles each. At most 1.2 million triangles on screen. The whole download is about 25 to 40 MB, never above 100 MB, and the interface works after under 5 MB. If a model is missing, draw a simple box of the right size.
 
 ## Done means
-`node --check` passes on changed files · `node core/engine.test.mjs` still passes · no console errors (if a browser is available, look; if not, say what to click) · STATE.md updated.
+`node --check` passes on changed files · `node core/engine.test.mjs`, `node tools/smoke.mjs` and `node tools/fit-check.mjs` pass · no console errors (if a browser is available, look; if not, say what to click) · STATE.md updated.
 
 ## How each work session ends
-Reply in under 150 words. Do not print file contents in the chat. Give one zip holding only new and changed files in their folders, then STATE.md: files and what each does, what works, what is next, known problems (60 lines at most).
+See "Every stage" in PLAN.md: a pull request with pictures, STATE.md rewritten (files, what works, what is next, known problems; 60 lines at most), and a reply in under 150 words. No zip. Do not print file contents in the chat.

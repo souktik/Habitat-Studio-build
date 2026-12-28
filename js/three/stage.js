@@ -4,7 +4,7 @@ import { LOADING } from '../stage-box.js';
 import { DECK_FRAME, deckPicture } from './interior.js';
 import { getViewer } from './viewer.js';
 
-// options: { view, names, soil, label, small, onTap, deck }. deck: { mod, dk, floor, items } shows that deck instead of the base. Returns { viewer (null if 3D cannot be shown), stop }.
+// options: { view, names, soil, label, small, onTap, deck, buttons (false: the screen has its own), inset (() => pixels covered on the left and right), chosen (key), onPick(key or null) }. deck: { mod, dk, floor, items } shows that deck instead of the base. Returns { viewer (null if 3D cannot be shown), stop }.
 export function stage(slot, app, options) {
   const { deck } = options, viewer = getViewer(), note = h('span', { class: 'muted stagenote', role: 'status' }, LOADING);
   slot.classList.add('stage');
@@ -15,7 +15,7 @@ export function stage(slot, app, options) {
     return { viewer: null, stop() {} };
   }
   const button = (sign, name, onClick) => h('button', { type: 'button', 'aria-label': name, title: name, onClick }, sign);
-  slot.append(h('div', { class: 'cam', role: 'group', 'aria-label': 'Move the view' },
+  if (options.buttons !== false) slot.append(h('div', { class: 'cam', role: 'group', 'aria-label': 'Move the view' },
     button('↺', 'Turn left', () => viewer.spin(-20)), button('↻', 'Turn right', () => viewer.spin(20)),
     button('+', 'Zoom in', () => viewer.zoom(1 / 1.25)), button('−', 'Zoom out', () => viewer.zoom(1.25)), button('⌂', deck ? 'Show the whole deck' : 'Show the whole base', () => viewer.home())));
   const stop = viewer.open(slot, deck ? { frame: DECK_FRAME, ...options } : options);

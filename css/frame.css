@@ -1,0 +1,90 @@
+/* The frame: top bar, row of views, tool rail, floating panels, status bar. Sizes are in tokens.css. */
+[data-look=ice] body{background:var(--bg)}
+[data-look=ice] .root{display:grid;grid-template-rows:var(--top) var(--views) minmax(0,1fr) var(--status);grid-template-columns:minmax(0,1fr);gap:0;height:100vh;height:100dvh;min-height:0;padding:0;overflow:hidden;background:var(--bg);color:var(--text);font:400 var(--f13)/1.4 "IBM Plex Sans",sans-serif}
+[data-look=ice] :is(button,input,select){font:inherit;color:inherit}
+[data-look=ice] h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-look=ice] :is(button,a,input,select,summary):focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+[data-look=ice] main.screen{display:block;min-height:0}
+.icon{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+.topbar{display:flex;align-items:center;gap:20px;padding:0 8px 0 12px;background:var(--bar);border-bottom:1px solid var(--line)}
+.appname{display:flex;align-items:center;gap:10px;flex:none}
+.appname .words{font:400 12px/15px Michroma,sans-serif}
+.appname .words span{display:block;white-space:nowrap}
+.beta{padding:0 6px;border:1px solid var(--edge);border-radius:4px;color:var(--muted);font-size:12px;line-height:18px}
+.steps{display:flex;align-self:stretch;flex:1 1 auto;min-width:0}
+.steps button{position:relative;padding:0 12px;border:0;background:none;color:var(--muted);font-size:15px;font-weight:500}
+.steps button:hover{color:var(--text);background:var(--over)}
+.steps button:active{background:var(--down)}
+.steps [aria-current]{color:var(--text)}
+.steps [aria-current]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--focus)}
+.acts{display:flex;align-items:center;gap:4px;flex:none}
+.acts .plain{margin:0 4px}
+
+.views{display:flex;align-items:center;gap:8px;padding:0 6px;background:var(--bar);border-bottom:1px solid var(--line)}
+.viewtabs{display:flex;gap:2px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px}
+.viewtabs button{flex:none;height:var(--ctl);padding:0 10px;border:1px solid transparent;border-radius:var(--r-ctl);background:none;color:var(--muted);white-space:nowrap}
+.viewtabs button:hover{background:var(--over);color:var(--text)}
+.viewtabs button:active{background:var(--down)}
+.viewtabs [aria-pressed=true]{border-color:var(--focus);background:var(--select);color:var(--text);font-weight:500}
+.mission{flex:none;height:var(--ctl);padding:0 8px;border:0;border-radius:var(--r-ctl);background:none;color:var(--muted)}
+.mission:hover{background:var(--over);color:var(--text)}
+
+.workspace{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);height:100%}
+.toolrail{z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:var(--bar);border-right:1px solid var(--line)}
+.toolrail .split{width:20px;height:1px;margin:4px 0;background:var(--line)}
+.view{position:relative;min-width:0;min-height:0;overflow:hidden}
+.glass{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.panel-left,.panel-right{position:absolute;z-index:2;top:var(--gap);max-height:calc(100% - var(--gap)*2);display:flex;flex-direction:column}
+.panel-left{left:var(--gap);width:var(--tree)}
+.panel-right{right:var(--gap);width:var(--insp)}
+.keepscroll{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.panelfoot{flex:none;display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}
+.panelfoot .btn{flex:1 1 0}
+[data-left=closed] .panel-left,[data-right=closed] .panel-right{display:none}
+.panel-left.moving{animation:from-left var(--panel-move) ease-out}
+.panel-right.moving{animation:from-right var(--panel-move) ease-out}
+@keyframes from-left{from{transform:translateX(-24px);opacity:0}}
+@keyframes from-right{from{transform:translateX(24px);opacity:0}}
+
+/* The status bar. The gauges sit on its upper edge, each with its limit at the same place. */
+.statusbar{z-index:4;display:flex;background:var(--bar);border-top:1px solid var(--line)}
+.gauge{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:3px 10px 0;border:0;border-right:1px solid var(--line);background:none;white-space:nowrap}
+.gauge:last-child{border-right:0}
+.gauge:hover{background:var(--over)}
+.gauge:active,.gauge[aria-expanded=true]{background:var(--down)}
+.gauge .what{color:var(--muted)}
+.gauge .amount{font-weight:600}
+.gauge.bad .amount,.gauge.bad .icon{color:var(--warn)}
+.gauge:not(.bad) .icon{color:var(--good)}
+.track{position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--line)}
+.track i{position:absolute;left:0;top:0;bottom:0;width:var(--fill);background:var(--good)}
+.bad .track i{background:var(--warn)}
+.track b{position:absolute;left:var(--limit);top:-3px;width:2px;height:10px;background:var(--text)}
+
+@media (max-width:1279px){.mission{display:none}.topbar{gap:12px}.panel-left,.panel-right{box-shadow:0 8px 28px rgba(18,32,46,.22)}
+html:not([data-left=open]) .panel-left,html:not([data-right=open]) .panel-right{display:none}}
+@media (max-width:1100px){.steps button{padding:0 9px;font-size:13px}.gauge{padding:3px 6px 0;gap:5px;font-size:12px}}
+/* Phones and small tablets: one scrolling column. */
+@media (max-width:860px){
+[data-look=ice] .root{display:flex;height:auto;min-height:100dvh;overflow:visible}
+.topbar{flex-wrap:wrap;gap:4px 8px;padding:6px 8px}
+.appname{flex:1 1 auto}
+.acts{margin-left:auto}
+.steps{order:3;flex:1 0 100%;height:44px;overflow-x:auto;scrollbar-width:none}
+.steps button{flex:1 0 auto}
+.views{height:48px}
+.views [data-panel]{display:none}
+.workspace{display:block;height:auto}
+.toolrail{flex-direction:row;padding:4px 8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+.toolrail .split{width:1px;height:20px;margin:0 4px;flex:none}
+.view{overflow:visible}
+.view>.plan,.view>.fill{height:62vh!important}
+html .panel-left.panel-left,html .panel-right.panel-right{position:static;display:flex;width:auto;max-height:none;margin:8px;box-shadow:none}
+.view{display:flex;flex-direction:column}
+.panel-right{order:1}.panel-left{order:2}
+.keepscroll{overflow:visible}
+.statusbar{position:sticky;bottom:0;overflow-x:auto;scrollbar-width:none;min-height:44px}
+.gauge{flex:1 0 auto;padding:3px 12px 0}
+}
+@media (prefers-reduced-motion:reduce){.panel-left.moving,.panel-right.moving{animation:none}}

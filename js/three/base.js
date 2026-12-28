@@ -97,17 +97,18 @@ function addLink(group, plan, [i, j, kind], k) {
   const link = connector(kind, from - 0.7, to + 0.7, from, to), holder = new Group().add(link);
   holder.position.set(a.x, Math.min(axisHeight(a), axisHeight(b)), -a.y);
   holder.rotation.y = way;
-  Object.assign(holder.userData, { fn: 'shell', step: 'link' + k });
+  Object.assign(holder.userData, { fn: 'shell', step: 'link' + k, key: `${a.id}-${b.id}` });
   group.add(holder);
 }
 
+// userData.key: what the site plan and the model tree call the part.
 // Parts that go up in one of the engine's build steps carry its key in userData.step, for the build film.
 // Returns { group, labels: [{ at, text, main }], solids (where the modules are), reach (radius of the used ground) }.
 export function buildBase(c, soil, ground) {
   const { plan, outside } = parts(c), { mods, hatches } = plan, { design, site } = c, group = new Group(), labels = [], solids = [], used = mods.length ? mods : outside;
   const middle = (key) => (used.length ? (Math.min(...used.map((m) => m[key])) + Math.max(...used.map((m) => m[key]))) / 2 : 0), cx = middle('x'), cy = middle('y');
   const thick = soil && hasSoil(c) ? design.cover : 0;
-  const label = (x, height, y, text, main) => labels.push({ at: new Vector3(x - cx, height, cy - y), text, main });
+  const label = (x, height, y, text, main, key) => labels.push({ at: new Vector3(x - cx, height, cy - y), text, main, key });
   let far = 14, crew = null;
 
   mods.forEach((m, i) => {
@@ -116,7 +117,7 @@ export function buildBase(c, soil, ground) {
     place.position.set(m.x, 0, -m.y);
     place.rotation.y = (m.a + (upright ? angle : 0)) * RAD;
     body.userData.fn = 'shell';
-    Object.assign(place.userData, { step: 'mod' + i, mod: m });
+    Object.assign(place.userData, { step: 'mod' + i, mod: m, key: m.id });
     place.add(body);
     if (thick && !m.mob && m.type !== 'airlock') heap(m, thick, open && !upright ? m.len * 0.3 - 1.7 : Infinity, ground).forEach((x) => { Object.assign(x.userData, { fn: 'rad', step: 'cover' }); place.add(x); });
     if (open) {
@@ -134,7 +135,7 @@ export function buildBase(c, soil, ground) {
     group.add(place);
     const long = (upright ? m.d : m.len) * 0.42, wide = m.d * 0.42, low = H - m.d * 0.42; // a bit smaller than the hull
     solids.push({ place, box: new Box3(new Vector3(-long, low, -wide), new Vector3(long, topOf(m) - m.d * 0.08, wide)) });
-    label(m.x, topOf(m) + thick / 100 + 0.5, m.y, `${m.id} · ${m.name || E.SHELL_TYPES[m.type][0]}`, true);
+    label(m.x, topOf(m) + thick / 100 + 0.5, m.y, `${m.id} ${m.name || E.SHELL_TYPES[m.type][0]}`, true, m.id);
     far = Math.max(far, Math.hypot(m.x - cx, m.y - cy) + Math.max(m.len, m.d) / 2 + 3);
   });
   plan.links.forEach((link, k) => addLink(group, plan, link, k));
@@ -148,9 +149,9 @@ export function buildBase(c, soil, ground) {
   outside.forEach((e) => {
     const item = outsideItem(e, site);
     item.position.set(e.x, 0, -e.y);
-    Object.assign(item.userData, { fn: FN[e.kind] || null, step: e.key, kind: e.kind });
+    Object.assign(item.userData, { fn: FN[e.kind] || null, step: e.key, kind: e.kind, key: e.key });
     group.add(item);
-    if (e.label) label(e.x, e.top || 3.4, e.y, e.label);
+    if (e.label) label(e.x, e.top || 3.4, e.y, e.label, false, e.key);
     far = Math.max(far, Math.hypot(e.x - cx, e.y - cy) + (e.kind === 'radiator' ? e.n * 1.8 : e.kind === 'crop' ? e.n / 2 : 3) + 2);
   });
   group.position.set(-cx, 0, cy);

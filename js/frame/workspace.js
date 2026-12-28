@@ -1,0 +1,57 @@
+// The middle of the frame: tool rail, and the view with a panel floating over each side of it.
+// Below 1280 px the panels are drawers: closed until asked for. Which panels were opened or closed by hand is kept while the page is open.
+import { h } from '../dom.js';
+
+const page = document.documentElement, asked = {}; // asked.left: 'open', 'closed', or nothing for the usual
+let now = null;
+
+const seen = (el) => !!el && getComputedStyle(el).display !== 'none';
+
+// How much of each side of the view the panels cover, in pixels. A drawer covers the view on purpose, so it does not count.
+function inset() {
+  const none = { left: 0, right: 0 };
+  if (!now || window.innerWidth < 1280) return none;
+  const { left, right } = now.panels, W = now.view.clientWidth;
+  return { left: seen(left) ? left.offsetLeft + left.offsetWidth : 0, right: seen(right) ? W - right.offsetLeft : 0 };
+}
+
+function fit() {
+  if (!now) return;
+  const { left, right } = inset();
+  now.view.style.setProperty('--in-l', left + 'px');
+  now.view.style.setProperty('--in-r', right + 'px');
+  document.querySelectorAll('[data-panel]').forEach((x) => { const panel = now.panels[x.dataset.panel]; x.hidden = !panel; x.setAttribute('aria-pressed', seen(panel)); });
+  now.refit();
+}
+
+function setPanel(side, open) {
+  asked[side] = open ? 'open' : 'closed';
+  page.dataset[side] = asked[side];
+}
+
+export function togglePanel(side) {
+  const panel = now && now.panels[side];
+  if (!panel) return;
+  const open = !seen(panel);
+  if (open && window.innerWidth < 1280) setPanel(side === 'left' ? 'right' : 'left', false); // one drawer at a time
+  setPanel(side, open);
+  panel.classList.toggle('moving', open);
+  fit();
+}
+
+// For a new choice on a narrow window: the inspector is a closed drawer there, so open it.
+export function showInspector() { if (window.innerWidth < 1280 && window.innerWidth > 860) { setPanel('left', false); setPanel('right', true); } }
+
+const panel = (side, { name, body, foot, of }) => h('aside', { class: `glass panel-${side}`, 'aria-label': name }, h('div', { class: 'keepscroll', 'data-of': of }, body), foot && h('div', { class: 'panelfoot' }, foot));
+
+// parts: { tools: buttons of the rail (null makes a gap), left and right: { name, body, foot, of (what it is about; the list stays scrolled while this is the same) }, view: what fills the middle, over: small things on it, refit(): called when the free area changes }.
+// Returns { inset, fit, stop }. Call fit() once the view can be drawn, and stop() on leaving.
+export function workspace(root, { tools, left, right, view, over, refit }) {
+  const panels = { left: left && panel('left', left), right: right && panel('right', right) };
+  const middle = h('div', { class: 'view' }, view, over, panels.left, panels.right);
+  root.append(h('div', { class: 'workspace' }, h('div', { class: 'toolrail', role: 'toolbar', 'aria-label': 'Tools', 'aria-orientation': 'vertical' }, tools.map((x) => x || h('span', { class: 'split' }))), middle));
+  const mine = { view: middle, panels, refit };
+  now = mine;
+  window.addEventListener('resize', fit);
+  return { inset, fit, stop() { window.removeEventListener('resize', fit); if (now === mine) now = null; } };
+}
