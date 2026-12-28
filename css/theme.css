@@ -219,3 +219,40 @@ h1{font-size:16px}
 .studio.interior>*>[aria-label="Floor plan"]{order:0}
 .studio.interior>*>#deck-3d{order:1}
 }
+/* Simulate */
+.daynow{font-size:22px}
+input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var(--green);cursor:pointer}
+.panel>.row>.cta{flex:1 1 0}
+.why p,.ok p{margin:6px 0}
+.why .cta{width:100%;margin-top:10px}
+.why .big,.ok .big{font-size:16px}
+.evthead h2{margin:0}
+.evtrow{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.evtrow:last-child{border-bottom:0}
+.evtrow .seg{flex:none;width:44px;margin:1px 0}
+.evt{display:flex;flex:1 1 auto;min-width:0;min-height:46px;gap:8px;align-items:center;text-align:left;border:0;padding:2px 0;background:transparent;color:var(--muted);font-size:13px}
+.evt.past{color:var(--text);font-weight:700}
+.evt .small{font-weight:400}
+.evt .when{flex:none;width:52px}
+.evt .what{flex:1 1 auto}
+.evt .tick{flex:none;width:14px}
+.spark{padding:3px 0;border-bottom:1px solid var(--line)}
+.spark:last-child{border-bottom:0}
+.spark svg{display:block;width:100%;height:36px;cursor:crosshair}
+.spark path{vector-effect:non-scaling-stroke}
+.cursor{stroke:var(--text);stroke-width:1px;fill:none}
+.lost{fill:rgba(255,79,109,.16)}
+.testrow{justify-content:flex-start;align-items:flex-start}
+.chart{min-width:0}
+.chart h2{margin:0;font-size:14px}
+.chart .row>.small{flex:none}
+.says{align-items:flex-start;margin:4px 0;min-height:34px}
+.says .wrap{flex:none;justify-content:flex-end}
+.chart text{fill:#9AA3B8;font-size:13px;paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.chart .gridline{stroke:rgba(208,227,255,.13)}
+.chart .mark path{stroke:rgba(246,246,246,.4);stroke-dasharray:2 4}
+.chart .mark text{fill:var(--muted)}
+.chart .mark.end path{stroke:var(--pink);stroke-dasharray:none}
+.chart .mark.end text,.chart .limit{fill:#FF8A9E}
+.chart .dot-now{fill:var(--text)}
+@media (min-width:1081px){.grid.graphs>.side{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 92px)}} /* the day and the result stay in view beside the graphs */

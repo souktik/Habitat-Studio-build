@@ -109,6 +109,7 @@ function functionList(app, pick) {
 }
 
 export function render(root, app) {
+  if (app.fn) { chosen = app.fn; learning = false; app.fn = ''; } // another screen asked for this function
   const side = h('aside', { class: 'col side', 'aria-label': 'Choices' });
   const fill = () => side.replaceChildren(h('div', { class: 'stack', style: 'gap:8px' }, panel(app, redraw)));
   // Only the panel changes here, not the design, so the rest of the screen stays as it is.
