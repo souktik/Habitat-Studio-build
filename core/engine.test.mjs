@@ -33,6 +33,22 @@ for (const site of ['pole', 'mars']) {
     console.log(site.padEnd(5), kind.padEnd(11), `${res.passed}/${res.rows.length} checks, ${res.launches} launches, ${res.landed.toFixed(1)} of ${res.total.toFixed(1)} t`);
   }
 }
+// Plans give every module a lander that can carry it, before the crew flies.
+const hull = (id, type, d, len, x, hatch = false) => ({ id, type, o: 'lying', d, len, x, y: 0, a: 0, mob: false, hatch });
+const withModules = (mods, site = 'pole', days = 180) => ({ site, crew: 4, days, off: {}, flights: [], design: { ...E.presets(site, 4, days).good, shell: 'rigid', design: { v: 1, sync: 'rigid', mods, links: mods.slice(1).map((m, i) => ({ a: mods[i].id, b: m.id, t: 'tunnel' })), items: [], kit: [], pos: {}, seq: 100 } } });
+const heavy = withModules([hull('M1', 'rigid', 6, 10, 0, true), hull('M2', 'telescopic', 6, 10, 13)]);
+for (const [name, c] of [['heavy', heavy], ['with one removed', withModules([hull('M2', 'rigid', 6, 10, 0, true), hull('M3', 'rigid', 4, 6, 13)])], ['wide', withModules([hull('M1', 'rigid', 7, 5, 0, true)])]]) for (const kind of ['artemis', 'commercial', 'mixed']) {
+  const flights = E.missionTemplate(c, kind), { rows, landed, total } = E.missionChecks(c, flights);
+  check(rows.every((r) => r.ok) && Math.abs(landed - total) < 1e-6, `${name}, ${kind}: ${rows.filter((r) => !r.ok).map((r) => r.detail)}`);
+  check(E.stranded(c).length === 0, `${name}: nothing is stranded`);
+}
+check(E.missionTemplate(heavy, 'artemis').filter((f) => f.v === 'bm2').length === 2, 'Artemis uses Blue Moon Mk2 for the heavy modules');
+check(E.missionTemplate(withModules([hull('M1', 'rigid', 5, 8, 0, true)]), 'artemis').every((f) => f.v !== 'bm2' && f.v !== 'gtank'), 'Artemis without heavy modules needs no Blue Moon');
+{
+  const c = withModules([hull('M2', 'rigid', 8, 12, 0, true), hull('M3', 'rigid', 4, 6, 13)]), row = E.missionChecks(c, E.missionTemplate(c, 'artemis')).rows[0], lost = E.stranded(c);
+  check(lost.length === 1 && lost[0].id === 'M2' && /30 t at most/.test(lost[0].why) && !row.ok && row.detail.includes(lost[0].why), 'a module that fits no lander is named, with the reason');
+  check(E.stranded(withModules([hull('M1', 'rigid', 8, 12, 0, true)], 'mars', 500)).length === 0, 'on Mars Starship lands it');
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');
