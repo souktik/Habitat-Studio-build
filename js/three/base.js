@@ -89,7 +89,7 @@ function wayOut(kind, H, bare) {
   return { node: out, long };
 }
 
-function addLink(group, plan, [i, j, kind]) {
+function addLink(group, plan, [i, j, kind], k) {
   const a = plan.mods[i], b = plan.mods[j], way = Math.atan2(b.y - a.y, b.x - a.x), far = Math.hypot(b.x - a.x, b.y - a.y);
   const surface = (m, dir) => { const t = dir - m.a * RAD; let r = 0.2; while (r < 20 && insideHull(m, Math.cos(t) * r, Math.sin(t) * r)) r += 0.05; return r; };
   const from = surface(a, way), to = far - surface(b, way + Math.PI);
@@ -97,10 +97,11 @@ function addLink(group, plan, [i, j, kind]) {
   const link = connector(kind, from - 0.7, to + 0.7, from, to), holder = new Group().add(link);
   holder.position.set(a.x, Math.min(axisHeight(a), axisHeight(b)), -a.y);
   holder.rotation.y = way;
-  holder.userData.fn = 'shell';
+  Object.assign(holder.userData, { fn: 'shell', step: 'link' + k });
   group.add(holder);
 }
 
+// Parts that go up in one of the engine's build steps carry its key in userData.step, for the build film.
 // Returns { group, labels: [{ at, text, main }], solids (where the modules are), reach (radius of the used ground) }.
 export function buildBase(c, soil, ground) {
   const { plan, outside } = parts(c), { mods, hatches } = plan, { design, site } = c, group = new Group(), labels = [], solids = [], used = mods.length ? mods : outside;
@@ -115,19 +116,20 @@ export function buildBase(c, soil, ground) {
     place.position.set(m.x, 0, -m.y);
     place.rotation.y = (m.a + (upright ? angle : 0)) * RAD;
     body.userData.fn = 'shell';
+    Object.assign(place.userData, { step: 'mod' + i, mod: m });
     place.add(body);
-    if (thick && !m.mob && m.type !== 'airlock') heap(m, thick, open && !upright ? m.len * 0.3 - 1.7 : Infinity, ground).forEach((x) => { x.userData.fn = 'rad'; place.add(x); });
+    if (thick && !m.mob && m.type !== 'airlock') heap(m, thick, open && !upright ? m.len * 0.3 - 1.7 : Infinity, ground).forEach((x) => { Object.assign(x.userData, { fn: 'rad', step: 'cover' }); place.add(x); });
     if (open) {
       const bare = m.type === 'airlock', { node, long } = wayOut(design.exit, H, bare), at = new Vector3();
       if (upright) at.set(m.d / 2, 0, 0); else if (bare) at.set((angle ? -1 : 1) * m.len / 2, 0, 0); else at.set(m.len * 0.3, 0, side * m.d / 2);
       node.position.copy(at);
       node.rotation.y = upright ? Math.PI / 2 : bare ? (angle ? -Math.PI / 2 : Math.PI / 2) : side > 0 ? 0 : Math.PI;
-      node.userData.fn = 'exit';
+      Object.assign(node.userData, { fn: 'exit', step: hatches.indexOf(i) ? 'exit1' : 'exit0' });
       place.add(node);
       place.updateMatrixWorld(true);
       const spot = node.localToWorld(new Vector3(0, H + 0.4, long * 0.7));
       if (!bare) label(spot.x, spot.y, -spot.z, design.exit === 'suitport' ? 'Suitport' : 'Airlock');
-      if (!crew) crew = [[4.1, 1.6, 0.4, 2.7], [6, 2.4, 0, -2.2]].map(([x, out, swing, turn]) => ({ at: node.localToWorld(new Vector3(x, 0, long + out)), swing, turn }));
+      if (!crew) crew = [[4.1, 1.6, 0.4, 2.7], [6, 2.4, 0, -2.2]].map(([x, out, swing, turn]) => ({ at: node.localToWorld(new Vector3(x, 0, long + out)), swing, turn, way: [node.localToWorld(new Vector3(0, H - 1.1, 0)), node.localToWorld(new Vector3(0, 0, long + 2.8))] }));
     }
     group.add(place);
     const long = (upright ? m.d : m.len) * 0.42, wide = m.d * 0.42, low = H - m.d * 0.42; // a bit smaller than the hull
@@ -135,18 +137,18 @@ export function buildBase(c, soil, ground) {
     label(m.x, topOf(m) + thick / 100 + 0.5, m.y, `${m.id} · ${m.name || E.SHELL_TYPES[m.type][0]}`, true);
     far = Math.max(far, Math.hypot(m.x - cx, m.y - cy) + Math.max(m.len, m.d) / 2 + 3);
   });
-  plan.links.forEach((link) => addLink(group, plan, link));
-  (crew || []).forEach(({ at, swing, turn }) => { // two people outside, so the size of everything is clear
+  plan.links.forEach((link, k) => addLink(group, plan, link, k));
+  (crew || []).forEach(({ at, swing, turn, way }) => { // two people outside, so the size of everything is clear
     const person = suit(swing);
     person.position.set(at.x, 0, at.z);
     person.rotation.y = turn;
-    person.userData.fn = 'exit';
+    Object.assign(person.userData, { fn: 'exit', step: 'crew', way }); // way: how they walk out
     group.add(person);
   });
   outside.forEach((e) => {
     const item = outsideItem(e, site);
     item.position.set(e.x, 0, -e.y);
-    item.userData.fn = FN[e.kind] || null;
+    Object.assign(item.userData, { fn: FN[e.kind] || null, step: e.key, kind: e.kind });
     group.add(item);
     if (e.label) label(e.x, e.top || 3.4, e.y, e.label);
     far = Math.max(far, Math.hypot(e.x - cx, e.y - cy) + (e.kind === 'radiator' ? e.n * 1.8 : e.kind === 'crop' ? e.n / 2 : 3) + 2);

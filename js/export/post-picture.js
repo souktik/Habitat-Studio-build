@@ -8,13 +8,13 @@ const WIDE = [270, 100, 170, 194, 184, 210]; // one column for each of the numbe
 export const eventsOff = ({ off }, { events }) => new Set(events.filter((e) => off[e.id]).map((e) => e.id)).size;
 export const withoutEvents = (count) => `with ${count} event${count === 1 ? '' : 's'} switched off`;
 
-const numbers = ({ c, result }) => [
+export const numbers = ({ c, result }) => [
   ['Place', E.SITES[c.site].name], ['Crew', String(c.crew)], ['Stay', `${c.days} days`],
   ['Mass to land', E.format.tonnes(E.mass(c).total)], ['Power made', `${E.format.number(Math.round(result.plan.supply))} kW`], [`Dose in ${c.days} days`, `${E.format.number(result.dose)} mSv`]
 ];
 
 // Writes one line, smaller if it would be wider than `room`.
-function write(ctx, text, x, y, { size, weight = 600, font = BODY, color = '#F6F6F6', room = W - EDGE * 2, align = 'left' }) {
+export function write(ctx, text, x, y, { size, weight = 600, font = BODY, color = '#F6F6F6', room = W - EDGE * 2, align = 'left' }) {
   const set = (px) => { ctx.font = `${weight} ${px}px ${font}`; };
   set(size);
   const wide = ctx.measureText(text).width;
