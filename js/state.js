@@ -2,7 +2,7 @@
 import * as E from '../core/engine.js';
 import { restoreSizes } from './studio/sizes.js';
 
-const KEY = 'lasar-habitat-studio';
+const KEY = 'lasar-habitat-studio'; // the old name of the app, never shown: with another key, designs saved before the new name would be lost
 const listeners = new Set();
 let cached = null;
 let past = [], future = []; // whole designs for Undo and Redo, kept while the page is open
@@ -11,24 +11,31 @@ const MOST = 60;
 const start = () => ({ site: 'pole', crew: 4, days: E.SITES.pole.days, design: E.emptyDesign(), off: {}, flights: [] });
 
 function keep() {
-  try { localStorage.setItem(KEY, JSON.stringify({ file: app.save(), off: app.c.off })); } catch { /* storage is full or blocked */ }
+  if (app.screen !== 'start') app.last = [app.screen, app.tab];
+  try { localStorage.setItem(KEY, JSON.stringify({ file: app.save(), off: app.c.off, at: app.last })); } catch { /* storage is full or blocked */ }
 }
 
 function tell() { [...listeners].forEach((fn) => fn(app)); }
 
+// One entry of Undo. words: the name and note, only for a step that replaced the whole design; typing them is not a step.
+const entry = (c, words) => ({ c, words });
+const wordsNow = () => [app.name, app.note];
+
 // Goes one step back or forward: takes the last design of one list and puts the present one on the other.
 function step(from, to) {
   if (!from.length) return;
-  to.push(structuredClone(app.c));
-  app.c = from.pop();
+  const { c, words } = from.pop();
+  to.push(entry(structuredClone(app.c), words && wordsNow()));
+  app.c = c;
+  if (words) [app.name, app.note] = words;
   cached = null;
   keep();
   tell();
 }
 
-function remember(before) {
+function remember(before, words) {
   if (JSON.stringify(before) === JSON.stringify(app.c)) return;
-  past = [...past.slice(1 - MOST), before];
+  past = [...past.slice(1 - MOST), entry(before, words)];
   future = [];
 }
 
@@ -52,6 +59,7 @@ export const app = {
   note: '',
   screen: 'site',
   tab: '',
+  last: null, // [screen, tab] of the last change, where "Continue my design" goes; null: not known
 
   // app.update((c, app) => { c.crew = 5; })  changes, saves in this browser, redraws
   update(mutator) {
@@ -82,6 +90,24 @@ export const app = {
     tell();
   },
 
+  // True if there is a design to go on with: anything that differs from the empty one.
+  get begun() {
+    const read = (file) => JSON.stringify(E.openData(file)); // as it is after a reload: the engine tidies a design when it opens it
+    return Object.values(app.c.off).some(Boolean) || read(app.save()) !== read(E.saveData(start(), '', ''));
+  },
+
+  // Starts again with the empty design. Undo brings the old one back.
+  restart() {
+    const before = structuredClone(app.c), words = wordsNow();
+    app.c = start();
+    app.name = app.note = '';
+    app.last = null;
+    remember(before, words);
+    cached = null;
+    keep();
+    tell();
+  },
+
   result() { return cached || (cached = E.simulate(app.c)); },
 
   // Returns a function that stops listening.
@@ -92,9 +118,10 @@ export const app = {
 
   // Opens the object from a design file. Returns false, and changes nothing, if it is not valid.
   open(file) {
-    const before = structuredClone(app.c);
+    const before = structuredClone(app.c), words = wordsNow();
     if (!take(file)) return false;
-    remember(before);
+    app.last = null;
+    remember(before, words);
     keep();
     tell();
     return true;
@@ -103,5 +130,5 @@ export const app = {
 
 try {
   const last = JSON.parse(localStorage.getItem(KEY));
-  if (last) take(last.file, last.off);
+  if (last && take(last.file, last.off) && Array.isArray(last.at)) app.last = last.at.map(String);
 } catch { /* nothing saved, or it cannot be read */ }

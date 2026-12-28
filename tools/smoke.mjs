@@ -55,6 +55,7 @@ const { launch } = await import(new URL('tools/smoke-launch.mjs', home));
 const { mission, missionButtons } = await import(new URL('tools/smoke-mission.mjs', home));
 const { buildScreens } = await import(new URL('tools/smoke-build.mjs', home));
 const { framed } = await import(new URL('tools/smoke-frame.mjs', home));
+const { landing } = await import(new URL('tools/smoke-start.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
@@ -167,6 +168,7 @@ try {
     await settle();
     look(page.querySelector('main'));
   };
+  await landing({ page, press, app, E, fail, settle, window, html, sample, bases });
   const steps = page.querySelectorAll('[data-step]').length;
   if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
   let panels = 0;

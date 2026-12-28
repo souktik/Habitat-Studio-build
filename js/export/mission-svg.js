@@ -1,6 +1,7 @@
 // The drawings of the mission downloads, as SVG text: the bat chart (dark for the PNG, on white for the PDF), the flight table and the cargo of one flight.
 // Nothing here needs a browser, so tools/smoke-mission.mjs can test it in node.
 import * as E from '../../core/engine.js';
+import { NAME, SIGNED } from '../brand.js';
 import { batShapes } from '../charts/batchart.js';
 import { BAD, BOLD, END, INK, LINE, SOFT, WIDE, drawing, el, fitting, n, widthOf, wrap, write } from './report-svg.js';
 
@@ -56,10 +57,11 @@ export function chartPicture(app, fonts = '') {
   const name = app.name || 'My habitat', right = { ...END, 'font-weight': 600 };
   return { w, h, svg: el('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: `0 0 ${W} ${H}`, width: w, height: h, 'font-family': 'Raleway, Arial, sans-serif' },
     `<style>${fonts}text{font-variant-numeric:lining-nums}</style>`, el('rect', { width: W, height: H, fill: '#0D1322' }),
-    write(20, 32, 15, 'LASAR LAB', { fill: '#F6F6F6', 'font-family': 'Michroma, Arial, sans-serif' }),
+    write(20, 32, 15, NAME, { fill: '#F6F6F6', 'font-family': 'Michroma, Arial, sans-serif' }),
+    write(W - 20, 32, 14, SIGNED, { ...END, fill: '#C9D3D6' }),
     write(20, 64, Math.min(24, (W - 420) / widthOf(name, 1)), name, { ...BOLD, fill: '#F6F6F6' }),
-    write(20, 87, 14, `Mission bat chart · ${E.SITES[c.site].name} · crew of ${c.crew} · ${c.days} days`, { fill: '#C9D3D6' }),
-    write(W - 20, 64, 16, `${checks.launches} ${checks.launches === 1 ? 'launch' : 'launches'} · ${checks.passed} of ${checks.rows.length} checks met`, { ...right, fill: checks.passed === checks.rows.length ? '#A9D18E' : '#FFB86B' }),
+    write(20, 87, 14, `Mission bat chart, ${E.SITES[c.site].name}, crew of ${c.crew}, ${c.days} days`, { fill: '#C9D3D6' }),
+    write(W - 20, 64, 16, `${checks.launches} ${checks.launches === 1 ? 'launch' : 'launches'}, ${checks.passed} of ${checks.rows.length} checks met`, { ...right, fill: checks.passed === checks.rows.length ? '#A9D18E' : '#FFB86B' }),
     write(W - 20, 87, 14, `${tonnes(checks.landed)} of ${tonnes(checks.total)} on the surface`, { ...END, fill: '#C9D3D6' }),
     rows.map((row, i) => el('g', { transform: `translate(0 ${head + i * (TALL + gap) - TOP})` }, chart(c, row, DARK, W))),
     write(20, H - 16, 12, `${LEGEND} Tanker counts are estimates. Concept study.`, { fill: '#C9D3D6' })) };

@@ -5,7 +5,7 @@
 - [x] 1. PLAN.md, SPEC.md update, design tokens and the frame, on Site plan and 3D view only. **LARG approves the look before stage 2 starts.**
 - [x] 2. Systems, Interior, Component library, Air and water loop in the frame.
 - [x] 3. Site, Simulate, Share, Launch in the frame.
-- [ ] 4. Landing page, the new name everywhere, follow invites.
+- [x] 4. Landing page, the new name everywhere, follow invites.
 - [ ] 5. CAD tools.
 - [ ] 6. Library models, thumbnails and contact sheet.
 - [ ] 7. Placing library parts in the base and saving them.
@@ -27,6 +27,7 @@
 - Done. Site also has a view on the ground, Simulate has a timeline with a band for every event, Share opens each thing to take away in the inspector, Launch draws the chart to the size of the view.
 ## Stage 4: landing page and name
 - One screen: name, one sentence, Start designing, Continue my design, Open a design file; picture is a still from this app. Title, description, favicon, PDF reports, picture to post, build film, file names, README. Follow links on the landing page (they are already in the top bar) and once per visit after a download.
+- Done. The picture is made by tools/start-picture.mjs, with size lines drawn over it; run it again after stage 8. The name stands once, in js/brand.js.
 ## Stage 5: CAD tools
 - Already there from stage 1: undo and redo of every design change (buttons and Ctrl/Cmd+Z, on every screen), model tree to select and delete, one choice shared by tree, plan, 3D and inspector, typed sizes and places, dimension lines, scale bar, 0.5 m snap (always on).
 - To do: hide parts; zoom and pan on the plan; measure on plan and in 3D; section cut with a slider; top, front, side, isometric; perspective or parallel; snap switch; Delete key and other shortcuts, and the "?" sheet; arrow keys inside the tree.

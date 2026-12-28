@@ -50,7 +50,7 @@ export function filmPlan(c, name) {
   const joined = [links.length && many(links.length, kinds.length === 1 ? E.CONNECTORS[kinds[0]][0].toLowerCase() : 'connector'), hatches.length && (hatches.length === 1 ? '1 way out' : `${hatches.length} ways out`)].filter(Boolean).join(', ');
   const place = deck.mod.id + (deck.floor.decks > 1 ? `, deck ${deck.dk + 1} of ${deck.floor.decks}` : '');
   const words = {
-    site: [name || 'My habitat', `${E.SITES[c.site].name} · ${c.crew} crew · ${c.days} days`],
+    site: [name || 'My habitat', `${E.SITES[c.site].name}, crew of ${c.crew}, ${c.days} days`],
     landing: ['Cargo lands', `${E.format.tonnes(E.mass(c).total)} to land for the whole base`],
     modules: [mods.length > 1 ? 'The modules are set down' : 'The module is set down', `${many(mods.length, 'module')} · ${work(groups.modules)}`],
     joins: [links.length ? 'Connectors join the modules' : 'A way outside is fitted', `${joined} · ${work(groups.joins)}`],

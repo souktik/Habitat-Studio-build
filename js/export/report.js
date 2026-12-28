@@ -1,5 +1,6 @@
 // The PDF report of the base. Page logic from v2 (reference/v2-src/ui_report.js); E.makePdf writes the pages.
 import * as E from '../../core/engine.js';
+import { NAME, SIGNED } from '../brand.js';
 import { reviewLimit } from '../source.js';
 import { lostItems, problems } from '../studio/rooms.js';
 import * as sizes from '../studio/sizes.js';
@@ -19,7 +20,8 @@ export function reportBlocks(app, cover) {
 
   // Cover
   own('title', app.name || 'My habitat', 20, true);
-  add('sub', `LASAR LAB habitat concept report · ${E.SITES[c.site].name} · crew of ${c.crew} · ${c.days} days`);
+  add('sub', `Habitat concept report: ${E.SITES[c.site].name}, crew of ${c.crew}, ${c.days} days`);
+  add('note', `${NAME}. ${SIGNED}.`);
   if (app.note) own('text', app.note, 10);
   if (cover) blocks.push({ t: 'image', img: cover });
   const none = !mods.length, tile = (name, value, tagged, bad) => ({ name, value, tag: tagged, bad });

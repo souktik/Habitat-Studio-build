@@ -1,5 +1,6 @@
 // The picture to post: the base in 3D, with its name, how the mission ends and its key numbers. Layout from v2's makePicture.
 import * as E from '../../core/engine.js';
+import { NAME, SIGNED } from '../brand.js';
 
 const W = 1200, H = 800, SCALE = 1.6, TOP = 124, BOTTOM = 176, EDGE = 36, BODY = 'Raleway, sans-serif';
 const WIDE = [270, 100, 170, 194, 184, 210]; // one column for each of the numbers
@@ -48,7 +49,7 @@ export async function postPicture(app, viewer) {
   shade(ctx, 0, TOP + 40);
   shade(ctx, H, H - BOTTOM - 50);
 
-  write(ctx, 'LASAR LAB', EDGE, 52, { size: 26, weight: 400, font: 'Michroma, sans-serif' });
+  write(ctx, NAME, EDGE, 50, { size: 19, weight: 400, font: 'Michroma, sans-serif', room: 660 });
   write(ctx, app.name || 'My habitat', EDGE, 100, { size: 34, weight: 700, room: 700 });
   write(ctx, fail ? (fail.day ? `✗ Crew lost on day ${fail.day}` : '✗ Cannot launch yet') : `✓ Survived all ${c.days} days`, W - EDGE, 52, { size: 24, weight: 700, color: fail ? '#FFB86B' : '#A9D18E', align: 'right', room: 440 });
   if (off) write(ctx, withoutEvents(off), W - EDGE, 82, { size: 18, color: '#FFB86B', align: 'right', room: 440 });
@@ -60,6 +61,6 @@ export async function postPicture(app, viewer) {
     x += WIDE[i];
   });
   if (app.note) write(ctx, app.note, EDGE, H - 54, { size: 20 });
-  write(ctx, 'Concept study in the LASAR LAB Habitat Studio. Numbers are calculated; some inputs are estimates.', EDGE, H - 22, { size: 15, color: '#C9D3D6' });
+  write(ctx, `${SIGNED}. Concept study: numbers are calculated, some inputs are estimates.`, EDGE, H - 22, { size: 15, color: '#C9D3D6' });
   return new Promise((done, stop) => { canvas.toBlob((blob) => (blob ? done(blob) : stop(new Error('The picture could not be made'))), 'image/png'); });
 }

@@ -12,6 +12,7 @@ import * as E from '../core/engine.js';
 // Each has the states to look at after the first picture: [name, what to press, and what then shows that it worked]. Interior is arranged first, so that it has items.
 const CLOSE = '.insphead .iconbtn', BASE = [['module', '[data-leaf=M1]', CLOSE], ['outside', '[data-leaf=radiator]', CLOSE]];
 const SCREENS = {
+  'start': [['ask', '.what [aria-expanded]', '.popover']],
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
   'build/studio-plan': BASE,
   'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
@@ -22,12 +23,12 @@ const SCREENS = {
   'site/ground': [['mars', '.option:nth-child(3) button', '.option.on:nth-child(3)']],
   'simulate/base': [['ended', '.evtrow:last-child .evt', '.ending'], ['test', '.panel-right .btn', '.testrow']],
   'simulate/graphs': [['ended', '.evtrow:last-child .evt', '.ending']],
-  'share': [...['report', 'film', 'mission', 'file', 'code', 'review', 'test'].map((id) => [id, `[data-item=${id}]`, `.leaf.on[data-item=${id}]`]), ['picture', '[data-item=picture]', '.leaf.on[data-item=picture]'], ['made', '.panel-right .part:not([hidden]) .btn.main:enabled', '.savelink']],
+  'share': [...['report', 'film', 'mission', 'file', 'code', 'review', 'test'].map((id) => [id, `[data-item=${id}]`, `.leaf.on[data-item=${id}]`]), ['picture', '[data-item=picture]', '.leaf.on[data-item=picture]'], ['made', '.panel-right .part:not([hidden]) .btn.main:enabled', '.savelink'], ['invite', '.savelink', '.invite']],
   'launch': [['first', '[data-flight]', '[data-flight][aria-pressed=true]'], ['tanker', '[data-vehicle=tanker]', '.flightcard .number'], ...[['vehicle', 2, '.facts'], ['checks', 3, '.checkrow'], ['files', 4, '.downloads']].map(([name, n, proof]) => [name, `.paneltop button:nth-child(${n})`, proof])]
 };
 const SIZES = [[1280, 620], [1366, 650], [1440, 780], [1920, 950]], NARROW = [[1024, 700], [420, 860]]; // narrow: only sideways scrolling is checked at 420
 const home = new URL('../', import.meta.url), folder = process.argv.slice(2).find((x) => !x.startsWith('--')), only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7), wide = (process.argv.find((x) => x.startsWith('--size=')) || '').slice(7), problems = [];
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary' };
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('fit-check: playwright is missing. Run: npm install --no-save playwright'); process.exit(1); }
@@ -101,14 +102,15 @@ async function visit([width, height], kind, saved) {
     await page.evaluate(() => [...document.querySelectorAll('main > *')].forEach((x) => x.setAttribute('data-old', '')));
     await page.goto(address + '#' + screen);
     await page.waitForSelector('main > :not([data-old])', { state: 'attached' }); // a screen is fetched when it is first opened; until then the last one is still there
-    await page.waitForSelector('.statusbar .gauge', { state: 'attached' });
+    if (screen === 'start') await page.waitForFunction(() => { const image = document.querySelector('.startpicture'); return image && image.complete && image.naturalWidth > 0; }); // the landing page has no frame, but a picture
+    else await page.waitForSelector('.statusbar .gauge', { state: 'attached' });
     await page.evaluate(() => document.fonts.ready);
     const ready = () => three && page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });
     await ready();
     await look('');
     if (kind === 'empty' && /studio/.test(screen)) continue;
     for (const [state, pick, proof] of states) {
-      if (kind === 'empty' && (state === 'made' || state === 'first')) continue; // nothing to make a picture of, no flight to press
+      if (kind === 'empty' && ['ask', 'made', 'invite', 'first'].includes(state)) continue; // no design to replace, nothing to make a picture of, no flight to press
       // A press by code, so that something inside a closed drawer can be chosen too. Items of the floor plan listen to keys and to the pointer, not to clicks.
       await page.evaluate((selector) => { const el = document.querySelector(selector); el.dispatchEvent(el.closest('.floor') ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) : new MouseEvent('click', { bubbles: true })); }, pick);
       await page.waitForSelector(proof, { state: 'attached' });

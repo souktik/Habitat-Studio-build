@@ -1,5 +1,6 @@
 // The words of the build film, drawn over each 3D picture. One title at a time: it is gone before the next one comes.
 import * as E from '../../core/engine.js';
+import { NAME, SIGNED } from '../brand.js';
 import { eventsOff, numbers, withoutEvents, write } from './post-picture.js';
 
 const W = 1920, H = 1080, EDGE = 96, IN = 0.45, OUT = 0.35, ROOM = W - EDGE * 2;
@@ -23,7 +24,7 @@ export function endWords(app) {
     name: app.name || 'My habitat', good: !fail,
     ending: (fail ? (fail.day ? `✗ Crew lost on day ${fail.day}` : '✗ Cannot launch yet') : `✓ Survived all ${c.days} days`) + (off ? ', ' + withoutEvents(off) : ''),
     numbers: numbers({ c, result }),
-    foot: `Built in about ${days} days. Concept study in the LASAR LAB Habitat Studio: numbers are calculated, some inputs are estimates.`
+    foot: `Built in about ${days} days. ${SIGNED}. Concept study: numbers are calculated, some inputs are estimates.`
   };
 }
 
@@ -54,6 +55,6 @@ export function paintTitles(ctx, scenes, end, t) {
     write(ctx, scene.line, EDGE, H - 82, { size: 32, color: MUTED, room: ROOM });
   }
   ctx.globalAlpha = 0.85;
-  write(ctx, 'LASAR LAB', EDGE, 100, { size: 26, weight: 400, font: FACE });
+  write(ctx, NAME, EDGE, 100, { size: 26, weight: 400, font: FACE });
   ctx.restore();
 }

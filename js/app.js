@@ -3,6 +3,9 @@ import { app } from './state.js';
 import { h, clear } from './dom.js';
 import { closeSource } from './source.js';
 import { button } from './frame/controls.js';
+import { NAME } from './brand.js';
+import { onSave } from './export/files.js';
+import { closeInvite, invite } from './frame/follow.js';
 import { statusBar } from './frame/statusbar.js';
 import { topBar, viewRow } from './frame/topbar.js';
 
@@ -22,14 +25,17 @@ const STEPS = [
   { id: 'launch', name: 'Launch', hint: 'Add flights, load them, and make every check green.', load: () => import('./screens/mission.js') }
 ];
 
+// The landing page. It has no frame around it and is not a step.
+const START = { id: 'start', load: () => import('./screens/start.js') };
+
 const page = document.getElementById('app');
 const header = h('header'), title = h('h1', { tabindex: '-1' }), tabs = h('div');
 const main = h('main', { class: 'screen' }), footer = h('footer');
 let cleanup = null, shown = '', turn = 0, typed = false; // typed: the address came from the browser, so tidy it, do not add to it
 
-const stepNow = () => STEPS.find((x) => x.id === app.screen) || STEPS[0];
+const stepNow = () => STEPS.find((x) => x.id === app.screen) || START;
 const tabNow = (step) => step.tabs && (step.tabs.find((x) => x.id === app.tab) || step.tabs[0]);
-const address = () => { const step = stepNow(), tab = tabNow(step); return '#' + step.id + (tab ? '/' + tab.id : ''); };
+const address = () => { const step = stepNow(), tab = tabNow(step); return step === START ? '' : '#' + step.id + (tab ? '/' + tab.id : ''); };
 
 const message = (strong, text) => h('div', { class: 'glass empty', role: 'alert' }, h('h2', null, strong), h('p', { class: 'muted' }, text), h('div', { class: 'btns' }, button('Reload the page', () => location.reload(), { main: true })));
 
@@ -65,12 +71,19 @@ async function draw() {
   const restore = remember();
   closeSource();
   shown = place;
-  if (location.hash !== place) history[typed ? 'replaceState' : 'pushState'](null, '', place);
+  if (location.hash !== place) history[typed ? 'replaceState' : 'pushState'](null, '', place || location.pathname + location.search);
   typed = false;
-  title.textContent = tab ? `${step.name}: ${tab.name}` : step.name;
-  topBar(header, app, STEPS, step);
-  viewRow(tabs, app, step, tab);
-  statusBar(footer, app);
+  const landing = step === START;
+  title.textContent = landing ? NAME : tab ? `${step.name}: ${tab.name}` : step.name;
+  page.classList.toggle('starting', landing);
+  if (moved) closeInvite();
+  if (landing) [header, tabs, footer].forEach((x) => { x.hidden = true; });
+  else {
+    header.hidden = footer.hidden = false;
+    topBar(header, app, STEPS, step);
+    viewRow(tabs, app, step, tab);
+    statusBar(footer, app);
+  }
   try { endScreen(); } catch (error) { console.error(error); }
   clear(main);
   try {
@@ -86,17 +99,18 @@ async function draw() {
 function readAddress() {
   typed = true;
   const [screen, tab] = location.hash.slice(1).split('/');
-  app.go(STEPS.some((x) => x.id === screen) ? screen : 'site', tab);
+  app.go(STEPS.some((x) => x.id === screen) ? screen : 'start', tab);
 }
 
 // Undo and redo from the keyboard, for every change to the design. A field that is being typed in keeps its own undo.
 window.addEventListener('keydown', (event) => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z' || event.target.matches('input:not([type=range]),textarea')) return;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z' || app.screen === 'start' || event.target.matches('input:not([type=range]),textarea')) return;
   event.preventDefault();
   if (event.shiftKey) app.redo(); else app.undo();
 });
 
 clear(page).append(header, title, tabs, main, footer);
 app.on(draw);
+onSave(() => { if (app.screen !== 'start') invite(); }); // the landing page has the links already
 window.addEventListener('popstate', readAddress);
 readAddress();
