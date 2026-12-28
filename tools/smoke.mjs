@@ -51,6 +51,7 @@ function look(root) {
 const E = await import(new URL('core/engine.js', home));
 const { share } = await import(new URL('tools/smoke-share.mjs', home));
 const { report } = await import(new URL('tools/smoke-report.mjs', home));
+const { launch } = await import(new URL('tools/smoke-launch.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
@@ -248,6 +249,7 @@ try {
     await press('.step', i);
     if (page.querySelector('.evt')) await simulate(page, press);
     if (page.querySelector('.review')) await share({ page, press, app, E, fail, settle, window, sample, bases });
+    if (page.querySelector('.batwrap')) await launch({ page, press, app, E, fail, settle, window, sample, bases });
     for (let f = 0; f < page.querySelectorAll('.fnb').length; f += 1) { // Systems: the panel of each function
       await press('.fnb', f);
       await press('aside .seg', 1);

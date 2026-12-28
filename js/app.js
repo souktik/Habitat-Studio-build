@@ -22,7 +22,7 @@ const STEPS = [
   ] },
   { id: 'simulate', name: 'Simulate', title: 'Will your crew make it home?', hint: 'Press Run, or drag the day. Switch events off to test one thing at a time.', load: () => import('./screens/simulate.js') },
   { id: 'share', name: 'Share', title: 'Share your build', hint: 'A picture to post, a PDF report, a build film, and a file or code that rebuilds your base.', load: () => import('./screens/share.js') },
-  { id: 'launch', name: 'Launch', title: 'Plan the mission' }
+  { id: 'launch', name: 'Launch', title: 'Plan the mission', hint: 'Build your own chart: add flights, load them, and make every check green.', load: () => import('./screens/mission.js') }
 ];
 
 const page = document.getElementById('app');
