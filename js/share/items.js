@@ -3,6 +3,7 @@ import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
 import { icon } from '../icon.js';
 import { button } from '../frame/controls.js';
+import { howMany, showChanges } from '../frame/opened.js';
 import { download, fileLink, fileName, makeCode, makeFile, readCode, readDesign, saveDesign } from '../export/files.js';
 import { postPicture } from '../export/post-picture.js';
 import { coverPicture, reportPdf } from '../export/report.js';
@@ -77,14 +78,15 @@ export function reportPanel(app, getViewer) {
 function open(app, design) {
   const before = { file: app.save(), off: app.c.off };
   if (!app.open(design)) return false;
-  ui.opened = { before, looks: looks(app) };
+  ui.opened = { before, looks: looks(app), changes: app.changes };
   return true;
 }
 
 export function openedBox(app) {
   if (!ui.opened || ui.opened.looks !== looks(app)) return null;
-  const { before } = ui.opened;
+  const { before, changes } = ui.opened;
   return h('div', { class: 'part', role: 'status' }, h('strong', null, `Opened: ${app.name || 'My habitat'}`),
+    changes.length > 0 && h('div', { class: 'stack' }, `${howMany(changes.length)}.`, button('See what was changed', () => showChanges(changes, app.c))),
     button('Bring back my last base', () => {
       ui.opened = null;
       app.open(before.file);

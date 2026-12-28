@@ -22,15 +22,30 @@ export const line = (name, control) => h('div', { class: 'line' }, h('span', { c
 export const part = (name, ...body) => h('section', { class: 'part', 'aria-label': name }, h('h3', null, name), body);
 export const head = (name, under, onClose) => h('div', { class: 'insphead' }, h('div', null, h('h2', null, name), under && h('p', { class: 'muted' }, under)), onClose && iconButton('x', 'Clear the choice', onClose, { tip: 'left' }));
 
-// A number that can be typed or changed in steps. onPick gets a number inside the limits. whole: only whole steps can be typed.
-export function stepper(name, value, { step, unit, low = -Infinity, high = Infinity, whole }, onPick) {
-  const put = (v) => {
-    const near = whole ? Math.round(v / step) * step : v, next = Number.isFinite(v) ? +Math.max(low, Math.min(high, near)).toFixed(2) : value;
+// What happened to a typed number that could not be taken as it was: { name, value, text }. The screen is drawn again after a change, so the new field looks here. The next press or key forgets it.
+let told = null;
+const forget = () => { told = null; };
+document.addEventListener('pointerdown', forget, true);
+document.addEventListener('keydown', forget, true);
+
+// A number that can be typed or changed in steps. onPick gets a number inside the limits. whole: only whole steps can be typed. called: its name in a sentence, if that is another one.
+// Returns the field and, for the line under it, what was done with a typed number.
+export function stepper(name, value, { step, unit, low = -Infinity, high = Infinity, whole, called = name }, onPick) {
+  const note = h('span', { class: 'typed', role: 'status' }), amount = (v) => `${+v.toFixed(2)}${unit ? (unit === '°' ? unit : ' ' + unit) : ''}`;
+  const put = (v, typed) => {
+    const near = whole ? Math.round(v / step) * step : v, next = Number.isFinite(v) ? +Math.max(low, Math.min(high, near)).toFixed(2) : value, out = v < low || v > high;
+    const limits = low === -Infinity ? `${amount(high)} at most` : high === Infinity ? `${amount(low)} at least` : `${+low.toFixed(2)} to ${amount(high)}`;
+    note.textContent = '';
+    if (typed && Number.isFinite(v) && (out || Math.abs(near - v) > 1e-9)) {
+      note.textContent = `${called} ${out ? `is ${limits}` : step === 1 ? 'is a whole number' : `goes in steps of ${amount(step)}`}. Set to ${amount(next)}.`;
+      told = { name, value: next, text: note.textContent };
+    }
     if (next === value) input.value = value; else onPick(next);
   };
-  const input = h('input', { class: 'input', type: 'number', step: 'any', 'aria-label': unit ? `${name} in ${unit}` : name, value, onChange: () => put(input.value === '' ? NaN : +input.value) });
+  if (told && told.name === name && told.value === value) note.textContent = told.text;
+  const input = h('input', { class: 'input', type: 'number', step: 'any', 'aria-label': unit ? `${name} in ${unit}` : name, value, onChange: () => put(input.value === '' ? NaN : +input.value, true) });
   const nudge = (by, word, sign) => h('button', { type: 'button', 'aria-label': `${word}: ${name}`, disabled: by < 0 ? value <= low : value >= high, onClick: () => put(value + by) }, icon(sign, 14));
-  return h('span', { class: 'number' }, nudge(-step, 'Less', 'minus'), input, nudge(step, 'More', 'plus'));
+  return [h('span', { class: 'number' }, nudge(-step, 'Less', 'minus'), input, nudge(step, 'More', 'plus')), note];
 }
 
 // The same with its name before it and its unit after it, on one line.

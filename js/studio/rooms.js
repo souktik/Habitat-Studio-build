@@ -42,6 +42,14 @@ export function keepInside(floor, item, x, y) {
   return [x, y].map((v) => +(v * Math.max(0, k)).toFixed(2));
 }
 
+// The farthest that the middle of an item can be from the middle of the floor, along or across, with the other place as it is.
+export function farthest(floor, item, along) {
+  const { x, y, w, h } = rectOf(item);
+  if (!floor.round) return Math.max(0, +((along ? floor.L - w : floor.W - h) / 2).toFixed(2));
+  const [mine, other] = along ? [w / 2, Math.abs(y) + h / 2] : [h / 2, Math.abs(x) + w / 2];
+  return Math.max(0, Math.floor(100 * (Math.sqrt(Math.max(0, (floor.r + 0.12) ** 2 - other ** 2)) - mine)) / 100); // 0.12 m: what E.fitsFloor allows
+}
+
 const find = (layout, id) => layout.items.find((i) => i.id === id);
 const floorIn = (layout, item) => E.floorOf(layout.mods.find((m) => m.id === item.m));
 

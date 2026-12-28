@@ -6,6 +6,7 @@ import { button } from './frame/controls.js';
 import { NAME } from './brand.js';
 import { onSave } from './export/files.js';
 import { closeInvite, invite } from './frame/follow.js';
+import { keepFor, showChanges } from './frame/opened.js';
 import { statusBar } from './frame/statusbar.js';
 import { topBar, viewRow } from './frame/topbar.js';
 
@@ -94,6 +95,8 @@ async function draw() {
     clear(main).append(message('This screen could not be shown', 'Your design is safe. Reload the page to try again.'));
   }
   if (moved) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); } else restore();
+  keepFor(app.c);
+  if (!landing && app.changes.length) { showChanges(app.changes, app.c); app.changes = []; }
 }
 
 function readAddress() {

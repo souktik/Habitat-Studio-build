@@ -50,6 +50,6 @@ export function flightPanel(app, f, cargo, choose) {
         f.route.length > 0 && button('Remove last stop', route((r) => r.slice(0, -1)), { class: 'btn plain' }), f.route.join() !== usual.join() && button('Usual stops', route(() => usual), { class: 'btn plain' })),
       long && next.length > 0 && notice(false, `A flight holds ${edit.MOST.stops} stops at most.`)),
     v.tank && part('Tankers', h('div', { class: 'sizes' }, number('Launches', f.n, { step: 1, low: 1, high: edit.MOST.tankers, whole: true, unit: '' }, (n) => edit.change(app, f.id, (x) => { x.n = n; })), h('div', { class: 'said' }, h('span', { class: 'muted' }, `Needed for one ${E.FLEET[v.tank].name}: ${E.tankersNeeded(v.tank, c.site)}`), sourceTag('estimate', 'est', 'Tanker launches needed')))),
-    v.crew > 0 && part('Crew', number('On board', Math.min(f.crew, most), { step: 1, low: 0, high: most, whole: true, unit: `of ${most}` }, (n) => edit.setCrew(app, f.id, n))),
+    v.crew > 0 && part('Crew', number('On board', Math.min(f.crew, most), { step: 1, low: 0, high: most, whole: true, unit: `of ${most}`, called: 'Crew on board' }, (n) => edit.setCrew(app, f.id, n))),
     !v.tank && E.capacity(f.v, c.site) > 0 && cargoPart(app, f, cargo));
 }

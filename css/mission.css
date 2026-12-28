@@ -11,6 +11,8 @@
 .input.wide{width:100%}
 .input::placeholder{color:var(--muted);opacity:1}
 .labelled{display:flex;flex-direction:column;gap:3px}
+.labelled>.warn{font-size:12px;line-height:16px}
+.labelled>.warn:empty{display:none}
 .pair{display:flex;gap:8px}
 .btn.savelink{height:auto;min-height:var(--ctl);padding:5px 12px;color:var(--focus);text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
 .btn.filebtn:focus-within{outline:2px solid var(--focus);outline-offset:1px}

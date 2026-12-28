@@ -58,6 +58,7 @@ const { buildScreens } = await import(new URL('tools/smoke-build.mjs', home));
 const { cadTools, sections } = await import(new URL('tools/smoke-cad.mjs', home));
 const { framed } = await import(new URL('tools/smoke-frame.mjs', home));
 const { landing } = await import(new URL('tools/smoke-start.mjs', home));
+const { audit } = await import(new URL('tools/smoke-audit.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { checkModels } = await import(new URL('tools/smoke-models.mjs', home));
 const { checkScene } = await import(new URL('tools/smoke-scene.mjs', home));
@@ -180,6 +181,7 @@ try {
     look(page.querySelector('main'));
   };
   await landing({ page, press, app, E, fail, settle, window, html, sample, bases });
+  await audit({ page, app, E, fail, settle, window, sample, bases });
   const steps = page.querySelectorAll('[data-step]').length;
   if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
   let panels = 0;

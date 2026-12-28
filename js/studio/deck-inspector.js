@@ -16,8 +16,8 @@ export const nameOf = (item) => E.INTERIOR[item.t].name;
 export const deckName = (mod, dk) => `${mod.id}, deck ${dk + 1}`;
 
 function itemPanel(app, { mod, dk, floor }, item, all, why, act) {
-  const { w, h: deep } = rectOf(item), kind = E.INTERIOR[item.t], name = nameOf(item), alike = all.filter((i) => i.t === item.t), free = !isUsual(item), far = (width) => +(width / 2).toFixed(1);
-  const place = (word, value, width, put) => number(word, value, { step: 0.1, unit: 'm', low: -far(width), high: far(width) }, put);
+  const { w, h: deep } = rectOf(item), kind = E.INTERIOR[item.t], name = nameOf(item), alike = all.filter((i) => i.t === item.t), free = !isUsual(item);
+  const place = (word, value, along, put) => { const far = rooms.farthest(floor, item, along); return number(word, value, { step: 0.1, unit: 'm', low: -far, high: far }, put); };
   const size = (word, value, most, put) => number(word, value, { step: 0.1, unit: 'm', low: LEAST, high: Math.max(LEAST, most) }, put);
   return {
     name: 'Inspector', of: item.id, foot: [button('Turn', () => act.turn(item.id), { sign: 'rotate-cw' }), button('Delete', () => act.remove(item.id), { sign: 'trash-2', class: 'btn danger' })],
@@ -25,7 +25,7 @@ function itemPanel(app, { mod, dk, floor }, item, all, why, act) {
       part('Size', size('Size along', w, rooms.mostFor(floor, true, deep), (v) => act.resize(item.id, v, deep)), size('Size across', deep, rooms.mostFor(floor, false, w), (v) => act.resize(item.id, w, v)),
         (free || alike.some((i) => !sameSize(i, item))) && h('div', { class: 'btns' }, free && button('Usual size', () => act.usual(item.id)), alike.some((i) => !sameSize(i, item)) && button(`Same size for all ${alike.length}`, () => act.sizeAll(item.id), { title: `Gives every item of the kind “${name}” in the base this size` })),
         h('p', { class: 'muted' }, 'Or drag a corner on the floor plan. The size changes the plan, the 3D picture and the layout score, not the mass or the simulation.')),
-      part('Place on the floor', place('Along', item.x, floor.L, (x) => act.move(item.id, x, item.y)), place('Across', item.y, floor.W, (y) => act.move(item.id, item.x, y)), h('p', { class: 'muted' }, 'Measured from the middle of the deck.')),
+      part('Place on the floor', place('Along', item.x, true, (x) => act.move(item.id, x, item.y)), place('Across', item.y, false, (y) => act.move(item.id, item.x, y)), h('p', { class: 'muted' }, 'Measured from the middle of the deck.')),
       part('Figures', figures([['Usual size', `${kind.w} × ${kind.h} m`, 'estimate', 'est'], ['Floor area', `${(w * deep).toFixed(2)} m²`, 'calculated', 'calc']]))]
   };
 }

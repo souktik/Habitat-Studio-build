@@ -1,6 +1,7 @@
 // The one state object. Screens read app.c and change it only through app.update().
 import * as E from '../core/engine.js';
 import { settle } from './library/place.js';
+import { changesIn } from './opened.js';
 import { restoreSizes } from './studio/sizes.js';
 
 const KEY = 'lasar-habitat-studio'; // the old name of the app, never shown: with another key, designs saved before the new name would be lost
@@ -47,6 +48,7 @@ function take(file, off) {
   if (!got) return false;
   const { site, crew, days, design, name, note, flights } = got;
   restoreSizes(file, design);
+  app.changes = changesIn(file, got);
   app.c = { site, crew, days, design, off: off && typeof off === 'object' ? { ...off } : {}, flights: flights || [] };
   settle(app.c);
   app.name = name || '';
@@ -61,6 +63,7 @@ export const app = {
   note: '',
   screen: 'site',
   tab: '',
+  changes: [], // what the last opened design said that the app cannot use: from js/opened.js
   last: null, // [screen, tab] of the last change, where "Continue my design" goes; null: not known
 
   // app.update((c, app) => { c.crew = 5; })  changes, saves in this browser, redraws
@@ -133,4 +136,5 @@ export const app = {
 try {
   const last = JSON.parse(localStorage.getItem(KEY));
   if (last && take(last.file, last.off) && Array.isArray(last.at)) app.last = last.at.map(String);
+  app.changes = []; // the app's own copy: nobody opened anything
 } catch { /* nothing saved, or it cannot be read */ }

@@ -1735,7 +1735,7 @@ export const saveData = (c, name, note) => ({ v: 2, s: c.site, c: c.crew, d: c.d
 export const openData = (data) => {
   const one = new Sim();
   if (!one.loadData(data)) return null;
-  const s = one.state, m = one.cleanMission(data.m);
+  const s = one.state, m = one.cleanMission(data.m || data.mission); // the first version of the app called it mission
   return { site: s.site, crew: s.crew, days: s.days || one.sites()[s.site].days, design: s.build, name: s.name, note: s.note, flights: m ? m.flights : [] };
 };
 

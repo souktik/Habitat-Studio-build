@@ -64,6 +64,10 @@ for (const site of ['pole', 'equator', 'mars']) {
   const bare = at({ area: 800, mli: false });
   check(bare.k === 'part' && bare.why === 'no insulation blankets', `heat without blankets on ${site}: ${bare.k}`);
 }
+{
+  const { m, ...old } = E.saveData({ ...heavy, flights: E.missionTemplate(heavy, 'artemis') }, 'Old');
+  check(E.openData({ ...old, mission: m }).flights.length === m.flights.length, 'the flights of a file from the first version');
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');
