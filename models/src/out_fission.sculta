@@ -1,13 +1,26 @@
 # Fission power unit, 5.4 m tall: reactor and shield low down, converters above, four radiator wings. Metres, Z up, origin on the ground.
-_leg = [tube([(0.75,0,1.0), (1.8,0,0.1)], r=0.07, segs=6), tube([(0.75,0,0.4), (1.45,0,0.35)], r=0.05, segs=6), cone(0.3, 0.2, 0.12, segs=12, at=(1.8,0,0.06))]
+_leg = [tube([(0.75,0,1.0), (1.8,0,0.1)], r=0.07, segs=8), tube([(0.75,0,0.4), (1.45,0,0.35)], r=0.05, segs=8), cone(0.3, 0.2, 0.12, segs=16, at=(1.8,0,0.06))]
 legs = _leg | radial(4) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-reactor = revolve([(0,0.3), (0.7,0.3), (0.85,0.42), (0.85,1.2), (0.6,1.75), (0,1.75)], segs=24) | mat("shield", color=(0.36,0.39,0.44), metallic=0.4, roughness=0.55) | smooth(35)
-_stripe = pipe(0.87, 0.8, 0.12, segs=24, at=(0,0,1.05)) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+reactor = revolve([(0,0.3), (0.7,0.3), (0.85,0.42), (0.85,1.2), (0.6,1.75), (0,1.75)], segs=36) | mat("shield", color=(0.36,0.39,0.44), metallic=0.4, roughness=0.55) | smooth(35)
+_stripe = pipe(0.87, 0.8, 0.12, segs=36, at=(0,0,1.05)) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
 stripe = _stripe | smooth(35)
-_engine = [cyl(r=0.11, h=0.75, segs=10, at=(0.48,0,2.1)), cyl(r=0.07, h=0.2, segs=10, at=(0.48,0,2.55))]
+_engine = [rc(r=0.11, h=0.75, segs=14, at=(0.48,0,2.1)), rc(r=0.07, h=0.2, segs=14, at=(0.48,0,2.55))]
 converters = _engine | radial(8) | rot(0,0,22.5) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
-column = [cyl(r=0.32, h=1.2, segs=16, at=(0,0,2.2)), cyl(r=0.62, h=0.12, segs=16, at=(0,0,2.72)), cyl(r=0.16, h=2.6, segs=12, at=(0,0,4.0))] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
-_wing = box(1.75, 0.06, 2.3, at=(1.15,0,4.0)) | mat("radiator", color=(0.90,0.91,0.93), roughness=0.45)
-_ribs = [box(0.04, 0.1, 2.3, at=(0.45+i*0.35,0,4.0)) for i in range(5)] + [box(2.0, 0.12, 0.07, at=(1.1,0,z)) for z in [2.86,5.14]]
+column = [rc(r=0.32, h=1.2, segs=24, at=(0,0,2.2)), rc(r=0.62, h=0.12, segs=24, at=(0,0,2.72)), rc(r=0.16, h=2.6, segs=16, at=(0,0,4.0))] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+_wing = rb(1.75, 0.06, 2.3, at=(1.15,0,4.0)) | mat("radiator", color=(0.90,0.91,0.93), roughness=0.45)
+_ribs = [rb(0.04, 0.1, 2.3, at=(0.45+i*0.35,0,4.0)) for i in range(5)] + [rb(2.0, 0.12, 0.07, at=(1.1,0,z)) for z in [2.86,5.14]]
 wings = _wing | add(_ribs | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)) | radial(4)
-beacon = sphere(r=0.1, segs=10, rings=6, at=(0,0,5.35)) | mat("beacon", color=(1,0.30,0.22), emissive=(0.8,0.15,0.1)) | smooth(60)
+beacon = sphere(r=0.1, segs=14, rings=6, at=(0,0,5.35)) | mat("beacon", color=(1,0.30,0.22), emissive=(0.8,0.15,0.1)) | smooth(60)
+# Detail
+panels = trim(union([pipe(0.862,0.82,0.02,segs=48,at=(0,0,z)) for z in [0.5,0.8,1.18]] + [cb(0.02,0.03,0.7,at=(0.853,0,0.8),w=0.005) | rot(0,0,k*30) for k in range(12)]))
+rivets = steel(union([m for z in [0.5,0.8,1.18] for m in boltsz(z,0.862,24,0.012,0.012)]))
+fuel_pipes = steel(union([tube([(0.48,0,2.65),(0.48,0,2.9),(0.2,0,3.05),(0.17,0,3.3)],r=0.022,segs=8) | rot(0,0,22.5+k*45) for k in range(8)]))
+engine_rings = trim(union([m | rot(0,0,22.5+k*45) for k in range(8) for m in [rc(0.128,0.04,20,"z",at=(0.48,0,1.85)), rc(0.128,0.04,20,"z",at=(0.48,0,2.3)), rc(0.085,0.03,16,"z",at=(0.48,0,2.62))]]))
+heat_pipes = steel(union([m for k in range(4) for m in [tube([(0.36+i*0.115,s*0.045,2.92),(0.36+i*0.115,s*0.045,5.06)],r=0.011,segs=6) | rot(0,0,k*90) for i in range(15) for s in [-1]]]))
+edge = trim(union([m | rot(0,0,k*90) for k in range(4) for m in [cb(0.05,0.09,2.36,at=(2.05,0,4.0),w=0.01), cb(0.05,0.09,2.36,at=(0.25,0,4.0),w=0.01)]]))
+hinges = steel(union([cyl(r=0.035,h=0.12,segs=14,at=(0.2,0,z)) | rot(0,0,k*90) for k in range(4) for z in [3.0,3.7,4.4,5.05]]))
+box_control = cases(union([rb(0.34,0.24,0.5,at=(1.02,0,0.92)) | rot(0,0,45)]))
+box_door = white(union([cb(0.02,0.18,0.4,at=(1.195,0,0.92),w=0.004) | rot(0,0,45)]))
+loom = rubber(union([cable([(1.02,0,0.7),(1.02,0,0.3),(1.5,0,0.3),(1.9,0,0.03)],0.03) | rot(0,0,45), cable([(1.02,0.05,1.1),(1.0,0.05,1.6),(0.5,0.1,1.4),(0.4,0.1,1.75)],0.024) | rot(0,0,45)]))
+foot_bolts = steel(union([m | rot(0,0,k*90) for k in range(4) for m in boltsz(0.13,0.16,6,0.014,0.03,x=1.8)]))
+wrap = foil(pipe(0.36,0.31,0.62,segs=40,at=(0,0,2.1)))

@@ -1,0 +1,15 @@
+# Cargo lander, 6.6 m across its feet, open cargo deck 4.3 m up. Metres, Z up, origin on the ground. The ladder is on +X.
+stage = cyl(r=2.0, h=2.0, segs=8, at=(0,0,3.05)) | rot(0,0,22.5) | bevel(vertical, 0.1) | mat("foil", color=(0.90,0.66,0.28), metallic=0.35, roughness=0.4)
+panels = [box(0.06, 1.1, 0.9, at=(1.86,0,2.85)) | rot(0,0,k*90) for k in [1,2,3]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+deck = [cyl(r=2.35, h=0.14, segs=24, at=(0,0,4.2)), cyl(r=1.75, h=0.2, segs=24, at=(0,0,2.0))] | mat("deck", color=(0.62,0.65,0.70), metallic=0.4, roughness=0.5) | smooth(35)
+_tank = sphere(r=0.55, segs=16, rings=8, at=(1.05,0,1.75))
+tanks = _tank | radial(4) | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(40)
+engine = revolve([(0,1.95), (0.18,1.95), (0.2,1.6), (0.38,1.2), (0.62,0.72), (0.58,0.72), (0.34,1.2), (0.15,1.5), (0,1.55)], segs=20) | mat("engine", color=(0.20,0.21,0.24), metallic=0.7, roughness=0.45, double_sided=true) | smooth(35)
+_leg = [tube([(1.75,0,3.85), (2.85,0,0.2)], r=0.11, segs=8), tube([(1.6,0.55,2.15), (2.55,0,1.2)], r=0.06, segs=6), tube([(1.6,-0.55,2.15), (2.55,0,1.2)], r=0.06, segs=6)]
+legs = _leg | radial(4) | rot(0,0,45) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+feet = cone(0.45, 0.25, 0.2, segs=14, at=(2.85,0,0.1)) | radial(4) | rot(0,0,45) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+_post = cyl(r=0.03, h=0.95, segs=6, at=(2.25,0,4.7))
+rails = [_post | rot(0,0,22.5+k*45) for k in range(8)] + [torus(R=2.25, r=0.03, segs=24, rings=5, at=(0,0,z)) | cut(box(1.0, 1.7, 0.3, at=(2.25,0,z))) for z in [4.75,5.17]] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+ladder = [tube([(2.4,y,4.2), (2.4,y,0.35)], r=0.035, segs=6) for y in [-0.25,0.25]] + [box(0.05, 0.5, 0.05, at=(2.4,0,0.55+i*0.36)) for i in range(10)] + [box(0.55, 0.06, 0.06, at=(2.15,y,2.6)) for y in [-0.25,0.25]] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+_jet = [box(0.3, 0.3, 0.3, at=(2.05,0,3.7)), cone(0.12, 0.05, 0.2, segs=8, at=(2.05,0,3.48)), cone(0.05, 0.12, 0.2, segs=8, at=(2.05,0,3.92))]
+thrusters = _jet | rot(0,0,90) | add(_jet | rot(0,0,180)) | add(_jet | rot(0,0,270)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)

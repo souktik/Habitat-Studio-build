@@ -1,12 +1,14 @@
 // The build film in 3D: the person's own base goes up part by part. draw(t) sets everything from the time alone, so any frame can be drawn in any order.
 import { ACESFilmicToneMapping, Box3, DoubleSide, Group, PCFShadowMap, PerspectiveCamera, Plane, PointLight, Scene, Vector3, WebGLRenderer } from 'three';
+import { makeShade } from './ao.js';
 import { buildBase, dispose, needed } from './base.js';
+import { fitting } from './budget.js';
+import { isHigh } from '../detail.js';
 import { boxes, fit, glide } from './film-camera.js';
 import { dust, flame } from './film-effects.js';
 import { filmPlan } from './film-plan.js';
 import { buildDeck } from './interior.js';
 import { modelOf } from '../library/units.js';
-import { load } from './models.js';
 import { axisHeight } from './shell.js';
 import { makeWorld } from './world.js';
 
@@ -26,7 +28,7 @@ function surface() {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.localClippingEnabled = true; // for the roof that opens
-  tools = { renderer, worlds: new Map() };
+  tools = { renderer, worlds: new Map(), render: makeShade(renderer) };
   return tools;
 }
 
@@ -136,9 +138,11 @@ function route(scenes, { all, mods, land, deck }, turn) {
 export async function makeFilm(c, name) {
   const plan = filmPlan(c, name), view = plan && surface();
   if (!view) return null;
-  await load([...needed(c), ...plan.deck.items.map(modelOf)]);
-  const { renderer, worlds } = view, world = worlds.get(c.site) || worlds.set(c.site, makeWorld(c.site, renderer)).get(c.site), { scenes, parts, deck } = plan;
-  const scene = new Scene(), camera = new PerspectiveCamera(FOV, WIDE, 0.5, 5000), { group, reach } = buildBase(c, true, world.soil), when = (id) => scenes.find((s) => s.id === id);
+  const { renderer, worlds, render } = view, world = worlds.get(c.site) || worlds.set(c.site, makeWorld(c.site, renderer)).get(c.site), { scenes, parts, deck } = plan;
+  const scene = new Scene(), camera = new PerspectiveCamera(FOV, WIDE, 0.5, 5000), when = (id) => scenes.find((s) => s.id === id);
+  let made = null;
+  await fitting('film', [...needed(c), ...plan.deck.items.map(modelOf)], () => { if (made) dispose(made.group); made = buildBase(c, true, world.soil); return made.group; });
+  const { group, reach } = made;
   Object.assign(scene, { environment: world.environment, fog: world.fog });
   world.fit(reach, SHADOW);
   scene.add(world.group, group);
@@ -178,7 +182,7 @@ export async function makeFilm(c, name) {
     const now = state.join();
     if (now !== last) renderer.shadowMap.needsUpdate = true; // shadows are drawn again only when something moved
     last = now;
-    renderer.render(scene, camera);
+    render(scene, camera, 1.1, isHigh());
   }
   return {
     canvas: renderer.domElement, plan, draw,

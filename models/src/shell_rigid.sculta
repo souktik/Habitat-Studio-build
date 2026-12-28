@@ -1,13 +1,38 @@
-# Shell kit, rigid module. Unit size: diameter 1, body length 1, axis X, centred on the origin.
-# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
-_shell = cyl(r=0.5, h=1, segs=48, axis=x)
-body = _shell | mat("hull", color=(0.80,0.78,0.72), metallic=0.1, roughness=0.7) | smooth(35)
-_dome = sphere(r=0.5, segs=48, rings=24) | scale(0.45,1,1)
-_cut = box(0.6, 1.2, 1.2, at=(-0.3,0,0))
-cap_fore = _dome | cut(_cut) | mat("cap", color=(0.72,0.71,0.66), roughness=0.7) | smooth(35)
-cap_aft = cap_fore | rot(0,0,180) | mat("cap", color=(0.72,0.71,0.66), roughness=0.7)
-ring = torus(R=0.508, r=0.012, segs=48) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-hatch = pipe(0.17, 0.12, 0.06) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-window = cyl(r=0.08, h=0.02, segs=32, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)
-leg = cyl(r=0.025, h=1, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-pad = cyl(r=0.07, h=0.02, segs=24) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+# Shell kit, rigid module: a hard hull under rows of shield plates. Unit size: diameter 1, axis X, centred on the origin.
+# "bay" is half a diameter long; the app sets as many side by side as the hull needs, so nothing is stretched. Caps start at x = 0 and bulge outwards.
+_skin = cyl(r=0.488, h=0.5, segs=48, axis="x")
+_plates = [pipe(0.5, 0.48, 0.118, segs=48) | rot(0,90,0) | move(x,0,0) for x in [-0.1875,-0.0625,0.0625,0.1875]] | cut([box(1, 0.007, 0.06, at=(0,0,0.5)) | rot(k*30+15,0,0) for k in range(12)])
+_frames = [pipe(0.507, 0.48, 0.016, segs=48) | rot(0,90,0) | move(x,0,0) for x in [-0.242,0.242]]
+_pipes = [tube([(-0.25,0,0.509),(0.25,0,0.509)], r=0.0055, segs=8) | rot(a,0,0) for a in [68,70.5,73,-68,-70.5]]
+_clips = [cb(0.012,0.09,0.012,at=(x,0,0.507),w=0.002) | rot(a,0,0) for x in [-0.15,0,0.15] for a in [70.5,-69.5]]
+bay__0 = hull(_skin)
+bay__1 = white(_plates)
+bay__2 = trim(union(_frames + _clips))
+bay__3 = steel(union(gridfin(0.501,-0.1375,24) + gridfin(0.501,-0.0125,24) + gridfin(0.501,0.1125,24) + gridfin(0.501,0.2325,24)))
+bay__4 = rubber(union(_pipes))
+bay__5 = rails(union(railx(-0.2,0.2,42,0.5) + railx(-0.2,0.2,-42,0.5)))
+_shape = [(0,0), (0.5,0), (0.497,0.03), (0.482,0.06), (0.452,0.094), (0.405,0.129), (0.34,0.162), (0.26,0.189), (0.2,0.205), (0,0.205)]
+_dome = revolve(_shape, segs=48)
+_gore = extrude2d([(0.507,0.0),(0.504,0.032),(0.489,0.064),(0.458,0.099),(0.41,0.135),(0.344,0.168),(0.263,0.196),(0.21,0.21),(0.21,0.19),(0.3,0.15),(0.4,0.09),(0.45,0.0)], -0.009, 0.009, plane="xz") | radial(12)
+_belt = [torus(0.485,0.005,segs=48,rings=6,at=(0,0,0.06)), torus(0.345,0.005,segs=48,rings=6,at=(0,0,0.165))]
+_neck = revolve([(0.205,0.19),(0.225,0.19),(0.225,0.225),(0.205,0.225)], segs=48)
+_grab = [torus(0.41,0.0055,segs=48,rings=6,at=(0,0,0.158))] + [tube([(0.405,0,0.125),(0.41,0,0.158)],r=0.0045,segs=6) | rot(0,0,k*30+15) for k in range(12)]
+cap_fore__0 = cap(_dome) | intersect(box(1.2,1.2,0.225,at=(0,0,0.1125))) | rot(0,90,0)
+cap_fore__1 = cap(_gore) | intersect(box(1.2,1.2,0.225,at=(0,0,0.1125))) | rot(0,90,0)
+cap_fore__2 = steel(union(_belt + [_neck] + boltsz(0.225,0.215,16,0.004,0.006) + boltsz(0.005,0.503,24,0.004,0.01))) | intersect(box(1.2,1.2,0.225,at=(0,0,0.1125))) | rot(0,90,0)
+cap_fore__3 = rails(union(_grab)) | intersect(box(1.2,1.2,0.225,at=(0,0,0.1125))) | rot(0,90,0)
+cap_aft__0 = cap_fore__0 | rot(0,0,180)
+cap_aft__1 = cap_fore__1 | rot(0,0,180)
+cap_aft__2 = cap_fore__2 | rot(0,0,180)
+cap_aft__3 = cap_fore__3 | rot(0,0,180)
+ring = flange(0.518, 0.47)
+hatch__0 = hatchall0(0.12)
+hatch__1 = hatchall1(0.12)
+hatch__2 = hatchall2(0.12)
+window__0 = windowall0()
+window__1 = windowall1()
+window__2 = windowall2()
+window__3 = windowall3()
+leg__0 = legall0()
+leg__1 = legall1()
+pad = padall()

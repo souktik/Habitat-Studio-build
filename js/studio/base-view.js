@@ -1,4 +1,5 @@
 // The base in 3D with its tools, shared by every screen that shows it: turn, zoom, soil, names and "Save this picture".
+import { isHigh, setDetail } from '../detail.js';
 import { h } from '../dom.js';
 import { icon } from '../icon.js';
 import { choice, iconButton } from '../frame/controls.js';
@@ -16,8 +17,10 @@ const VIEWS = [['start', 'First view'], ['top', 'From above'], ['front', 'From t
 function viewMenu(button, ask) {
   let flat = false;
   ask((v) => { flat = v.parallel; })();
-  popover(button, 'Views', h('div', { class: 'poplist' }, VIEWS.map(([id, words]) => h('button', { type: 'button', class: 'popitem', 'data-view': id, onClick: () => { closePopover(); ask((v) => v.look(id))(); } }, h('span', null, words), h('kbd', null, keyOf(id)))),
-    choice('Kind of picture', [[false, 'Perspective'], [true, 'Parallel']], flat, () => { closePopover(); ask((v) => v.project())(); })), 'right');
+  popover(button, 'Views and detail', h('div', { class: 'poplist' }, VIEWS.map(([id, words]) => h('button', { type: 'button', class: 'popitem', 'data-view': id, onClick: () => { closePopover(); ask((v) => v.look(id))(); } }, h('span', null, words), h('kbd', null, keyOf(id)))),
+    choice('Kind of picture', [[false, 'Perspective'], [true, 'Parallel']], flat, () => { closePopover(); ask((v) => v.project())(); }),
+    h('div', { class: 'popline' }, h('span', { class: 'muted' }, 'Detail'), choice('Detail', [['high', 'High'], ['light', 'Light']], isHigh() ? 'high' : 'light', (level) => { closePopover(); setDetail(level); })),
+    h('p', { class: 'popnote muted' }, 'Light is for a slow computer or connection.')), 'right');
 }
 
 // The keys that move any 3D picture. Returns a function that stops listening.
@@ -25,7 +28,7 @@ export const moveKeys = (ask, more) => listen({ ...Object.fromEntries(VIEWS.map(
 
 // The buttons that move any 3D picture. ask(fn) returns a click handler that calls fn(viewer).
 export const moveTools = (ask, whole) => [tool('rotate-ccw', 'Turn left', ask((v) => v.spin(-20))), tool('rotate-cw', 'Turn right', ask((v) => v.spin(20))), tool('zoom-in', 'Zoom in', ask((v) => v.zoom(1 / 1.25)), { 'data-does': 'zoomIn' }), tool('zoom-out', 'Zoom out', ask((v) => v.zoom(1.25)), { 'data-does': 'zoomOut' }), tool('maximize', whole, ask((v) => v.home()), { 'data-does': 'fit' }),
-  tool('axis-3d', 'Views', (event) => viewMenu(event.currentTarget, ask), { 'aria-expanded': false, 'data-menu': 'views' })];
+  tool('axis-3d', 'Views and detail', (event) => viewMenu(event.currentTarget, ask), { 'aria-expanded': false, 'data-menu': 'views' })];
 
 // Saves the picture on screen. tell(text) says how it went.
 export const saveTool = (app, ask, what, tell) => tool('camera', 'Save this picture', ask(async (viewer) => {

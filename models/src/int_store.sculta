@@ -1,10 +1,20 @@
 # Stowage rack: soft cargo bags and boxes on four shelves. 1.05 x 0.86 m.
 # Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
-_side = box(0.05, 0.86, 1.94, at=(0.5,0,1.03))
-_shell = [_side, _side | mirror(x), box(1.05, 0.86, 0.1, at=(0,0,0.05)), box(1.05, 0.86, 0.06, at=(0,0,1.97)), box(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
+_side = rb(0.05, 0.86, 1.94, at=(0.5,0,1.03))
+_shell = [_side, _side | mirror(x), rb(1.05, 0.86, 0.1, at=(0,0,0.05)), rb(1.05, 0.86, 0.06, at=(0,0,1.97)), rb(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
 frame = _shell | mat("main", color=(0.604,0.651,0.722), roughness=0.6)
-shelves = [box(0.96, 0.78, 0.03, at=(0,-0.01,0.55+i*0.46)) for i in range(3)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
-bags = [box(0.44, 0.62, 0.36, at=(x,-0.06,z)) | bevel(all, 0.05) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)]] | mat("cloth", color=(0.93,0.92,0.88), roughness=0.9)
-boxes = [box(0.42, 0.62, 0.36, at=(x,-0.06,z)) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)]] | mat("main", color=(0.604,0.651,0.722), roughness=0.6)
-straps = [box(0.05, 0.65, 0.375, at=(x+s*0.11,-0.06,z)) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)] for s in [-1,1]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
-labels = [box(0.16, 0.02, 0.1, at=(x,-0.375,z)) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+shelves = [rb(0.96, 0.78, 0.03, at=(0,-0.01,0.55+i*0.46)) for i in range(3)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+bags = [rb(0.44, 0.62, 0.36, at=(x,-0.06,z), w=0.05) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)]] | mat("cloth", color=(0.93,0.92,0.88), roughness=0.9)
+boxes = [rb(0.42, 0.62, 0.36, at=(x,-0.06,z)) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)]] | mat("main", color=(0.604,0.651,0.722), roughness=0.6)
+straps = [rb(0.05, 0.65, 0.375, at=(x+s*0.11,-0.06,z)) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)] for s in [-1,1]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+labels = [rb(0.16, 0.02, 0.1, at=(x,-0.375,z)) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+# Detail
+rack_edges = steel(union([rb(0.022,0.025,1.86,at=(s*0.512,-0.42,1.03),w=0.005) for s in [-1,1]]))
+rack_vents = dark(union([cb(0.01,0.3,0.014,at=(s*0.527,0.1,0.3+i*0.035),w=0.003) for s in [-1,1] for i in range(8)]))
+rack_bolts = steel(union([cyl(r=0.008,h=0.012,segs=6,axis="x",at=(s*0.528,y,z)) for s in [-1,1] for y in [-0.38,0,0.38] for z in [0.14,0.75,1.35,1.9]] + [cyl(r=0.008,h=0.012,segs=6,axis="y",at=(x,-0.434,z)) for x in [-0.49,0.49] for z in [0.05,1.97]]))
+rack_feet = trim(union([cone(0.05,0.04,0.03,segs=20,at=(x,y,0.015)) for x in [-0.46,0.46] for y in [-0.37,0.37]]))
+rack_grabs = rails(union(grab((-0.515,-0.44,1.2),(-0.515,-0.44,1.6),(0,0.02,0),0.007) + grab((0.515,-0.44,1.2),(0.515,-0.44,1.6),(0,0.02,0),0.007)))
+bag_seams = trim(union([cb(0.445,0.625,0.006,at=(x,-0.06,z+0.1),w=0.001) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)]]))
+bag_handles = trim(union([tube([(x-0.06,-0.37,z+0.05),(x-0.06,-0.4,z+0.02),(x+0.06,-0.4,z+0.02),(x+0.06,-0.37,z+0.05)],r=0.008,segs=8) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)]]))
+box_ribs = steel(union([cb(0.425,0.625,0.012,at=(x,-0.06,z+d),w=0.003) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)] for d in [-0.15,0.15]] + [cb(0.05,0.02,0.05,at=(x+s*0.13,-0.375,z+0.14),w=0.004) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)] for s in [-1,1]]))
+nets = rubber(union([tube([(-0.47,-0.4,z),(0.47,-0.4,z)],r=0.005,segs=6) for z in [0.42,0.9,1.36,1.8]] + [tube([(-0.44+i*0.11,-0.4,0.12),(-0.44+i*0.11,-0.4,1.92)],r=0.004,segs=6) for i in range(9)]))

@@ -1,0 +1,10 @@
+# Stowage rack: soft cargo bags and boxes on four shelves. 1.05 x 0.86 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+_side = box(0.05, 0.86, 1.94, at=(0.5,0,1.03))
+_shell = [_side, _side | mirror(x), box(1.05, 0.86, 0.1, at=(0,0,0.05)), box(1.05, 0.86, 0.06, at=(0,0,1.97)), box(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
+frame = _shell | mat("main", color=(0.604,0.651,0.722), roughness=0.6)
+shelves = [box(0.96, 0.78, 0.03, at=(0,-0.01,0.55+i*0.46)) for i in range(3)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+bags = [box(0.44, 0.62, 0.36, at=(x,-0.06,z)) | bevel(all, 0.05) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)]] | mat("cloth", color=(0.93,0.92,0.88), roughness=0.9)
+boxes = [box(0.42, 0.62, 0.36, at=(x,-0.06,z)) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)]] | mat("main", color=(0.604,0.651,0.722), roughness=0.6)
+straps = [box(0.05, 0.65, 0.375, at=(x+s*0.11,-0.06,z)) for (x,z) in [(-0.235,0.29),(0.235,0.29),(-0.235,1.21),(0.235,0.75),(0.235,1.67)] for s in [-1,1]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+labels = [box(0.16, 0.02, 0.1, at=(x,-0.375,z)) for (x,z) in [(-0.235,0.75),(0.235,1.21),(-0.235,1.67)]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)

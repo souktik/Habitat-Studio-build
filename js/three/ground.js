@@ -1,5 +1,7 @@
 // The ground: its shape (craters, dunes, far hills) and its material, which adds fine grain, pits and ripples in the shader.
 import { BufferAttribute, BufferGeometry, Color, DodecahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { isHigh } from '../detail.js';
+import { texture } from './finish.js';
 
 const HALF = 900, CELLS = 260, TAU = Math.PI * 2;
 const spread = (i) => { const t = i / CELLS * 2 - 1; return t * (0.12 + 0.88 * t * t) * HALF; }; // small cells near the base, large far away
@@ -32,6 +34,7 @@ function heights({ seed, craters, hills, dunes }, flat) {
 const GRAIN = `
 varying vec3 vPlace;
 uniform vec3 uLook; // pits, ripples, patches
+uniform sampler2D uSoil, uSoilBumps; uniform float uFine; // the picture of the soil, for a close look
 float hash1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 // Height and slope of smooth noise.
 vec3 bumps(vec2 p){
@@ -64,14 +67,19 @@ void readGround(){
   s+=uLook.x*(q1.yz*0.42*SEEN(1.2)+q2.yz*0.5*SEEN(0.35)+q3.yz*0.4*SEEN(0.1));
   tone+=uLook.x*(q1.x*0.05+q2.x*0.05*SEEN(0.35));
   float wave=p.x*2.1+p.y*0.7+3.0*b.x+2.2*a.x*4.0; s+=uLook.y*vec2(2.1,0.7)*cos(wave)*0.075*SEEN(0.8)*smoothstep(0.35,0.7,a.x);
+  if(uFine>0.0){ // twice, at two sizes and angles, so that no pattern shows
+    vec2 t1=p*0.55, t2=mat2(0.8,-0.6,0.6,0.8)*p*0.21; float k=uFine*SEEN(0.35);
+    tone+=k*((texture2D(uSoil,t1).g-0.665)*0.55+(texture2D(uSoil,t2).g-0.665)*0.45);
+    s-=k*((texture2D(uSoilBumps,t1).xy-0.5)*1.0+(texture2D(uSoilBumps,t2).xy-0.5)*0.7);
+  }
   groundTone=tone*uLook.z; groundSlope=U*s.x+V*s.y;
 }`;
 
 export function groundMaterial({ colour, look }) {
   const material = new MeshStandardMaterial({ color: colour, roughness: 1, metalness: 0, envMapIntensity: 0 });
-  material.userData.keep = true;
+  Object.assign(material.userData, { keep: true, grain: { uSoil: { value: null }, uSoilBumps: { value: null }, uFine: { value: 0 } } });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uLook = { value: new Vector3(...look) };
+    Object.assign(shader.uniforms, material.userData.grain, { uLook: { value: new Vector3(...look) } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace=(modelMatrix*vec4(position,1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN)
@@ -79,6 +87,13 @@ export function groundMaterial({ colour, look }) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal-(viewMatrix*vec4(groundSlope,0.0)).xyz);');
   };
   return material;
+}
+
+// Adds the picture of the soil with "Detail: high", once it has arrived.
+export function grain({ userData }) {
+  const { uSoil, uSoilBumps, uFine } = userData.grain, seen = isHigh() && texture('regolith-colour', 1);
+  uFine.value = seen ? 1 : 0;
+  if (seen) { uSoil.value = seen; uSoilBumps.value = texture('regolith-normal', 1); }
 }
 
 function rocks({ seed, stones, colour }, height, flat, material) {

@@ -1,12 +1,12 @@
 // Each site's ground, sky and light. Angles are in degrees: [direction on the site plan from its x axis, height above the horizon].
-import { BackSide, Color, DirectionalLight, FogExp2, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
-import { groundMaterial, makeGround } from './ground.js';
+import { BackSide, Color, DirectionalLight, FogExp2, Group, HemisphereLight, Mesh, MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { grain, groundMaterial, makeGround } from './ground.js';
 
-// look: how strong the pits, the wind ripples and the light and dark patches are.
+// room: the sky as things reflect it, overhead and at the horizon, and how bright the Sun is in it. look: how strong the pits, the wind ripples and the light and dark patches are.
 export const WORLD = {
-  pole: { sun: [-30, 13], light: ['#FFF3E0', 5.2], fill: ['#8FA3C8', '#8A8580', 0.42], earth: [80, 5], colour: '#A3A19E', look: [1, 0, 1], seed: 41, craters: 210, stones: 420, hills: 52, dunes: 0, soft: 2.2, room: ['#05070D', '#3A3A3C', 9] },
-  equator: { sun: [-28, 48], light: ['#FFF8EC', 3.7], fill: ['#7C8DB0', '#8A8580', 0.3], earth: [150, 66], colour: '#7F7C79', look: [0.9, 0, 1], seed: 57, craters: 190, stones: 300, hills: 24, dunes: 0, soft: 2.2, room: ['#05070D', '#5A5957', 10] },
-  mars: { sun: [-32, 31], light: ['#FFE2C2', 3.1], fill: ['#DDB08A', '#8A5B40', 1.2], earth: [140, 24], colour: '#A4704F', look: [0.4, 1, 0.8], seed: 77, craters: 70, stones: 900, hills: 40, dunes: 1, soft: 4.5, room: ['#B98660', '#7A4527', 5], fog: ['#D3A075', 0.0023] }
+  pole: { sun: [-30, 13], light: ['#FFF3E0', 5.2], fill: ['#8FA3C8', '#8A8580', 0.42], earth: [80, 5], colour: '#A3A19E', look: [1, 0, 1], seed: 41, craters: 210, stones: 420, hills: 52, dunes: 0, soft: 2.2, room: ['#05070D', '#0B0D14', 14] },
+  equator: { sun: [-28, 48], light: ['#FFF8EC', 3.7], fill: ['#7C8DB0', '#8A8580', 0.3], earth: [150, 66], colour: '#7F7C79', look: [0.9, 0, 1], seed: 57, craters: 190, stones: 300, hills: 24, dunes: 0, soft: 2.2, room: ['#05070D', '#0B0D14', 14] },
+  mars: { sun: [-32, 31], light: ['#FFE2C2', 3.1], fill: ['#DDB08A', '#8A5B40', 1.2], earth: [140, 24], colour: '#A4704F', look: [0.4, 1, 0.8], seed: 77, craters: 70, stones: 900, hills: 40, dunes: 1, soft: 4.5, room: ['#8E6547', '#C99A70', 7], fog: ['#D3A075', 0.0023] }
 };
 
 // A unit vector from such a pair of angles.
@@ -56,17 +56,29 @@ function sky(world) {
   return out;
 }
 
-// What shiny metal reflects: the sky above, the lit ground below, and the Sun.
+// What shiny metal reflects, and what lights the sides that face away from the Sun: the sky, the Earth, the Sun, and the ground with the light it throws back.
+const ROOM = `
+varying vec3 vWay; uniform vec3 uSun, uEarth, uAbove, uEdge, uGround, uLight; uniform float uMars;
+void main(){
+  vec3 d=normalize(vWay), c; float s=max(dot(d,uSun),0.0);
+  if(d.y<0.0){ // the ground: brighter where its slopes face the Sun, so on the side away from it
+    float away=0.5-0.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz)); c=uGround*mix(1.0,mix(0.45,1.5,away),smoothstep(-0.9,-0.05,d.y));
+  } else {
+    c=mix(uEdge,uAbove,pow(clamp(d.y,0.0,1.0),0.45));
+    c+=vec3(0.25,0.5,1.0)*smoothstep(0.9975,0.9985,dot(d,uEarth))*(1.0-uMars)*3.0;
+    c+=uLight*(smoothstep(0.9925,0.9965,s)+uMars*0.05*pow(s,12.0));
+  }
+  gl_FragColor=vec4(c,1.0);
+}`;
+// floor: its colour, inside a deck.
 export function reflections(renderer, world) {
-  const [above, below, power] = world.room, room = new Scene(), ball = (r, colour, k = 1) => new Mesh(new SphereGeometry(r, 24, 16), new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(k), side: BackSide }));
-  const low = ball(49, below), sun = ball(5, world.light[0], power);
-  low.geometry = new SphereGeometry(49, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-  sun.material.side = 2;
-  sun.position.copy(direction(world.sun)).multiplyScalar(40);
-  room.add(ball(50, above), low, sun);
-  const maker = new PMREMGenerator(renderer), target = maker.fromScene(room, 0.03);
+  const [above, edge, power] = world.room, e = world.sun[1] * Math.PI / 180, vec = (c, k = 1) => { const x = new Color(c); return { value: new Vector3(x.r, x.g, x.b).multiplyScalar(k) }; };
+  const ball = new Mesh(new SphereGeometry(50, 48, 32), new ShaderMaterial({ side: BackSide, depthWrite: false, toneMapped: false, fragmentShader: ROOM, vertexShader: 'varying vec3 vWay; void main(){ vWay=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    uniforms: { uSun: { value: direction(world.sun) }, uEarth: { value: direction(world.earth) }, uAbove: vec(above), uEdge: vec(edge), uGround: world.floor ? vec(world.floor) : vec(world.colour, world.light[1] * Math.sin(e) / Math.PI), uLight: vec(world.light[0], power), uMars: { value: world.fog || world.floor ? 1 : 0 } } }));
+  const maker = new PMREMGenerator(renderer), target = maker.fromScene(new Scene().add(ball), 0.01);
   maker.dispose();
-  room.traverse((x) => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } });
+  ball.geometry.dispose();
+  ball.material.dispose();
   return target.texture;
 }
 
@@ -97,6 +109,7 @@ export function makeWorld(site, renderer) {
       Object.assign(box, { left: -half, right: half, top: half * Math.sin(world.sun[1] * Math.PI / 180) + 14, bottom: -half * Math.sin(world.sun[1] * Math.PI / 180) - 4, near: half * 1.5, far: half * 5 });
       box.updateProjectionMatrix();
       light.shadow.mapSize.set(size, size);
+      grain(soil);
     }
   };
 }

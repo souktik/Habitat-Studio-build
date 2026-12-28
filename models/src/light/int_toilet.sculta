@@ -1,0 +1,9 @@
+# Toilet: bowl, tank, air hose and hand rails, with two privacy walls. 1 x 1 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+walls = [box(1.0, 0.05, 1.9, at=(0,0.475,0.95)), box(0.05, 1.0, 1.9, at=(-0.475,0,0.95)), box(1.0, 1.0, 0.04, at=(0,0,0.02))] | mat("main", color=(0.310,0.498,0.753), roughness=0.6)
+bowl = [revolve([(0,0.03), (0.17,0.03), (0.15,0.2), (0.22,0.42), (0.22,0.46), (0,0.46)], segs=28) | scale(1,1.15,1) | move(0.02,-0.02,0), box(0.46, 0.2, 0.5, at=(0.02,0.35,0.7)) | bevel(vertical, 0.03), box(0.24, 0.3, 0.4, at=(0.02,0.28,0.24))] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+seat = [pipe(0.23, 0.13, 0.03, segs=28) | scale(1,1.15,1) | move(0.02,-0.02,0.475), box(0.42, 0.03, 0.4, at=(0.02,0.235,0.7))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6) | smooth(35)
+rails = [tube([(-0.45,-0.35,0.75), (-0.38,-0.35,0.75), (-0.38,0.1,0.75), (-0.45,0.1,0.75)], r=0.018, segs=8), tube([(0.38,0.45,0.75), (0.38,-0.15,0.75), (0.38,-0.15,0.04)], r=0.018, segs=8)] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5) | smooth(50)
+hose = [tube([(0.2,0.36,0.8), (0.31,0.3,0.82), (0.33,0.1,0.6), (0.31,-0.12,0.5)], r=0.025, segs=8), cone(0.03, 0.055, 0.1, segs=14, at=(0.31,-0.12,0.47))] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(50)
+panel = [box(0.3, 0.03, 0.18, at=(0.02,0.44,1.25))] | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
+supplies = [box(0.5, 0.18, 0.24, at=(0.02,0.37,1.6)), cyl(r=0.06, h=0.1, segs=18, axis=y, at=(-0.3,0.4,0.95))] | mat("cloth", color=(0.93,0.92,0.88), roughness=0.9)

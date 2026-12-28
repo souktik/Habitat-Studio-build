@@ -1,0 +1,12 @@
+# Suit lock: two space suits on a stand, with a bench and boot tray. 1.6 x 1.2 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+stand = [box(0.07, 0.07, 2.05, at=(x,0.55,1.05)) for x in [-0.765,0,0.765]] + [box(1.6, 0.06, 0.07, at=(0,0.55,2.0)), box(1.6, 0.06, 0.07, at=(0,0.55,1.1))] + [box(0.24, 0.16, 0.08, at=(x,0.47,1.4)) for x in [-0.38,0.38]] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
+tray = [box(1.6, 1.2, 0.05, at=(0,0,0.025))] + [box(1.6, 0.03, 0.05, at=(0,-0.585+i*0.13,0.065)) for i in range(10)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+_leg = box(0.15, 0.2, 0.66, at=(0,0,0.47)) | bevel(vertical, 0.04)
+_arm = tube([(0.24,0.1,1.42), (0.33,0.04,1.15), (0.27,-0.13,0.95)], r=0.075, segs=12)
+_suit = [box(0.44, 0.3, 0.6, at=(0,0.1,1.17)) | bevel(vertical, 0.08), _leg | move(-0.11,0.1,0), _leg | move(0.11,0.1,0), _arm, _arm | mirror(x), box(0.14, 0.32, 0.12, at=(-0.11,0.05,0.13)), box(0.14, 0.32, 0.12, at=(0.11,0.05,0.13)), box(0.38, 0.2, 0.62, at=(0,0.33,1.25))]
+suits = [union(_suit) | move(x,0,0) for x in [-0.38,0.38]] | mat("main", color=(0.788,0.827,0.839), roughness=0.6) | smooth(35)
+helmets = [sphere(0.18, segs=24) | move(x,0.1,1.62) for x in [-0.38,0.38]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(60)
+visors = [sphere(0.165, segs=24) | scale(0.92,0.8,0.8) | move(x,0.03,1.63) for x in [-0.38,0.38]] | mat("visor", color=(0.93,0.66,0.20), metallic=0.6, roughness=0.2) | smooth(60)
+packs = [box(0.2, 0.06, 0.16, at=(x,-0.07,1.28)) for x in [-0.38,0.38]] + [box(0.46, 0.33, 0.05, at=(x,0.1,0.86)) for x in [-0.38,0.38]] + [icosphere(0.085, subdiv=2) | move(x+s*0.265,-0.15,0.93) for x in [-0.38,0.38] for s in [-1,1]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+bands = [cyl(r=0.09, h=0.05, segs=16, at=(x+s*0.32,0.05,1.17)) for x in [-0.38,0.38] for s in [-1,1]] | mat("warm", color=(0.93,0.47,0.27), roughness=0.6)

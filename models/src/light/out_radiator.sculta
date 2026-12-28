@@ -1,0 +1,8 @@
+# One radiator panel, 3.3 x 2.8 m, upright on two trestles. Metres, Z up, origin on the ground. Both faces (+Y and -Y) shed heat. The app repeats it, 3.6 m apart along X.
+panel = box(3.2, 0.05, 2.7, at=(0,0,2.1)) | mat("radiator", color=(0.92,0.93,0.95), roughness=0.4)
+tubes = [box(0.04, 0.09, 2.7, at=(-1.4+i*0.4,0,2.1)) for i in range(8)] | mat("tubes", color=(0.66,0.70,0.77), metallic=0.4, roughness=0.5)
+headers = [cyl(r=0.07, h=3.3, segs=10, axis=x, at=(0,0,z)) for z in [0.75,3.45]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+_trestle = [tube([(0,0,0.95), (0,s*0.6,0.05)], r=0.04, segs=6) for s in [-1,1]] + [box(0.24, 0.24, 0.06, at=(0,s*0.6,0.03)) for s in [-1,1]] + [box(0.05, 0.75, 0.05, at=(0,0,0.42))]
+trestles = [_trestle | move(x,0,0) for x in [-1.2,1.2]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+pump = box(0.45, 0.3, 0.35, at=(0,0,0.55)) | mat("foil", color=(0.90,0.66,0.28), metallic=0.35, roughness=0.4)
+hoses = [tube([(s*1.62,0,0.75), (s*1.74,0,0.75), (s*1.74,0,0.04)], r=0.035, segs=6) for s in [-1,1]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(50)

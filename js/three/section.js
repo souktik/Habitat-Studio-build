@@ -8,12 +8,13 @@ import { mesh } from './parts.js';
 import { axisHeight, lengths } from './shell.js';
 
 const WIDE = 0.07, SLAB = 0.12, INK = new MeshBasicMaterial({ color: '#1F5FBF', side: DoubleSide, toneMapped: false, fog: false }), DECK = new MeshStandardMaterial({ color: '#C9D3DC', roughness: 0.8 }); // metres
+const SMALL = /^(webbing|rail|steel|rubber|door|glass)$/; // parts of a hull that are too thin for a cut edge of their own
 INK.userData.keep = DECK.userData.keep = true;
 
 // What stands inside the modules. Without items of your own it is the engine's arrangement, as in the build film.
 export function insides(c) {
   const { mods } = E.layout(c), { items } = fittings(c);
-  return { key: JSON.stringify([mods, items]), items, models: [...new Set(items.map(modelOf))] };
+  return { key: JSON.stringify([mods, items]), items, models: [...new Set(items.map(modelOf))].map((name) => (/^library/.test(name) ? name : 'light/' + name)) };
 }
 
 // Height of a deck's floor above the ground, as in the build film (from v2).
@@ -56,7 +57,7 @@ function edges(group, plane) {
   };
   const visit = (x) => {
     if (!x.visible || x.userData.fittings) return;
-    if (x.isMesh) {
+    if (x.isMesh && !x.isInstancedMesh && !SMALL.test(x.material.name)) { // sacks have no line of their own: the fill behind them has
       const { index, attributes: { position } } = x.geometry, count = index ? index.count : position.count, id = (i) => (index ? index.getX(i) : i);
       local.copy(plane).applyMatrix4(inverse.copy(x.matrixWorld).invert());
       if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();

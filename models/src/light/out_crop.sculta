@@ -1,0 +1,13 @@
+# One 6 m greenhouse section, 4.8 m wide. Metres, Z up, origin on the ground. Length runs along X. The app joins 1, 2 or 3 sections, 6 m apart.
+_sill = box(5.98, 4.8, 0.2, at=(0,0,0.1)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+floor = _sill
+_over = box(8, 6, 3, at=(0,0,-1.35))
+_hoop = pipe(2.4, 2.28, 0.1, segs=32) | rot(0,90,0) | cut(_over)
+arches = [_hoop | move(x,0,0) for x in [-2.94,-1.47,0,1.47,2.94]] + [box(5.9, 0.08, 0.08, at=(0,y,z)) for (y,z) in [(0,2.34),(1.65,1.65),(-1.65,1.65)]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+ends = [box(0.08, 0.08, 2.0, at=(x,y,1.1)) for x in [-2.94,2.94] for y in [-0.5,0.5]] + [box(0.08, 1.08, 0.08, at=(x,0,2.05)) for x in [-2.94,2.94]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+beds = [box(5.4, 0.8, 0.35, at=(0,y,0.52)) for y in [-1.4,0,1.4]] | add([box(0.1, 0.6, 0.3, at=(x,y,0.3)) for x in [-2.4,0,2.4] for y in [-1.4,0,1.4]]) | mat("bed", color=(0.80,0.82,0.85), roughness=0.6)
+_leaf = icosphere(0.34, subdiv=1) | scale(1.05,1,0.85)
+plants = [_leaf | rot(0,0,i*37+j*50) | move(-2.3+i*0.92, -1.4+j*1.4, 0.82+((i+j)%2)*0.08) for i in range(6) for j in range(3)] | mat("leaf", color=(0.30,0.62,0.26), roughness=0.8)
+lamps = [box(5.6, 0.12, 0.06, at=(0,y,1.72 if y != 0 else 2.1)) for y in [-1.2,0,1.2]] | mat("lamp", color=(0.84,0.47,1.0), emissive=(0.7,0.3,0.95))
+_glass = cyl(r=2.36, h=5.94, segs=32, axis=x) | cut(cyl(r=2.32, h=5.86, segs=32, axis=x)) | cut(_over)
+glass = _glass | mat("glass", color=(0.66,0.82,0.92,0.22), alpha=0.22, roughness=0.1, double_sided=true) | smooth(35)

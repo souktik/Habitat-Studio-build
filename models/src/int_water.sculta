@@ -1,12 +1,23 @@
 # Water rack: clear tank above the recycler and its filters. 1.05 x 0.86 m.
 # Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
-_side = box(0.05, 0.86, 1.94, at=(0.5,0,1.03))
-_shell = [_side, _side | mirror(x), box(1.05, 0.86, 0.1, at=(0,0,0.05)), box(1.05, 0.86, 0.06, at=(0,0,1.97)), box(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
+_side = rb(0.05, 0.86, 1.94, at=(0.5,0,1.03))
+_shell = [_side, _side | mirror(x), rb(1.05, 0.86, 0.1, at=(0,0,0.05)), rb(1.05, 0.86, 0.06, at=(0,0,1.97)), rb(1.0, 0.04, 1.9, at=(0,0.41,1.03))]
 frame = _shell | mat("main", color=(0.353,0.627,0.941), roughness=0.6)
-tank = cyl(r=0.33, h=0.84, segs=32, axis=x, at=(0,-0.04,1.5)) | mat("water", color=(0.353,0.627,0.941,0.6), alpha=0.6, roughness=0.1) | smooth(35)
-hoops = [pipe(0.345, 0.315, 0.05, segs=32) | rot(0,90,0) | move(x,-0.04,1.5) for x in [-0.4,0,0.4]] + [box(0.06, 0.5, 0.2, at=(x,-0.04,1.14)) for x in [-0.4,0.4]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
-unit = box(0.92, 0.5, 0.94, at=(0,0.1,0.58)) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
-filters = [cyl(r=0.085, h=0.52, segs=20, at=(-0.33+i*0.21,-0.27,0.52)) for i in range(3)] | mat("main", color=(0.353,0.627,0.941), roughness=0.6) | smooth(35)
-caps = [cyl(r=0.095, h=0.07, segs=20, at=(-0.33+i*0.21,-0.27,0.8)) for i in range(3)] + [box(0.66, 0.2, 0.05, at=(-0.12,-0.27,0.235))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6) | smooth(35)
-pipes = [tube([(-0.33,-0.27,0.82), (-0.33,-0.27,0.95), (0.33,-0.27,0.95), (0.33,-0.27,0.5), (0.33,-0.12,0.5)], r=0.022, segs=8)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(50)
-display = box(0.2, 0.03, 0.14, at=(0.33,-0.16,0.72)) | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
+tank = rc(r=0.33, h=0.84, segs=48, axis="x", at=(0,-0.04,1.5)) | mat("water", color=(0.353,0.627,0.941,0.6), alpha=0.6, roughness=0.1) | smooth(35)
+hoops = [pipe(0.345, 0.315, 0.05, segs=48) | rot(0,90,0) | move(x,-0.04,1.5) for x in [-0.4,0,0.4]] + [rb(0.06, 0.5, 0.2, at=(x,-0.04,1.14)) for x in [-0.4,0.4]] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+unit = rb(0.92, 0.5, 0.94, at=(0,0.1,0.58)) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+filters = [rc(r=0.085, h=0.52, segs=30, at=(-0.33+i*0.21,-0.27,0.52)) for i in range(3)] | mat("main", color=(0.353,0.627,0.941), roughness=0.6) | smooth(35)
+caps = [rc(r=0.095, h=0.07, segs=30, at=(-0.33+i*0.21,-0.27,0.8)) for i in range(3)] + [rb(0.66, 0.2, 0.05, at=(-0.12,-0.27,0.235))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6) | smooth(35)
+pipes = [tube([(-0.33,-0.27,0.82), (-0.33,-0.27,0.95), (0.33,-0.27,0.95), (0.33,-0.27,0.5), (0.33,-0.12,0.5)], r=0.022, segs=12)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(50)
+display = rb(0.2, 0.03, 0.14, at=(0.33,-0.16,0.72)) | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
+# Detail
+rack_edges = steel(union([rb(0.022,0.025,1.86,at=(s*0.512,-0.42,1.03),w=0.005) for s in [-1,1]]))
+rack_vents = dark(union([cb(0.01,0.3,0.014,at=(s*0.527,0.1,0.3+i*0.035),w=0.003) for s in [-1,1] for i in range(8)]))
+rack_bolts = steel(union([cyl(r=0.008,h=0.012,segs=6,axis="x",at=(s*0.528,y,z)) for s in [-1,1] for y in [-0.38,0,0.38] for z in [0.14,0.75,1.35,1.9]] + [cyl(r=0.008,h=0.012,segs=6,axis="y",at=(x,-0.434,z)) for x in [-0.49,0.49] for z in [0.05,1.97]]))
+rack_feet = trim(union([cone(0.05,0.04,0.03,segs=20,at=(x,y,0.015)) for x in [-0.46,0.46] for y in [-0.37,0.37]]))
+rack_grabs = rails(union(grab((-0.515,-0.44,1.2),(-0.515,-0.44,1.6),(0,0.02,0),0.007) + grab((0.515,-0.44,1.2),(0.515,-0.44,1.6),(0,0.02,0),0.007)))
+ends = steel(union([rc(0.14,0.03,28,"x",at=(s*0.43,-0.04,1.5)) for s in [-1,1]] + [cyl(r=0.008,h=0.014,segs=6,axis="x",at=(s*0.448,-0.04+0.11*cos(k*pi/4),1.5+0.11*sin(k*pi/4))) for s in [-1,1] for k in range(8)]))
+filter_fit = steel(union([torus(0.088,0.007,segs=28,rings=6,at=(-0.33+i*0.21,-0.27,z)) for i in range(3) for z in [0.35,0.66]] + [cyl(r=0.014,h=0.05,segs=10,at=(-0.33+i*0.21,-0.27,0.86)) for i in range(3)]))
+taps = redd(union([torus(0.03,0.006,segs=18,rings=6) | rot(90,0,0) | move(x,-0.3,0.95) for x in [-0.12,0.1]]))
+hose = rubber(union([cable([(0.33,-0.17,0.6),(0.44,-0.3,0.55),(0.44,-0.3,0.3),(0.3,-0.2,0.2)],0.012), cable([(0.4,0.1,1.2),(0.47,0.0,1.1),(0.46,-0.1,1.0),(0.35,-0.05,1.0)],0.014)]))
+panel_lines = trim(union(boltsy(0.2,0.44,-0.152,0.16,1.0,0.008) + slats(0.33,-0.152,0.2,0.4,0.18,5)))

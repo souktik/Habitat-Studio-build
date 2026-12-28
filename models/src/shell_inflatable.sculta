@@ -1,24 +1,42 @@
-# Shell kit, inflatable module: fabric lobes held by webbing. Unit size: diameter 1, body length 1, axis X.
-# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
-_lobe = [(0.482,0), (0.502,0.07), (0.502,0.18)]
-_side = [(p[0], -0.5 + i*0.25 + p[1]) for i in range(4) for p in _lobe]
-_skin = revolve([(0,-0.5)] + _side + [(0.482,0.5), (0,0.5)], segs=24) | mat("fabric", color=(0.86,0.80,0.68), roughness=0.9)
-_hoops = [pipe(0.500, 0.47, 0.018, segs=24, at=(0,0,-0.25 + i*0.25)) for i in range(3)] | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9)
-_straps = box(0.02, 0.022, 0.99, at=(0.497,0,0)) | radial(10) | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9)
-def _hand(s) = tube([(-0.3,s*0.33,0.33), (-0.3,s*0.375,0.375), (0.3,s*0.375,0.375), (0.3,s*0.33,0.33)], r=0.007, segs=6)
-body = _skin | add(_hoops) | add(_straps) | rot(0,90,0) | add([_hand(-1), _hand(1)] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)) | smooth(35)
-_dome = revolve([(0,0), (0.488,0), (0.482,0.08), (0.43,0.19), (0.37,0.245), (0.29,0.295), (0.19,0.32), (0,0.32)], segs=24) | mat("fabric", color=(0.86,0.80,0.68), roughness=0.9)
-_gore = extrude2d([(0.46,0.004), (0.499,0.004), (0.493,0.08), (0.441,0.195), (0.38,0.253), (0.297,0.306), (0.2,0.33), (0.2,0.29), (0.38,0.17)], -0.011, 0.011, plane="xz") | radial(10) | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9)
-_plate = cone(0.225, 0.2, 0.05, segs=24, at=(0,0,0.317)) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
-cap_fore = _dome | add(_gore) | add(_plate) | rot(0,90,0) | smooth(35)
-cap_aft = cap_fore | rot(0,0,180)
-ring = pipe(0.516, 0.47, 0.03, segs=24) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-# Same on both sides, so it fits either end without turning.
-_collar = pipe(0.17, 0.12, 0.06, segs=24) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-_door = cyl(r=0.12+0.01, h=0.03, segs=24, axis=x) | mat("door", color=(0.72,0.74,0.77), roughness=0.5)
-_bar = [box(0.052, 0.02, 0.12*1.2), box(0.052, 0.12*1.2, 0.02)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-hatch = _collar | add(_door) | add(_bar) | smooth(35)
-_frame = cyl(r=0.08, h=0.03, segs=20, axis=y) | cut(cyl(r=0.06, h=0.1, segs=20, axis=y)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-window = _frame | add(cyl(r=0.065, h=0.018, segs=20, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)) | smooth(35)
-leg = tube([(0,0,-0.5),(0,0,0.5)], r=0.025, segs=10) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-pad = cone(0.07, 0.045, 0.02, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+# Shell kit, inflatable module: quilted fabric lobes held by webbing. Unit size: diameter 1, axis X.
+# "bay" is half a diameter long (two lobes); the app sets as many side by side as the hull needs. Caps start at x = 0 and bulge outwards.
+_lobe = [(0.480,0), (0.4885,0.010), (0.4955,0.030), (0.5005,0.062), (0.502,0.125), (0.5005,0.188), (0.4955,0.220), (0.4885,0.240)]
+_side = [(p[0], -0.25 + i*0.25 + p[1]) for i in range(2) for p in _lobe]
+_skin = revolve([(0,-0.25)] + _side + [(0.480,0.25), (0,0.25)], segs=72) | mat("fabric", color=(0.86,0.80,0.68), roughness=0.9) | smooth(50)
+def _web(m) = m | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9) | smooth(40)
+_strap = extrude2d([(p[0]+0.004, p[1]-0.25) for p in _lobe] + [(p[0]+0.004, p[1]) for p in _lobe] + [(0.484,0.25), (0.47,0.25), (0.47,-0.25)], -0.0065, 0.0065, plane="xz") | radial(24)
+_hoops = [pipe(0.4915, 0.47, 0.012, segs=72, at=(0,0,z)) for z in [-0.244,0,0.244]] + [pipe(0.5055, 0.48, 0.010, segs=72, at=(0,0,z)) for z in [-0.125,0.125]]
+_buckles = [cb(0.007,0.022,0.018,at=(0.507,0,z),w=0.002) | rot(0,0,k*15) for z in [-0.125,0.125] for k in range(24)]
+_lines = [tube([(-0.25,0,0.512),(0.25,0,0.512)], r=0.0055, segs=8) | rot(a,0,0) for a in [69,71.5,-70]]
+_holds = [cb(0.012,0.07,0.014,at=(x,0,0.507),w=0.002) | rot(a,0,0) for x in [-0.18,0,0.18] for a in [70.5,-70]]
+bay__0 = _skin | rot(0,90,0)
+bay__1 = _web(_strap) | rot(0,90,0)
+bay__2 = _web(union(_hoops)) | rot(0,90,0)
+bay__3 = steel(union(_buckles)) | rot(0,90,0)
+bay__4 = rubber(union(_lines))
+bay__5 = trim(union(_holds))
+bay__6 = rails(union(railx(-0.2,0.2,41,0.5) + railx(-0.2,0.2,-41,0.5)))
+_shape = [(0,0), (0.488,0), (0.487,0.04), (0.482,0.08), (0.468,0.125), (0.44,0.175), (0.41,0.208), (0.37,0.245), (0.33,0.272), (0.29,0.295), (0.24,0.311), (0.19,0.32), (0,0.32)]
+_dome = revolve(_shape, segs=72) | mat("fabric", color=(0.86,0.80,0.68), roughness=0.9) | smooth(50)
+_gore = extrude2d([(0.46,0.004), (0.497,0.004), (0.496,0.042), (0.490,0.083), (0.476,0.128), (0.448,0.180), (0.417,0.214), (0.376,0.252), (0.335,0.280), (0.294,0.304), (0.243,0.320), (0.2,0.329), (0.2,0.29), (0.38,0.17)], -0.0085, 0.0085, plane="xz") | radial(24)
+_rounds = [torus(0.478,0.007,segs=72,rings=6,at=(0,0,0.11)), torus(0.39,0.007,segs=72,rings=6,at=(0,0,0.232))]
+_plate = [cone(0.225, 0.205, 0.04, segs=72, at=(0,0,0.312)), pipe(0.2,0.16,0.012,segs=72,at=(0,0,0.336))] + boltsz(0.334,0.213,16,0.0045,0.008) + [cb(0.05,0.02,0.02,at=(0.222,0,0.318),w=0.003) | rot(0,0,k*30+7.5) for k in range(12)]
+cap_fore__0 = _dome | rot(0,90,0)
+cap_fore__1 = _web(_gore) | rot(0,90,0)
+cap_fore__2 = _web(union(_rounds)) | rot(0,90,0)
+cap_fore__3 = steel(union(_plate)) | rot(0,90,0)
+cap_aft__0 = cap_fore__0 | rot(0,0,180)
+cap_aft__1 = cap_fore__1 | rot(0,0,180)
+cap_aft__2 = cap_fore__2 | rot(0,0,180)
+cap_aft__3 = cap_fore__3 | rot(0,0,180)
+ring = flange(0.516, 0.46)
+hatch__0 = hatchall0(0.12)
+hatch__1 = hatchall1(0.12)
+hatch__2 = hatchall2(0.12)
+window__0 = windowall0()
+window__1 = windowall1()
+window__2 = windowall2()
+window__3 = windowall3()
+leg__0 = legall0()
+leg__1 = legall1()
+pad = padall()
