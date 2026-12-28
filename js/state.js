@@ -41,6 +41,13 @@ export const app = {
     tell();
   },
 
+  // Changes the name and the note and saves them, without drawing the screen again, so that typing is not interrupted.
+  label(name, note) {
+    app.name = name;
+    app.note = note;
+    keep();
+  },
+
   go(screen, tab = '') {
     app.screen = screen;
     app.tab = tab;

@@ -107,7 +107,7 @@ canvas.view{display:block;width:100%;height:100%;border-radius:12px;background:v
 .grid.graphs{grid-template-columns:300px minmax(0,1fr)}
 .grid.graphs>aside.side{display:none}
 @media (max-width:1080px){.grid.graphs{grid-template-columns:minmax(0,1fr)}}
-.savelink{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.savelink{display:flex;align-items:center;justify-content:center;text-decoration:none;padding:6px 16px;text-align:center;overflow-wrap:anywhere}
 /* Added for the new app */
 .tag::after{content:"";position:absolute;inset:-7px 0}
 .pm:disabled{opacity:.35;cursor:default}
@@ -163,7 +163,7 @@ canvas.view{display:block;width:100%;height:100%;border-radius:12px;background:v
 .planbar{align-items:center}
 @media (min-width:981px){.planbox{position:sticky;top:12px}}
 .chipbtn{min-height:44px}
-.chipbtn:disabled,.ghost:disabled{opacity:.35;cursor:default}
+.chipbtn:disabled,.ghost:disabled,.cta:disabled{opacity:.35;cursor:default}
 .modcard h2{margin:0}
 .modcard h2.part{margin-top:6px}
 .modcard .val{font-size:16px}
@@ -292,3 +292,6 @@ input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var
 .slidehint{display:none}
 @media (max-width:1080px){.grid.loopgrid{grid-template-columns:minmax(0,1fr)}.loop{max-height:none}.loopsays{order:2}}
 @media (max-width:700px){.slidehint{display:inline}}
+/* Share */
+.post{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.review{padding:6px 0;border-bottom:1px solid var(--line)}
