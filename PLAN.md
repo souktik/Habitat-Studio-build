@@ -6,7 +6,7 @@
 - [x] 2. Systems, Interior, Component library, Air and water loop in the frame.
 - [x] 3. Site, Simulate, Share, Launch in the frame.
 - [x] 4. Landing page, the new name everywhere, follow invites.
-- [ ] 5. CAD tools.
+- [x] 5. CAD tools.
 - [ ] 6. Library models, thumbnails and contact sheet.
 - [ ] 7. Placing library parts in the base and saving them.
 - [ ] 8. Better scene models, textures, lighting, soil cover, loading.
@@ -29,8 +29,8 @@
 - One screen: name, one sentence, Start designing, Continue my design, Open a design file; picture is a still from this app. Title, description, favicon, PDF reports, picture to post, build film, file names, README. Follow links on the landing page (they are already in the top bar) and once per visit after a download.
 - Done. The picture is made by tools/start-picture.mjs, with size lines drawn over it; run it again after stage 8. The name stands once, in js/brand.js.
 ## Stage 5: CAD tools
-- Already there from stage 1: undo and redo of every design change (buttons and Ctrl/Cmd+Z, on every screen), model tree to select and delete, one choice shared by tree, plan, 3D and inspector, typed sizes and places, dimension lines, scale bar, 0.5 m snap (always on).
-- To do: hide parts; zoom and pan on the plan; measure on plan and in 3D; section cut with a slider; top, front, side, isometric; perspective or parallel; snap switch; Delete key and other shortcuts, and the "?" sheet; arrow keys inside the tree.
+- Already there from stage 1: undo and redo of every design change (buttons and Ctrl/Cmd+Z, on every screen), model tree to select and delete, one choice shared by tree, plan, 3D and inspector, typed sizes and places, dimension lines, scale bar, 0.5 m snap.
+- Done: hide and delete in the tree, arrow keys in it; zoom and pan on the plan; measuring on both plans and in 3D; section cut with a slider, with the decks and fittings inside; top, front, side and isometric views, perspective or parallel; snap switch; shortcuts and the "?" sheet (js/frame/keys.js).
 ## Stage 6 and 7: library parts
 - 62 models of 500 to 4,000 triangles from one data table and a build script, sizes from E.LIBRARY or a real source, else tagged "estimate". Contact sheet beside a 1.8 m person.
 - Modules and airlocks as now; air, water, tank, food, plant and spacesuit parts on a deck; landers parked; all others outside. Positions kept in the design file. core/engine.js may change only to place and save parts; no sum may change.

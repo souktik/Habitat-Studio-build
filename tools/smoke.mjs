@@ -54,6 +54,7 @@ const { report } = await import(new URL('tools/smoke-report.mjs', home));
 const { launch } = await import(new URL('tools/smoke-launch.mjs', home));
 const { mission, missionButtons } = await import(new URL('tools/smoke-mission.mjs', home));
 const { buildScreens } = await import(new URL('tools/smoke-build.mjs', home));
+const { cadTools, sections } = await import(new URL('tools/smoke-cad.mjs', home));
 const { framed } = await import(new URL('tools/smoke-frame.mjs', home));
 const { landing } = await import(new URL('tools/smoke-start.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
@@ -133,6 +134,9 @@ try {
   }
 } catch (error) { fail(error); }
 
+where = '3D section';
+try { await sections({ E, fail, sample, bases }); } catch (error) { fail(error); }
+
 // One deck in 3D: every item is there and has its group's name, and a dragged item moves.
 where = '3D deck';
 try {
@@ -185,6 +189,7 @@ try {
       await press(`[data-tab=${tab}]`, 0);
       if (app.tab !== tab) fail(`the button of ${tab} opened ${app.tab}`);
       if (page.querySelector('.workspace')) await framed({ page, press, app, E, fail, settle, window, look });
+      if (/^studio-(plan|view)$/.test(tab)) await cadTools({ page, press, app, E, fail, window });
       if (page.querySelector('[data-fn]')) await build.systems(page, press);
       if (page.querySelector('.floor')) await build.interior(page, press);
       if (page.querySelector('[data-part]')) await build.library(page, press);

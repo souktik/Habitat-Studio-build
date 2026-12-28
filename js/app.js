@@ -104,6 +104,7 @@ function readAddress() {
 
 // Undo and redo from the keyboard, for every change to the design. A field that is being typed in keeps its own undo.
 window.addEventListener('keydown', (event) => {
+  if (event.key === '?' && app.screen !== 'start' && !event.target.matches('input,textarea,select')) { event.preventDefault(); header.querySelector('[data-help]').click(); return; }
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z' || app.screen === 'start' || event.target.matches('input:not([type=range]),textarea')) return;
   event.preventDefault();
   if (event.shiftKey) app.redo(); else app.undo();

@@ -1,6 +1,7 @@
 // The one choice shared by the model tree, the site plan, the 3D view and the inspector, and what a press on something does.
 import * as E from '../../core/engine.js';
 import { showInspector } from '../frame/workspace.js';
+import { cad, clearMarks, hide } from './cad.js';
 import * as edit from './edit.js';
 
 export const TYPES = [['rigid', 'Rigid', 'cylinder'], ['inflatable', 'Inflatable', 'egg'], ['telescopic', 'Telescoping', 'unfold-horizontal'], ['airlock', 'Airlock', 'door-open']];
@@ -8,7 +9,7 @@ const THINGS = { mast: ['Solar mast', 'sun', 'power'], fission: ['Fission reacto
   comms: ['Antenna', 'satellite-dish', 'comms'], crop: ['Greenhouse', 'sprout', 'food'], isru: ['Local resources plant', 'pickaxe', 'isru'], rover: ['Rover', 'car', 'exit'], lander: ['Cargo lander', 'rocket', null], crate: ['Library part', 'box', null] };
 
 // Kept while the page is open. key: a module id, the key of an outside item, or 'M1-M2' for a connector.
-// tool: 'select' or 'connect'. joint: kind of new connectors. focus: what gets the focus after the next drawing.
+// tool: 'select', 'connect' or 'measure'. joint: kind of new connectors. focus: what gets the focus after the next drawing.
 export const chosen = { key: null, tool: 'select', joint: 'tunnel', focus: null };
 
 export const redraw = (app) => app.go(app.screen, app.tab);
@@ -28,6 +29,8 @@ export function current({ mods, links, outside }) {
   const has = (list, id) => list.find((x) => x[id] === chosen.key), mod = has(mods, 'id'), link = has(links, 'key'), item = has(outside, 'key');
   if (!mod && !link && !item) chosen.key = null;
   if (!mods.length) chosen.tool = 'select';
+  // A part that is gone is no longer hidden: a new one may get its name.
+  [...cad.hidden].filter((id) => ![...mods.map((m) => m.id), ...links.map((l) => l.key), ...outside.map((e) => e.key)].includes(id)).forEach((id) => cad.hidden.delete(id));
   return { mod, link, item };
 }
 
@@ -45,10 +48,22 @@ export function choose(app, key) {
   redraw(app);
 }
 
-export function connectFrom(app) {
-  chosen.tool = chosen.tool === 'connect' ? 'select' : 'connect';
+export const connectFrom = (app) => take(app, 'connect');
+
+// Takes a tool in hand, or puts it down if it is the one already. A new measurement starts empty.
+export function take(app, tool) {
+  chosen.tool = chosen.tool === tool ? 'select' : tool;
+  clearMarks();
   redraw(app);
 }
+
+// Escape: first the points of a measurement go, then the tool, then the choice.
+export function letGo(app, marks) {
+  if (chosen.tool === 'measure' && cad.marks[marks].length) { clearMarks(); redraw(app); } else if (chosen.tool !== 'select') take(app, chosen.tool); else if (chosen.key) choose(app, null);
+}
+
+export function flipHidden(app, key) { if (key) { hide(key, !cad.hidden.has(key)); redraw(app); } }
+export function showAll(app) { if (cad.hidden.size) { cad.hidden.clear(); redraw(app); } }
 
 const PART = ['type', 'o', 'd', 'len', 'mob', 'part', 'mass0', 'vol0', 'd0', 'len0', 'name'];
 const isFull = (mods) => mods.length >= edit.MOST;
@@ -66,6 +81,7 @@ export function addModule(app, type, like) {
 // Removes the chosen module or connector. Outside equipment follows from the choices under Systems, so it cannot be removed here.
 export function removeChosen(app) {
   const { mod, link } = current(model(app));
+  if (!mod && !link) return;
   chosen.key = null;
   if (mod) edit.removeModule(app, mod.id); else if (link) edit.unjoin(app, link.a, link.b);
 }

@@ -14,9 +14,9 @@ const CLOSE = '.insphead .iconbtn', BASE = [['module', '[data-leaf=M1]', CLOSE],
 const SCREENS = {
   'start': [['ask', '.what [aria-expanded]', '.popover']],
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
-  'build/studio-plan': BASE,
+  'build/studio-plan': [...BASE, ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
   'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
-  'build/studio-view': BASE.slice(0, 1),
+  'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]']],
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
   'site/orbit': [['equator', '.option:nth-child(2) button', '.option.on:nth-child(2)']],
@@ -72,6 +72,7 @@ function inspect(strict) {
     if (box.left < area.left - 1 || box.right > area.right + 1 || box.top < area.top - 1 || box.bottom > area.bottom + 1) { wrong.push(`"${name}" is cut off`); continue; }
     if (scrolls) continue;
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (hit && hit.closest('.popover')) continue; // a box that opens on request may cover the rest
     if (hit && W < 1280 && hit.closest('.panel-left,.panel-right')) continue; // an open drawer covers the view on purpose
     if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) wrong.push(`"${name}" is covered by ${hit.tagName.toLowerCase()}.${hit.getAttribute('class')}`);
   }

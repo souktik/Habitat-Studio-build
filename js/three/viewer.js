@@ -1,11 +1,14 @@
 // The one 3D drawing surface: renderer, camera, orbit and zoom. It is made once and moved between screens.
 // Nothing is drawn unless wake() is called, and wake() is called only when the picture has changed.
-import { ACESFilmicToneMapping, Box3, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Box3, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { allReady, load } from './models.js';
 import { basePicture, dispose } from './base.js';
 import { paint, place, show } from './labels.js';
+import { VIEWS, makeLens } from './lens.js';
 import { mark } from './mark.js';
+import { paintRuler, pointAt, rayTo, showRuler } from './ruler.js';
+import { makeSection } from './section.js';
 
 // How a picture is seen at first (degrees; least: nearest first distance; rise: free space above) and how near and far the camera may go.
 const FRAME = { around: -108, up: 14, least: 24, rise: 0.1, near: 0.5, far: 5000, min: 7, max: 330 }, SHADOW = 4096;
@@ -23,16 +26,24 @@ function make() {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), canvas = renderer.domElement;
   const scene = new Scene(), camera = new PerspectiveCamera(40, 1, FRAME.near, FRAME.far), controls = new OrbitControls(camera, canvas);
   const worlds = new Map(), views = new Map(); // views: camera of each screen, kept while the page is open
-  let marked = null, world = null, base = null, built = '', of = '', at = null, frame = 0, turn = 0;
+  const lens = makeLens(camera, controls), cut = makeSection(() => { renderer.shadowMap.needsUpdate = true; wake(); });
+  let over = null; // the point under the pointer while measuring
+  let marked = null, world = null, base = null, built = '', of = '', shaded = '', at = null, frame = 0, turn = 0;
 
   renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.localClippingEnabled = true; // for the section cut
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false; // the Sun stands still, so shadows are drawn again only for a new base
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: Math.PI * 0.488, zoomSpeed: 0.8 });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: Math.PI / 2, zoomSpeed: 0.8 });
 
   // False while the slot still waits for its own picture: the drawing surface then holds the one of another screen or deck.
   const isMine = () => !!(at && base && at.picture && at.picture.of === of);
+
+  const eye = () => lens.now(at.view.parallel, base.reach);
+  // Names of the parts that are neither hidden nor cut away.
+  const isGone = (key) => !!at.options.hidden && at.options.hidden(key);
+  const namesIn = (width, height, keepOut) => place(base.labels.filter((l) => !isGone(l.of) && !cut.cutAway(l.at.clone().setY(0))), eye(), width, height, keepOut, base.solids.filter((x) => x.place.visible), base.crowded);
 
   function draw() {
     frame = 0;
@@ -40,8 +51,10 @@ function make() {
     canvas.style.visibility = isMine() ? '' : 'hidden';
     if (!isMine()) return;
     controls.update(); // while it glides it reports a change, which wakes the next drawing
-    renderer.render(scene, camera);
-    show(at.layer, at.options.names ? place(base.labels, camera, at.width, at.height, at.keepOut, base.solids, base.crowded) : [], at.options.chosen);
+    lens.dress(scene, world, at.view.parallel);
+    renderer.render(scene, eye());
+    show(at.layer, at.options.names ? namesIn(at.width, at.height, at.keepOut) : [], at.options.chosen);
+    if (at.options.ruler) showRuler(at.layer, at.options.ruler, over, base.group, eye(), at);
   }
   function wake() { if (!frame && at) frame = requestAnimationFrame(draw); }
 
@@ -54,23 +67,24 @@ function make() {
 
   function outline() {
     if (marked) { marked.removeFromParent(); marked = null; }
-    const part = isMine() && at.options.chosen && base.group.children.find((x) => x.userData.key === at.options.chosen);
+    const part = isMine() && at.options.chosen && base.group.children.find((x) => x.userData.key === at.options.chosen && x.visible);
     if (part) marked = mark(part, at.options.deck ? 0.35 : 1);
   }
 
   // Distance and centre at which the whole base just fits, seen from the starting direction.
   function home() {
     if (!isMine()) return;
-    const { frame: look } = at, a = look.around * Math.PI / 180, e = look.up * Math.PI / 180, back = new Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e));
+    const named = VIEWS[at.view.named], look = named ? { ...at.frame, around: named[0], up: Math.min(89.99, named[1]), rise: named[2] } : at.frame, a = look.around * Math.PI / 180, e = look.up * Math.PI / 180, back = new Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e));
     const right = new Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right), tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * camera.aspect * at.free.width;
-    const points = base.extent ? [] : base.labels.map((l) => l.at.clone()), box = new Box3(), low = new Vector3();
-    (base.extent ? [base.extent] : base.group.children).forEach((x) => { if (x.isBox3) box.copy(x); else box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone()))); });
+    const close = at.view.close && !!at.options.section && base.solids.length > 0; // only the modules, for a look at the cut
+    const points = base.extent || close ? [] : base.labels.map((l) => l.at.clone()), box = new Box3(), low = new Vector3();
+    (base.extent ? [base.extent] : close ? base.solids.map((x) => x.place) : base.group.children).forEach((x) => { if (x.isBox3) box.copy(x); else box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone()))); });
     const target = new Vector3(0, 2, 0);
-    let far = look.least;
+    let far = close ? 8 : look.least;
     for (let i = 0; i < 6 && points.length; i += 1) {
       const seen = points.map((p) => { const v = p.clone().sub(target); return [v.dot(right), v.dot(up), v.dot(back)]; });
-      far = Math.max(look.least, ...seen.map(([x, y, z]) => Math.max(Math.abs(x) / tanX * 1.06, Math.abs(y) / (tanY * at.free.height) * 1.16) + z));
-      const side = (k) => { const all = seen.map((s) => s[k] / (far - s[2])); return (Math.min(...all) + Math.max(...all)) / 2 * far; };
+      far = Math.max(close ? 8 : look.least, ...seen.map(([x, y, z]) => Math.max(Math.abs(x) / tanX * 1.06, Math.abs(y) / (tanY * at.free.height) * 1.16) + (at.view.parallel ? 0 : z)));
+      const side = (k) => { const all = seen.map((s) => s[k] / (at.view.parallel ? far : far - s[2])); return (Math.min(...all) + Math.max(...all)) / 2 * far; };
       target.addScaledVector(right, side(0)).addScaledVector(up, side(1));
     }
     target.addScaledVector(up, far * tanY * look.rise);
@@ -115,7 +129,7 @@ function make() {
         if (world) scene.remove(world.group);
         world = next;
         scene.add(world.group);
-        Object.assign(scene, { environment: world.environment, fog: world.fog, background: world.background || null });
+        scene.environment = world.environment;
       }
       base = picture.build(world.soil);
       world.fit(base.reach, SHADOW);
@@ -124,7 +138,19 @@ function make() {
       of = picture.of;
       renderer.shadowMap.needsUpdate = true;
     }
+    if (at) apply();
     if (at && !at.view.touched) home();
+    wake();
+  }
+
+  // What this screen shows of the base: hidden parts, the section cut, perspective or parallel, and the brackets.
+  function apply() {
+    if (!isMine()) return;
+    if (marked) { marked.removeFromParent(); marked = null; }
+    base.group.children.forEach((x) => { x.visible = !isGone(x.userData.key || x.userData.of); });
+    cut.show(base, at.options.section, at.options.section && at.picture.inside && at.picture.inside());
+    const now = base.group.children.map((x) => +x.visible).join('') + JSON.stringify(at.options.section || null);
+    if (now !== shaded) { shaded = now; renderer.shadowMap.needsUpdate = true; }
     outline();
     wake();
   }
@@ -134,14 +160,22 @@ function make() {
   canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); frame = 0; });
   canvas.addEventListener('webglcontextrestored', () => { worlds.clear(); world = null; built = ''; if (at && at.picture) put(at.picture); });
 
-  // A press that does not move is a tap on a part.
+  // The place of the pointer in the picture, in pixels.
+  const spot = (event) => { const area = canvas.getBoundingClientRect(); return [event.clientX - area.left, event.clientY - area.top]; };
+  const point = (event) => pointAt(base.group, eye(), at, spot(event), cut.cutAway);
+  // A press that does not move is a tap on a part, or a point to measure from.
   let press = null;
   canvas.addEventListener('pointerdown', (event) => { press = event.isPrimary && event.button === 0 ? [event.clientX, event.clientY] : null; });
   canvas.addEventListener('pointerup', (event) => {
-    if (!press || !isMine() || !(at.options.onTap || at.options.onPick) || Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
-    const area = canvas.getBoundingClientRect(), ray = new Raycaster();
-    ray.setFromCamera(new Vector2((event.clientX - area.left) / area.width * 2 - 1, 1 - (event.clientY - area.top) / area.height * 2), camera);
-    const hit = ray.intersectObject(base.group, true)[0];
+    if (!press || !isMine() || !(at.options.onTap || at.options.onPick || at.options.onPoint) || Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
+    if (at.options.onPoint) {
+      const got = point(event);
+      over = null;
+      if (got) at.options.onPoint(got.point);
+      wake();
+      return;
+    }
+    const { hit } = rayTo(base.group, eye(), at, spot(event), cut.cutAway);
     let part = hit && hit.object;
     if (at.options.onPick) {
       while (part && !part.userData.key) part = part.parent;
@@ -152,11 +186,20 @@ function make() {
     if (part) at.options.onTap(part.userData.fn);
   });
 
+  let waits = false; // one look for each drawing is enough
+  canvas.addEventListener('pointermove', (event) => {
+    if (waits || event.buttons || event.pointerType === 'touch' || !isMine() || !at.options.onPoint) return;
+    waits = true;
+    requestAnimationFrame(() => { waits = false; if (!isMine() || !at.options.onPoint) return; over = point(event); wake(); });
+  });
+  canvas.addEventListener('pointerleave', () => { if (over) { over = null; wake(); } });
+
   const moved = () => { at.view.touched = true; controls.update(); wake(); };
   return {
-    // Shows the picture in slot. options: { view (name for its camera), frame (changes to FRAME), names, label, small, onTap }. Returns a function that takes it away.
+    // Shows the picture in slot. options: { view (name for its camera), frame (changes to FRAME), names, label, small, onTap, hidden(key), section, ruler (name of its measurement), onPoint([east, north, up]) while measuring }. Returns a function that takes it away.
     open(slot, options) {
       const layer = document.createElement('div'), mine = ++turn, view = views.get(options.view) || views.set(options.view, { touched: false }).get(options.view);
+      over = null;
       layer.className = 'names';
       layer.setAttribute('aria-hidden', 'true');
       at = { slot, layer, view, options, frame: { ...FRAME, ...options.frame }, picture: null, width: 0, height: 0, keepOut: [], free: { width: 1, height: 1 } };
@@ -205,6 +248,11 @@ function make() {
     spin(degrees) { camera.position.sub(controls.target).applyAxisAngle(new Vector3(0, 1, 0), degrees * Math.PI / 180).add(controls.target); moved(); },
     zoom(by) { const way = camera.position.clone().sub(controls.target); way.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, way.length() * by))); camera.position.copy(controls.target).add(way); moved(); },
     home,
+    // One of VIEWS, or 'start'. close: only the modules, while there is a section cut.
+    look(name, close = false) { Object.assign(at.view, { named: name, close }); home(); },
+    get parallel() { return !!(at && at.view.parallel); },
+    project() { at.view.parallel = !at.view.parallel; apply(); if (!at.view.touched) home(); },
+    setSection(section) { at.options.section = section; apply(); },
     refit() { if (at && at.width) refit(false); },
     // The picture as it is on screen, with its names, at least 1920 pixels wide. Resolves to a PNG blob.
     // size: another { width, height } for it; the base is then fitted again, unless the person has moved the view. keepOut: boxes with no names.
@@ -220,12 +268,14 @@ function make() {
       };
       shape(width, height, scale, true);
       if (marked) marked.visible = false;
-      renderer.render(scene, camera);
+      lens.dress(scene, world, at.view.parallel);
+      renderer.render(scene, eye());
       Object.assign(out, { width: canvas.width, height: canvas.height });
       if (marked) marked.visible = true;
       const ctx = out.getContext('2d');
       ctx.drawImage(canvas, 0, 0);
-      if (at.options.names) paint(ctx, place(base.labels, camera, width, height, keepOut, base.solids, base.crowded), scale);
+      if (at.options.names) paint(ctx, namesIn(width, height, keepOut), scale);
+      if (at.options.ruler) paintRuler(ctx, at.options.ruler, base.group, eye(), { width, height }, scale);
       shape(at.width, at.height, Math.min(2, window.devicePixelRatio || 1));
       wake();
       return new Promise((done, fail) => { out.toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be made'))), 'image/png'); });

@@ -70,19 +70,20 @@ export function reflections(renderer, world) {
   return target.texture;
 }
 
-// Makes the site once: { group, soil (material), environment, fog, fit(reach) }.
+// Makes the site once: { group, soil (material), sky, terrain(on) (show the land), environment, fog, fit(reach) }.
 export function makeWorld(site, renderer) {
   const world = WORLD[site], group = new Group(), soil = groundMaterial(world);
   const stone = new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.95, flatShading: true, envMapIntensity: 0 });
-  const light = new DirectionalLight(...world.light), aim = direction(world.sun), fill = new HemisphereLight(...world.fill);
+  const light = new DirectionalLight(...world.light), dome = sky(world), aim = direction(world.sun), fill = new HemisphereLight(...world.fill);
   let ground = null, flat = 0;
   light.castShadow = true;
   light.shadow.radius = world.soft;
   light.shadow.bias = -0.0004;
   light.shadow.normalBias = 0.05;
-  group.add(sky(world), light, light.target, fill);
+  group.add(dome, light, light.target, fill);
   return {
-    group, soil, environment: reflections(renderer, world), fog: world.fog ? new FogExp2(...world.fog) : null,
+    group, soil, sky: dome, environment: reflections(renderer, world), fog: world.fog ? new FogExp2(...world.fog) : null,
+    terrain(on) { ground.land.visible = ground.stones.visible = on; },
     // Levels the ground and spreads the shadow over a base of this radius.
     fit(reach, size) {
       const pad = Math.ceil((reach + 4) / 8) * 8, half = pad + 34, box = light.shadow.camera;

@@ -3,6 +3,7 @@ import * as E from '../../core/engine.js';
 import { BETA, NAME, NAME_LINES } from '../brand.js';
 import { h, clear } from '../dom.js';
 import { button, iconButton } from './controls.js';
+import { keySheet } from './keys.js';
 import { followLinks } from './follow.js';
 import { popover } from './popover.js';
 import { togglePanel } from './workspace.js';
@@ -17,6 +18,7 @@ export function topBar(header, app, steps, step) {
     h('nav', { class: 'steps', 'aria-label': 'Steps' }, steps.map((x) => h('button', { type: 'button', 'data-step': x.id, 'aria-current': x === step ? 'step' : null, onClick: () => app.go(x.id) }, x.name))),
     h('div', { class: 'acts' },
       iconButton('undo-2', 'Undo', () => app.undo(), { disabled: !app.canUndo, 'data-keys': `${key}+Z` }), iconButton('redo-2', 'Redo', () => app.redo(), { disabled: !app.canRedo, 'data-keys': `Shift+${key}+Z` }),
+      iconButton('keyboard', 'Keyboard shortcuts', (event) => popover(event.currentTarget, 'Keyboard shortcuts', keySheet()), { 'data-keys': '?', 'data-help': '', 'aria-expanded': false }),
       button('Follow', follow, { class: 'btn plain', 'aria-expanded': false }),
       back ? button('Back', () => app.go(back.id), { title: 'Back to ' + back.name }) : '', next ? button('Next', () => app.go(next.id), { main: true, title: 'Next: ' + next.name }) : ''));
 }
