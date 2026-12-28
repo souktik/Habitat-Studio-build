@@ -77,6 +77,23 @@ export async function audit({ page, app, E, fail, settle, window, sample, bases 
     if (menu) closePopover();
   }
 
+  // Modules that no lander can carry, by name. On Mars Starship lands more.
+  chosen.key = null;
+  const figure = async () => { await go('build', 'studio-plan'); return [...page.querySelectorAll('.panel-right tr,.panel-right .part:has(h3) *')].map((x) => x.textContent).filter((x) => x.startsWith('Modules no lander can carry')).sort((a, b) => b.length - a.length)[0] || ''; };
+  built([hull('M1', 0, way), hull('M2', 20, { d: 8, len: 12 })])();
+  if (!/M2/.test(await figure())) fail('the module that no lander can carry is not named');
+  app.update((c) => { c.site = 'mars'; });
+  if (!/none/.test(await figure())) fail('on Mars a module that Starship can land is said to fit no lander');
+
+  // The text of an empty screen names a panel that is there (tools/fit-check.mjs sees to it that the panel is open on a narrow window).
+  for (const [to, side, name] of [[['build', 'systems'], 'left', 'Functions'], [['launch'], 'left', 'Vehicles'], [['build', 'studio-interior'], 'right', 'Inspector']]) {
+    app.update((c) => { Object.assign(c, sample(...bases[name === 'Inspector' ? 0 : 3])); c.flights = []; });
+    await go('site');
+    await go(...to);
+    const text = page.querySelector('main .empty').textContent, panel = page.querySelector(`.panel-${side}`);
+    if (!text.includes(name) || /list/.test(text) || !panel || panel.getAttribute('aria-label') !== name) fail(`the empty screen ${to.join(' ')} does not name the ${name} panel`);
+  }
+
   // Name and note.
   await go('share');
   const name = page.querySelector('input[aria-label="Name your base"]'), left = () => name.closest('label').textContent;

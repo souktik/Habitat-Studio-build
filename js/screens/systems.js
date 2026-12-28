@@ -33,7 +33,7 @@ function replaceDesign(app, design) {
 const sample = (app) => replaceDesign(app, E.presets(app.c.site, app.c.crew, app.c.days).good);
 
 const noShell = (app) => h('div', { class: 'glass empty' }, h('h2', null, 'Start with a pressure shell'),
-  h('p', { class: 'muted' }, 'Everything else stands in or around it. The list on the left shows what a crew cannot live without.'),
+  h('p', { class: 'muted' }, 'Everything else stands in or around it. The Functions panel shows what a crew cannot live without.'),
   h('div', { class: 'btns' }, button('Use rigid modules', () => { chosen = 'shell'; change(app, 'shell', 'rigid'); }, { main: true, sign: 'cylinder' }), button('Open a sample base', () => sample(app))));
 
 export function render(root, app) {
@@ -41,7 +41,7 @@ export function render(root, app) {
   const { mods, outside } = model(app), base = baseView(app, mods, 'Press a part of the base to see the function it belongs to.');
   const pick = (id) => { if (id !== chosen) learning = false; chosen = id; showInspector(); redraw(app); };
   const start = [button('Start empty', () => { seen.clear(); chosen = 'shell'; replaceDesign(app, E.emptyDesign()); }), button('Load sample', () => sample(app), { title: 'Replaces your base with a complete one. Undo brings yours back.' })];
-  const space = workspace(root, { tools: base.tools, left: { name: 'Functions', body: functionList(app, chosen, pick), foot: start },
+  const space = workspace(root, { tools: base.tools, left: { name: 'Functions', needed: !mods.length, body: functionList(app, chosen, pick), foot: start },
     right: functionPanel(app, chosen, { open: learning, toggle: (on) => { learning = on; }, change: (key, value) => change(app, key, value) }),
     view: base.slot, over: mods.length ? base.said : noShell(app), refit: base.refit });
   space.fit();

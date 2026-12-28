@@ -72,7 +72,7 @@ function baseBody(app, all) {
     part('Checks', exits.ok && notice(true, exits.text), [...(exits.ok ? [] : [exits]), ...warnings].map(({ text, fix }) => noticeTo(text, () => openFix(app, fix)))),
     part('Figures', figures([
       ['Pressurised volume', E.format.number(Math.round(spec.PV)) + ' m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + ' m³', 'calculated', 'bvad'],
-      ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Fits no lander', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
+      ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Modules no lander can carry', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
     part('Layout', toggle('Whole base on wheels', mobile, () => edit.setMobile(app, !mobile)),
       layout.auto ? h('p', { class: 'muted' }, 'Arranged automatically. Move anything to make it your own.') : button('Back to automatic layout', () => { chosen.key = null; edit.backToAutomatic(app); }, { sign: 'rotate-ccw', title: 'Also takes away the items inside and the library parts. Undo brings them back.' }))
   ];

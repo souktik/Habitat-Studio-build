@@ -128,6 +128,8 @@ async function visit([width, height], kind, saved) {
     const ready = () => three && page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });
     await ready();
     await look('');
+    // The text of an empty screen may send people to a panel by its name, so that panel has to be in sight.
+    (await page.evaluate(() => [...document.querySelectorAll('.view>.panel-left,.view>.panel-right')].filter((x) => !x.checkVisibility() && [...document.querySelectorAll('.empty p')].some((p) => p.textContent.includes(x.getAttribute('aria-label')))).map((x) => `the text names the panel "${x.getAttribute('aria-label')}", which is closed`))).forEach(fail);
     // Each drawer in turn, on every screen.
     if (strict && width < 1280 && screen !== 'start') for (const side of ['left', 'right']) {
       const opened = await page.evaluate((which) => { const button = document.querySelector(`[data-panel=${which}]`); if (button.hidden) return false; if (button.getAttribute('aria-pressed') !== 'true') button.click(); return true; }, side);
