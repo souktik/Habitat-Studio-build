@@ -1,7 +1,6 @@
 # STATE (keep under 60 lines; rewrite it at the end of every chat)
 ## Files
-- index.html: the page. Import map, fonts, theme, js/app.js.
-- css/theme.css: the whole look. v2's class names (panel, opt, seg, pm, tag, fig, cta, ghost, grid, side, plan, chart...) in SPEC colours, so markup copied from v2 fits.
+- index.html: the page. Import map, fonts, theme, js/app.js. css/theme.css: the whole look. v2's class names (panel, opt, seg, pm, tag, fig, cta, ghost, grid, side, plan, chart...) in SPEC colours, so markup copied from v2 fits.
 - js/dom.js: h, s, clear. js/state.js: `app`, as in SPEC, plus app.save() (object for a design file) and app.open(object) (true or false).
 - js/totals.js: live totals strip for every Build screen. js/source.js: sourceTag(kind, sourceId, figureName) makes the tag button that opens the source. Instead of an id it takes { title, says, url }. kind: published, maker claim, reported, estimate, calculated, game value. Not in the SPEC file map; every screen can use it.
 - js/app.js: five-step top bar, Build tabs, "Coming next", bottom bar, page address (#build/library).
@@ -11,8 +10,7 @@
 - js/studio/edit.js: every hand edit of the layout, and Undo. Every screen that edits the layout uses its `edit(app, fn)`.
 - js/studio/plan-svg.js: draws the site plan; mouse, touch, arrow keys. shapes.js: sizes, colours, overlaps, view (from v2).
 - js/screens/studio-interior.js: Build > Design studio > Interior. Deck picker, items to add, Arrange all, score, schedule, and the deck in 3D (#deck-3d). js/studio/schedule.js: CSV text. js/export/files.js: fileName and download, for every export.
-- js/studio/floor-svg.js: draws one deck; mouse, touch and keys. js/studio/rooms.js: finds room, edits items, says what is wrong with them.
-- js/screens/studio-view.js: Build > Design studio > 3D view. Soil cover, Names, Save picture.
+- js/studio/floor-svg.js: draws one deck; mouse, touch and keys. js/studio/rooms.js: finds room, edits items, says what is wrong with them. js/screens/studio-view.js: Build > Design studio > 3D view. Soil cover, Names, Save picture.
 - js/screens/simulate.js: step 3. Day slider, Run, events on and off, result, 3D picture or graphs, failure test. js/charts/graphs.js: `graphs({ c, result })` gives the six graphs with their sentences; largeGraph and smallGraph draw one and return { el, setDay, stop }.
 - js/screens/library.js: Build > Component library. Filters, cards, sizes, figures, Add, and what is in the base. js/library/parts.js: chosen sizes, addPart (from v2), Remove, limits, and what the source box says.
 - js/three/interior.js: one deck with its roof off: floor, low walls, int_ models, one name per kind ("Crew quarters × 4"), a person for scale. `stage` shows it when options.deck is given; viewer.move(id, x, y) moves one item during a drag.
@@ -35,7 +33,6 @@
 ## Checks (run in every task)
 - `node --check` on changed files, then `node core/engine.test.mjs`
 - `npm install --no-save jsdom` once, then `node tools/smoke.mjs`. Do not ship node_modules.
-
 ## Works
 - Frame and Site screen. The last design is kept in localStorage; an opened file is checked by the engine. The needs on the Site screen come from the engine: it simulates a base that carries everything and recycles nothing. On Mars the stay is one of the engine's three flight paths. Moving between Moon and Mars sets that site's usual stay.
 - Systems: "Needs ... or more" is the smallest amount that passes in the engine, so it can differ a little from v2's rounded rule.
@@ -45,12 +42,10 @@
 - Library: core modules, inflatables and airlocks become modules, one for each of "How many". Everything else goes on layout.kit and adds only mass: the engine's simulation ignores it, and the panel says so and links to the function under Systems. Chosen sizes stay until a reload and are not in the design file. Landers cannot be added; they belong to the Launch screen.
 - 3D: a new picture is drawn only when the base, the size, a switch or the camera changes; shadows only when the base changes. A missing model becomes a box. The soil switch hides the soil in the picture only. The way out is on a side with no connector. A name is left out when it has no room or its item is behind a module. Tapping a part on Systems chooses its function (soil: Radiation shield).
 - Simulate: Run stops on the day the crew is lost. Switching an event while an ending is on screen shows the new ending at once; a changed design starts again at day 0. The two dark spells at the pole share one switch (one id in the engine). Graph sentences count only days the crew lived; a failed system shows the engine's own reason. Large graphs are drawn at their real size, so words stay readable at 420 px.
-
 ## Next: the screens still marked "Coming next"
 - Save and Open file buttons (reference picture 03) belong to the Share screen.
 - js/three/film.js (build film) and v2's "Watch it being built" button are not made yet.
 - Simulate leaves out v2's cutaway drawing (the 3D picture is there instead) and its two bar charts, landed mass by system and power made and used (barCharts in ui_charts.js).
-
 ## Known problems
 - Library equipment: the engine keeps only an id and a number, so sizes such as battery hours or litres do not reach the base (the panel says so). Parts without "How many" or a count can be added once. In 3D, water, food and plant parts are plain boxes, and a rover or mast from the library uses the general model.
 - 3D deck: with about 15 or more kinds on one deck some names have no room and are left out; zoom in or turn to see them. The walls are straight and 1.2 m high, not the curved hull. Tapping an item in 3D does not choose it.
