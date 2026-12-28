@@ -11,6 +11,7 @@ import { deckInspector } from '../studio/deck-inspector.js';
 import { floorPlan } from '../studio/floor-svg.js';
 import * as rooms from '../studio/rooms.js';
 import { scheduleCsv } from '../studio/schedule.js';
+import { arrange as arrangement } from '../studio/sizes.js';
 import { emptyBase } from '../studio/start.js';
 
 // Kept while the page is open. mod and dk: the deck on show. sel: the chosen item. note: the result of the last button, for that design only.
@@ -18,12 +19,12 @@ const ui = { mod: null, dk: 0, sel: null, focus: null, note: null, noteFor: null
 const say = (note) => { ui.note = note; ui.noteFor = null; };
 
 function arrange(app) {
-  const { items, left } = E.autoArrange(app.c);
+  const { items, left } = arrangement(app.c);
   ui.sel = null;
   // If next to nothing landed on the deck on show, go to the fullest one, so that the result can be seen.
   const on = (m, dk) => items.filter((i) => i.m === m && i.dk === dk).length, full = items.reduce((best, i) => (on(i.m, i.dk) > on(best.m, best.dk) ? i : best), items[0]);
   if (full && on(ui.mod, ui.dk) < 3) Object.assign(ui, { mod: full.m, dk: full.dk });
-  say(left.length ? { ok: false, text: `No room left for ${[...new Set(left)].join(', ').toLowerCase()}. Add a module or make one bigger.` } : { ok: true, text: 'Everything on the list is placed.' });
+  say(left.length ? { ok: false, text: `No room left for ${[...new Set(left)].join(', ').toLowerCase()}. Add a module, make one bigger, or make an area smaller.` } : { ok: true, text: 'Everything on the list is placed.' });
   rooms.arrangeAll(app, items);
 }
 
@@ -58,13 +59,14 @@ export function render(root, app) {
     show(m, k, id = null) { Object.assign(ui, { mod: m, dk: k, sel: id }); redraw(app); },
     tap(id) { ui.sel = id; if (id) showInspector(); redraw(app); },
     move: (id, x, y) => moved(id, () => rooms.moveItem(app, id, x, y)), turn: (id) => moved(id, () => rooms.turnItem(app, id)), remove: (id) => remove((i) => i.id === id),
+    resize: (id, wide, deep, at) => moved(id, () => rooms.resizeItem(app, id, wide, deep, at)), usual: (id) => moved(id, () => rooms.usualSize(app, id)), sizeAll: (id) => moved(id, () => rooms.sizeAll(app, id)),
     clear: () => remove((i) => i.m === mod.id && i.dk === dk), dropLost: () => remove((i) => lost.some((x) => x.id === i.id)),
     add: (kind) => rooms.addItem(app, mod, dk, kind.id, (id, free) => { ui.sel = null; say(free ? { ok: true, text: `${kind.name} added.` } : { ok: false, text: `No free room for ${kind.name.toLowerCase()} on this deck. Move it, or choose another deck.` }); })
   };
   let shown = null, over = false;
   const ask = (fn) => () => { if (shown && shown.viewer) fn(shown.viewer); }, hold = (id) => { ui.focus = id; }; // from the plan, so the keyboard stays on the item
-  const plan = floor.decks > 0 && floorPlan(app, deck, ui, { moving: (id, x, y) => ask((v) => v.move(id, x, y))(), tap: (id) => { hold(id); act.tap(id); }, remove: act.remove, move: (id, x, y) => { hold(id); act.move(id, x, y); }, turn: (id) => { hold(id); act.turn(id); } });
-  const words = floor.round ? 'Drag to move. The circle in the middle must stay clear.' : `Drag to move. Squares are 0.5 m.${floor.W >= 3 ? ' Keep the shaded walkway clear.' : ''}`, note = h('p', { class: 'muted', role: 'status' }, words);
+  const plan = floor.decks > 0 && floorPlan(app, deck, ui, { moving: (id, x, y, size) => ask((v) => v.move(id, x, y, size))(), tap: (id) => { hold(id); act.tap(id); }, remove: act.remove, move: (id, x, y) => { hold(id); act.move(id, x, y); }, turn: (id) => { hold(id); act.turn(id); }, resize: (id, ...size) => { hold(id); act.resize(id, ...size); } });
+  const words = floor.round ? 'Drag to move. Choose an item and drag a corner to resize it. The circle in the middle must stay clear.' : `Drag to move. Choose an item and drag a corner to resize it. Squares are 0.5 m.${floor.W >= 3 ? ' Keep the shaded walkway clear.' : ''}`, note = h('p', { class: 'muted', role: 'status' }, words);
   const picture = stageBox('fill'), moves = moveTools(ask, 'Show the whole deck'), save = saveTool(app, ask, `${mod.id} deck ${dk + 1}`, (text) => { note.textContent = text; });
   const schedule = tool('download', 'Save the room schedule', () => download(fileName(app, ' schedule.csv'), 'text/csv;charset=utf-8', '\ufeff' + scheduleCsv(app.c)));
   const view = h('div', { class: 'board' }, bar(app, layout, deck, act.show),

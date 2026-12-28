@@ -8,6 +8,7 @@ import { filmPanel } from '../export/film-panel.js';
 import { missionPanel } from '../export/mission-panel.js';
 import { eventsOff, postPicture, withoutEvents } from '../export/post-picture.js';
 import { coverPicture, reportPdf } from '../export/report.js';
+import { review } from '../studio/sizes.js';
 
 // Kept while the page is open. opened: the base that was opened last and the one it replaced.
 const ui = { test: null, tested: '', opened: null };
@@ -159,7 +160,7 @@ function openCodePanel(app) {
 }
 
 function reviewPanel(app) {
-  const rows = E.review(app.c, app.result()), met = rows.filter((r) => r.ok).length;
+  const rows = review(app.c, app.result()), met = rows.filter((r) => r.ok).length;
   return h('div', { class: 'panel' }, h('div', { class: 'row evthead' }, h('h2', null, 'Design review'), sourceTag('calculated', 'calc', 'Design review')),
     h('strong', { class: 'blk' }, `${met} of ${rows.length} met`),
     rows.map((r) => {

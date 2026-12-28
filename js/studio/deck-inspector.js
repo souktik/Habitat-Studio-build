@@ -5,6 +5,7 @@ import { icon } from '../icon.js';
 import { button, figures, head, notice, number, part } from '../frame/controls.js';
 import { sourceTag } from '../source.js';
 import * as rooms from './rooms.js';
+import { LEAST, isUsual, layoutScore, rectOf, sameSize } from './sizes.js';
 
 const GOOD = 70; // a good layout, out of 100
 let details = false; // whether the lines of the score are open, kept while the page is open
@@ -12,19 +13,23 @@ let details = false; // whether the lines of the score are open, kept while the 
 export const nameOf = (item) => E.INTERIOR[item.t].name;
 export const deckName = (mod, dk) => `${mod.id}, deck ${dk + 1}`;
 
-function itemPanel(app, { mod, dk, floor }, item, why, act) {
-  const { w, h: deep } = E.itemRect(item), name = nameOf(item), far = (all) => +(all / 2).toFixed(1);
-  const place = (word, value, all, put) => number(word, value, { step: 0.1, unit: 'm', low: -far(all), high: far(all) }, put);
+function itemPanel(app, { mod, dk, floor }, item, all, why, act) {
+  const { w, h: deep } = rectOf(item), kind = E.INTERIOR[item.t], name = nameOf(item), alike = all.filter((i) => i.t === item.t), free = !isUsual(item), far = (width) => +(width / 2).toFixed(1);
+  const place = (word, value, width, put) => number(word, value, { step: 0.1, unit: 'm', low: -far(width), high: far(width) }, put);
+  const size = (word, value, most, put) => number(word, value, { step: 0.1, unit: 'm', low: LEAST, high: Math.max(LEAST, most) }, put);
   return {
     name: 'Inspector', of: item.id, foot: [button('Turn', () => act.turn(item.id), { sign: 'rotate-cw' }), button('Delete', () => act.remove(item.id), { sign: 'trash-2', class: 'btn danger' })],
     body: [head(name, deckName(mod, dk), () => act.tap(null)), why && h('div', { class: 'part' }, notice(false, `This item ${why}.`)),
+      part('Size', size('Size along', w, rooms.mostFor(floor, true, deep), (v) => act.resize(item.id, v, deep)), size('Size across', deep, rooms.mostFor(floor, false, w), (v) => act.resize(item.id, w, v)),
+        (free || alike.some((i) => !sameSize(i, item))) && h('div', { class: 'btns' }, free && button('Usual size', () => act.usual(item.id)), alike.some((i) => !sameSize(i, item)) && button(`Same size for all ${alike.length}`, () => act.sizeAll(item.id), { title: `Gives every item of the kind “${name}” in the base this size` })),
+        h('p', { class: 'muted' }, 'Or drag a corner on the floor plan. The size changes the plan, the 3D picture and the layout score, not the mass or the simulation.')),
       part('Place on the floor', place('Along', item.x, floor.L, (x) => act.move(item.id, x, item.y)), place('Across', item.y, floor.W, (y) => act.move(item.id, item.x, y)), h('p', { class: 'muted' }, 'Measured from the middle of the deck.')),
-      part('Figures', figures([['Size', `${w} × ${deep} m`, 'estimate', 'est'], ['Floor area', `${(w * deep).toFixed(1)} m²`, 'calculated', 'calc']]))]
+      part('Figures', figures([['Usual size', `${kind.w} × ${kind.h} m`, 'estimate', 'est'], ['Floor area', `${(w * deep).toFixed(2)} m²`, 'calculated', 'calc']]))]
   };
 }
 
 function scorePart(app) {
-  const { score, rows } = E.layoutScore(app.c), ok = score >= GOOD;
+  const { score, rows } = layoutScore(app.c), ok = score >= GOOD;
   return part('Layout score of the whole base',
     h('div', { class: 'score' }, h('strong', { class: ok ? 'good' : 'warn' }, score), h('span', { class: 'muted' }, `of 100. ${GOOD} or more is good.`), sourceTag('estimate', 'est', 'Layout score')),
     h('span', { class: 'track still' + (ok ? '' : ' bad'), style: { '--fill': score + '%', '--limit': GOOD + '%' } }, h('i'), h('b')),
@@ -47,7 +52,7 @@ function palette(app, all, add) {
 
 // deck: { mod, dk, floor, items }. info: { all (items of the base), wrong, lost, note: { ok, text } }. act: what the buttons do.
 export function deckInspector(app, deck, sel, { all, wrong, lost, note }, act) {
-  if (sel) return itemPanel(app, deck, sel, wrong.get(sel.id), act);
+  if (sel) return itemPanel(app, deck, sel, all, wrong.get(sel.id), act);
   const { mod, dk, floor, items } = deck, elsewhere = new Map(), fits = floor.decks > 0;
   all.filter((i) => wrong.has(i.id)).forEach((i) => { const key = `${i.m}/${i.dk}`; elsewhere.set(key, [...(elsewhere.get(key) || []), i]); });
   const faults = [...elsewhere].map(([key, list]) => { const [m, k] = key.split('/'); return h('button', { type: 'button', class: 'btn', onClick: () => act.show(m, +k, list[0].id) }, `Show ${list.length} on ${m}, deck ${+k + 1}`); });
