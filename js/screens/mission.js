@@ -4,14 +4,14 @@ import { h } from '../dom.js';
 import { sourceTag } from '../source.js';
 import { batChart } from '../charts/batchart.js';
 import * as edit from '../launch/flights.js';
+import { CHECK_SOURCES } from '../launch/sources.js';
 import { vehicleFacts } from '../launch/vehicle.js';
+import { missionPanel } from '../export/mission-panel.js';
 
 const { tonnes } = E.format;
 // Kept while the page is open. sel: the chosen flight. scroll, list: how far the chart and the cargo list are scrolled. fresh: another flight was just chosen. held: where the keyboard was.
 const ui = { sel: null, scroll: 0, list: 0, fresh: false, held: '' };
 const PLANS = { moon: [['artemis', 'Artemis style'], ['commercial', 'Blue Origin cargo'], ['mixed', 'International'], ['blank', 'Blank page']], mars: [['artemis', 'Starship plan'], ['blank', 'Blank page']] };
-// Where the limits behind a check come from.
-const TAGS = { 'Modules fit their cargo bays': ['estimate', 'est'], 'Refuelled before leaving Earth orbit': ['estimate', 'est'], 'Partners can legally work together': ['published', 'wolf'], 'Vehicles that can reach Mars': ['maker claim', 'shdesign'] };
 
 const chip = (text, onClick, props) => h('button', { type: 'button', class: 'chipbtn', onClick, ...props }, text);
 const link = (text, onClick, props) => h('button', { type: 'button', class: 'link', onClick, ...props }, text);
@@ -71,7 +71,7 @@ function checkPanel(app, { rows }) {
     h('strong', { class: !planned ? 'muted' : ok ? 'good' : 'short', role: 'img', 'aria-label': !planned ? 'Not checked' : ok ? 'Met' : 'Not met' }, !planned ? '·' : ok ? '✓' : '✗'),
     h('span', { class: 'what' }, h('strong', { class: 'blk' }, name), h('span', { class: 'small muted' }, planned ? detail : 'Add flights to check this.'),
       planned && !ok && /Local resources/.test(detail) && link('Open Local resources', local)),
-    TAGS[name] && sourceTag(...TAGS[name], name))));
+    CHECK_SOURCES[name] && sourceTag(...CHECK_SOURCES[name], name))));
 }
 
 const counter = (name, value, of, less, more, tag) => h('div', { class: 'row counter' }, h('span', { class: 'small muted' }, name),
@@ -132,7 +132,7 @@ export function render(root, app) {
   const card = flightPanel(app, f, cargo), side = h('aside', { class: 'col side', 'aria-label': 'Chosen flight' }, card, vehicleFacts(f ? E.FLEET[f.v].info : 'starship', c));
   root.append(h('div', { class: 'grid launch' },
     h('section', { class: 'col side', 'aria-label': 'Add flights' }, startPanel(app), addPanel(app)),
-    h('section', { class: 'col', 'aria-label': 'Mission' }, chartPanel(app, checks, cargo, chart.el), checkPanel(app, checks)), side));
+    h('section', { class: 'col', 'aria-label': 'Mission' }, chartPanel(app, checks, cargo, chart.el), missionPanel(app).el, checkPanel(app, checks)), side));
   chart.reveal(f && f.id);
   const list = card.querySelector('.cargolist'), { fresh, held } = ui;
   if (list) list.scrollTop = ui.list;

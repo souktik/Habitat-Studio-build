@@ -52,6 +52,7 @@ const E = await import(new URL('core/engine.js', home));
 const { share } = await import(new URL('tools/smoke-share.mjs', home));
 const { report } = await import(new URL('tools/smoke-report.mjs', home));
 const { launch } = await import(new URL('tools/smoke-launch.mjs', home));
+const { mission, missionButtons } = await import(new URL('tools/smoke-mission.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
@@ -245,11 +246,13 @@ try {
   };
   const steps = page.querySelectorAll('.step').length;
   if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
+  let panels = 0;
   for (let i = 0; i < steps; i += 1) {
     await press('.step', i);
     if (page.querySelector('.evt')) await simulate(page, press);
     if (page.querySelector('.review')) await share({ page, press, app, E, fail, settle, window, sample, bases });
     if (page.querySelector('.batwrap')) await launch({ page, press, app, E, fail, settle, window, sample, bases });
+    if (page.querySelector('.downloads')) { await missionButtons({ page, press, app, fail, settle }); panels += 1; }
     for (let f = 0; f < page.querySelectorAll('.fnb').length; f += 1) { // Systems: the panel of each function
       await press('.fnb', f);
       await press('aside .seg', 1);
@@ -265,11 +268,16 @@ try {
       if (page.querySelector('[data-box]')) await loop(page, press);
     }
   }
+  if (panels !== 2) fail(`the mission downloads are on ${panels} steps, not 2`);
 } catch (error) { fail(error); }
 
 // 3. The PDF report of several bases.
 where = 'report';
 try { await report(fail); } catch (error) { fail(error); }
+
+// The mission downloads of several missions.
+where = 'mission';
+try { await mission(fail); } catch (error) { fail(error); }
 
 // 4. The timetable of the build film.
 where = 'film';

@@ -3,37 +3,18 @@ import * as E from '../../core/engine.js';
 import { reviewLimit } from '../source.js';
 import { lostItems, problems } from '../studio/rooms.js';
 import { eventsOff, withoutEvents } from './post-picture.js';
+import { SHARP, jpegOf, pages, pdfBytes } from './pdf-pages.js';
 import { figureLines, libraryLines, sourceList } from './report-sources.js';
-import { WIDE, deckPlans, graphPage, keyNumbers, lettering, siteDrawing, systemsTable, widthOf } from './report-svg.js';
+import { WIDE, deckPlans, graphPage, keyNumbers, siteDrawing, systemsTable } from './report-svg.js';
 import { graphs } from '../charts/graphs.js';
 
 const { tonnes, number } = E.format;
-const SHARP = 3; // pixels in one point of a drawing
-const HEAD = 48; // points a heading and the space around it need
-const OTHER = { '…': '...', '•': '·', '≥': 'at least ', '≤': 'at most ', '₄': '4', '‑': '-', '\u2009': ' ', '\u202f': ' ' };
-
-// The PDF's own font knows only western European letters. What it lacks becomes the nearest thing it has.
-const plain = (text) => String(text).replace(/[…•≥≤₄‑\u2009\u202f]/g, (x) => OTHER[x]).replace(/\s+/g, ' ')
-  .replace(/[^\x20-\xff]/g, (x) => { const base = x.normalize('NFD')[0]; return base <= 'ÿ' ? base : x; });
-const unwritable = (text) => /[^\x20-\x7e\xa0-\xff₂→−–—’‘“”≈✓✗]/u.test(plain(text));
-
-const picture = ({ w, h, svg }) => ({ t: 'image', img: { w: w * SHARP, h: h * SHARP, svg } });
-// Free height left on the page, in points: makePdf is asked where its last line went.
-function room(blocks) {
-  const spots = [...E.makePdf(blocks.map((b) => (b.img ? { ...b, img: { ...b.img, data: '' } } : b))).matchAll(/(?:48|\d+) (\d+\.\d) (?:Td \(|cm \/Im)/g)];
-  return spots.length ? spots[spots.length - 1][1] - 48 : 0;
-}
 
 // cover: { w, h, data } (JPEG bytes as text) or null. Returns blocks for E.makePdf; the drawings still hold their SVG text.
 export function reportBlocks(app, cover) {
   const { c } = app, result = app.result(), { plan: p, fail } = result, spec = E.moduleSpec(c), layout = E.layout(c), { mods, links, items } = layout, mass = E.mass(c);
-  const { tag, used } = sourceList(), blocks = [], calc = tag('calculated', 'calc'), off = eventsOff(c, result), mars = c.site === 'mars';
-  const add = (t, s, i) => blocks.push({ t, s: plain(s), i }), show = (drawn) => blocks.push(picture(drawn));
-  // makePdf starts a page when less than `least` points are left: 90 for a heading, 10 for text. Until then this adds empty lines.
-  const newPage = (least = 90) => { while (room(blocks) >= least) blocks.push({ t: 'text', s: '\xa0' }); };
-  // need: height of what must stay on one page with the heading.
-  const head = (s, need = 0) => { if (room(blocks) < need + HEAD) newPage(); add('head', s); };
-  const own = (t, s, size, bold) => (unwritable(s) || (widthOf(s, size) > WIDE && widthOf(s, 1) > 0.56 * s.length) ? show(lettering(s, size, bold)) : add(t, s));
+  const { tag, used } = sourceList(), calc = tag('calculated', 'calc'), off = eventsOff(c, result), mars = c.site === 'mars';
+  const { blocks, add, show, room, newPage, head, own, sources } = pages();
 
   // Cover
   own('title', app.name || 'My habitat', 20, true);
@@ -105,17 +86,11 @@ export function reportBlocks(app, cover) {
   const figures = figureLines(c, result, tag);
   if (figures.length) head('Figures behind each system');
   figures.forEach(({ name, line }) => {
-    if (room(blocks) < 45) newPage(10);
+    if (room() < 45) newPage(10);
     add('text', name);
     add('note', line);
   });
-  head('Sources');
-  used.forEach((x, i) => {
-    if (room(blocks) < 60) newPage(10);
-    add('text', `[${i + 1}] ${x.title}`);
-    add('note', x.says);
-    if (x.url) add('note', x.url);
-  });
+  sources(used);
   head('How to read these figures', 40);
   add('note', 'A concept study tool, not a certified analysis. Published: from a paper or an agency. Maker claim: not independently checked. Reported: from news or a reference page. Estimate: a rounded guess made for this tool. Calculated: worked out from the others. Check every figure before using it in a design.');
   return blocks;
@@ -145,33 +120,11 @@ function decks(c, { mods, items }, { add, show, head }) {
   if (lost) add('text', `${lost} ${lost === 1 ? 'item stands' : 'items stand'} on a deck that is no longer there.`);
 }
 
-// SVG drawing → JPEG, by the browser.
-async function rasterJpeg({ svg, w, h }) {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), image = new Image();
-  try {
-    image.src = url;
-    await image.decode();
-    return jpegOf(image, w, h);
-  } finally { URL.revokeObjectURL(url); }
-}
-
-function jpegOf(image, w, h) {
-  const canvas = document.createElement('canvas'), ctx = Object.assign(canvas, { width: w, height: h }).getContext('2d');
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(image, 0, 0, w, h);
-  return { w, h, data: atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]) };
-}
-
 // The 3D picture for the cover, as it stands on the screen; at this size its names can be read on paper. viewer: the 3D viewer that shows this base.
 export async function coverPicture(viewer) {
   const image = await createImageBitmap(await viewer.picture({ width: 800, height: 600 })), w = WIDE * SHARP;
   try { return jpegOf(image, w, Math.round(w * 0.75)); } finally { image.close(); }
 }
 
-// The whole PDF, as bytes. raster turns a drawing { svg, w, h } into { w, h, data }; a test in node brings its own.
-export async function reportPdf(app, cover, raster = rasterJpeg) {
-  const blocks = reportBlocks(app, cover);
-  for (const block of blocks) if (block.img && block.img.svg) block.img = await raster(block.img);
-  return Uint8Array.from(E.makePdf(blocks), (x) => x.charCodeAt(0));
-}
+// The whole PDF, as bytes. raster: see pdfBytes.
+export const reportPdf = (app, cover, raster) => pdfBytes(reportBlocks(app, cover), raster);
