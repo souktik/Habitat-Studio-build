@@ -1,6 +1,7 @@
 // Build > Systems: the 12 functions, a choice panel for each, and the live totals.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
+import { stageBox, stageFailed } from '../stage-box.js';
 import { sourceTag } from '../source.js';
 import { totals } from '../totals.js';
 import { choices } from '../systems/choices.js';
@@ -130,7 +131,7 @@ export function render(root, app) {
     side.scrollTop = 0;
     if (window.matchMedia && window.matchMedia('(max-width:1080px)').matches) side.scrollIntoView({ block: 'start' }); // one column: the panel is below the list
   };
-  const list = functionList(app, pick), picture = h('div', { class: 'slot' });
+  const list = functionList(app, pick), picture = stageBox('slot');
   fill();
   root.append(h('div', { class: 'grid' },
     h('section', { class: 'col side', 'aria-label': 'Functions' }, list, startButtons(app)),
@@ -141,6 +142,6 @@ export function render(root, app) {
   let shown = null, over = false;
   import('../three/stage.js').then(({ stage }) => {
     if (!over) shown = stage(picture, app, { view: 'systems', names: true, soil: true, small: true, label: 'Small 3D picture of your base', onTap: pick });
-  }).catch((error) => { console.error(error); picture.textContent = 'The 3D picture could not be loaded.'; });
+  }).catch((error) => stageFailed(picture, error));
   return () => { over = true; if (shown) shown.stop(); };
 }

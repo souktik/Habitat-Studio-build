@@ -1,6 +1,7 @@
 // Build > Design studio > Interior: fit out each deck, see the layout score, and take the room schedule away.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
+import { stageBox, stageFailed } from '../stage-box.js';
 import { sourceTag } from '../source.js';
 import { totals } from '../totals.js';
 import { download, fileName } from '../export/files.js';
@@ -45,7 +46,7 @@ function pickers(app, layout, mod, decks, wrong) {
   const flagged = (test) => (layout.items.some((i) => wrong.has(i.id) && test(i)) ? ' !' : '');
   const name = (text, flag) => ({ 'aria-label': text + (flag ? ', has a problem' : '') });
   return h('div', { class: 'wrap planbar' },
-    layout.mods.map((m) => { const flag = flagged((i) => i.m === m.id); return chip(m.id + flag, m === mod, () => choose(app, m.id, 0), name(m.id, flag)); }),
+    layout.mods.map((m) => { const flag = flagged((i) => i.m === m.id); return chip(m.id + flag, m === mod, () => choose(app, m.id, 0), name(`Module ${m.id}`, flag)); }),
     decks > 1 && h('span', { class: 'gap' }),
     decks > 1 && Array.from({ length: decks }, (_, k) => { const flag = flagged((i) => i.m === mod.id && i.dk === k); return chip(`Deck ${k + 1}${flag}`, k === ui.dk, () => choose(app, mod.id, k), name(`Deck ${k + 1}`, flag)); }),
     canUndo(app) && chip('Undo', false, () => { ui.sel = null; say(''); undo(app); }, { 'aria-pressed': null }));
@@ -81,7 +82,7 @@ function palette(app, { mod, dk }, all) {
   return h('section', { class: 'panel', 'aria-label': 'Add to this deck' }, h('h2', null, 'Add to this deck ', h('span', { class: 'small muted' }, '(placed / needed in the whole base)')),
     h('div', { class: 'wrap' }, Object.values(E.INTERIOR).map((kind) => {
       const have = all.filter((i) => i.t === kind.id).length, want = need.get(kind.id) || 0;
-      return h('button', { type: 'button', class: 'chipbtn', 'data-item': kind.id, disabled: full, 'aria-label': `Add: ${kind.name}, ${have} placed${want ? `, ${want} needed` : ''}`, onClick: () => add(kind) },
+      return h('button', { type: 'button', class: 'chipbtn', 'data-item': kind.id, 'data-keep': kind.id, disabled: full, 'aria-label': `Add: ${kind.name}, ${have} placed${want ? `, ${want} needed` : ''}`, onClick: () => add(kind) },
         h('span', { class: 'dot swatch', style: { background: kind.color } }), kind.name + ' ', h('span', { class: have < want ? 'short' : 'muted' }, want ? `${have} / ${want}` : have));
     })),
     full && h('div', { class: 'small muted' }, `A base can hold ${rooms.MOST_ITEMS} items.`));
@@ -116,7 +117,7 @@ export function render(root, app) {
   const plan = decks > 0 && floorPlan(app, deck, ui, { moving: (id, x, y) => { if (shown && shown.viewer) shown.viewer.move(id, x, y); }, tap: (id) => tap(app, id), remove: (id) => remove(app, id),
     move: (id, x, y) => moved(id, () => rooms.moveItem(app, id, x, y)), turn: (id) => moved(id, () => rooms.turnItem(app, id)) });
   const clearDeck = () => { ui.sel = null; say(''); rooms.removeItems(app, (i) => i.m === mod.id && i.dk === ui.dk); };
-  const picture = h('div', { class: 'deckbox' });
+  const picture = stageBox('deckbox');
   root.append(
     h('div', { class: 'small muted' }, `${count(mods.length, 'module')} · ${count(items.length, 'item')} · ${layout.auto ? 'automatic layout' : 'your layout'}`),
     pickers(app, layout, mod, decks, wrong),
@@ -141,6 +142,6 @@ export function render(root, app) {
   // three.js is large, so the floor plan does not wait for it.
   import('../three/stage.js').then(({ stage }) => {
     if (!over) shown = stage(picture, app, { view: `deck ${mod.id} ${ui.dk}`, deck, names: true, small: true, label: `3D picture of ${mod.id}, deck ${ui.dk + 1}, with its roof off` });
-  }).catch((error) => { console.error(error); picture.textContent = 'The 3D picture could not be loaded. Reload the page to try again.'; });
+  }).catch((error) => stageFailed(picture, error));
   return () => { over = true; if (shown) shown.stop(); window.removeEventListener('resize', plan.fit); };
 }

@@ -1,6 +1,7 @@
 // Build > Design studio > 3D view: the whole base on its site. Turn it, zoom, lift the soil off, and save a picture.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
+import { stageBox, stageFailed } from '../stage-box.js';
 import { download, fileName } from '../export/files.js';
 import { totals } from '../totals.js';
 
@@ -16,7 +17,7 @@ function noSoil({ design }, mods) {
 }
 
 export function render(root, app) {
-  const { mods, links, auto } = E.layout(app.c), why = noSoil(app.c, mods), slot = h('div', { class: 'viewbox' }), said = h('span', { class: 'small muted', role: 'status' });
+  const { mods, links, auto } = E.layout(app.c), why = noSoil(app.c, mods), slot = stageBox('viewbox'), said = h('span', { class: 'small muted', role: 'status' });
   let shown = null, over = false;
   const hint = why || 'Drag to turn. Scroll or pinch to zoom.';
   const toggle = (key, name, disabled, act) => {
@@ -52,6 +53,7 @@ export function render(root, app) {
     if (over) return;
     shown = stage(slot, app, { view: 'studio', names: ui.names, soil: ui.soil, label: '3D picture of the base on its site' });
     save.disabled = !shown.viewer;
-  }).catch((error) => { console.error(error); slot.textContent = 'The 3D picture could not be loaded. Reload the page to try again.'; });
+    if (!shown.viewer && !why) said.textContent = '';
+  }).catch((error) => stageFailed(slot, error));
   return () => { over = true; if (shown) shown.stop(); };
 }

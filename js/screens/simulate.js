@@ -1,6 +1,7 @@
 // Simulate: fly the mission day by day, switch events off, see how it ends, and read the graphs.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
+import { stageBox, stageFailed } from '../stage-box.js';
 import { sourceTag } from '../source.js';
 import { graphs, largeGraph, smallGraph } from '../charts/graphs.js';
 
@@ -135,7 +136,7 @@ export function render(root, app) {
         h('div', { class: 'small muted' }, 'Tap any graph to jump to that day. Orange words mean a problem.', result.fail ? ' The shaded part is after the crew is lost.' : ''),
         h('div', { class: 'charts2' }, parts.map((part) => part.el))));
     } else {
-      const slot = h('div', { class: 'slot' });
+      const slot = stageBox('slot');
       parts = all.map((g) => smallGraph(g, ui.day, jump));
       grid.replaceChildren(left,
         h('section', { class: 'col', 'aria-label': 'Your base' }, tabs, h('div', { class: 'panel base3d' }, h('div', { class: 'row' }, h('h2', null, 'Your base'), h('span', { class: 'small muted' }, 'Drag to turn · scroll to zoom')), slot)),
@@ -144,7 +145,7 @@ export function render(root, app) {
       // three.js is large, so the rest of the screen does not wait for it.
       import('../three/stage.js').then(({ stage }) => {
         if (!over && slot.isConnected) shown = stage(slot, app, { view: 'simulate', names: true, soil: true, label: '3D picture of your base' });
-      }).catch((error) => { console.error(error); slot.textContent = 'The 3D picture could not be loaded.'; });
+      }).catch((error) => stageFailed(slot, error));
     }
     if (focus) tabs.querySelector('.on').focus({ preventScroll: true });
   }
