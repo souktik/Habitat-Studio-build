@@ -4,6 +4,7 @@ import * as E from '../../core/engine.js';
 import { axisText, niceStep, placeMarks } from '../charts/graphs.js';
 import { shortName, textSize } from '../studio/floor-svg.js';
 import { problems } from '../studio/rooms.js';
+import { rectOf } from '../studio/sizes.js';
 import { TINT, cornerRadius, equipment, footLength, overlaps, viewOf, wheels } from '../studio/shapes.js';
 
 export const WIDE = 499; // the width of text on the page
@@ -94,7 +95,7 @@ function floorPlan({ floor, items }, wrong, room, tall) {
     : [el('rect', { x: n(-L / 2), y: n(-W / 2), width: n(L), height: n(W), rx: 0.2, fill: PALE, stroke: INK, 'stroke-width': n(1.2 * u) }), W >= 3 && el('rect', { x: n(-L / 2), y: -0.4, width: n(L), height: 0.8, fill: '#DCE6F5' }), el('path', { d: grid, stroke: '#DDE2EB', 'stroke-width': thin })];
   // The shelter goes below the berths it covers.
   const things = [...items].sort((a, b) => (b.t === 'shelter') - (a.t === 'shelter')).map((item) => {
-    const kind = E.INTERIOR[item.t], { w, h } = E.itemRect(item), shelter = item.t === 'shelter', words = shortName(kind.name), bad = wrong.has(item.id), turned = !shelter && h > w * 1.3;
+    const kind = E.INTERIOR[item.t], { w, h } = rectOf(item), shelter = item.t === 'shelter', words = shortName(kind.name), bad = wrong.has(item.id), turned = !shelter && h > w * 1.3;
     const size = Math.min(9.5, shelter ? textSize(words, w * k, 20) : textSize(words, (turned ? h : w) * k, (turned ? w : h) * k));
     const at = shelter ? (item.y > 0 ? h / 2 - 0.32 * size * u - 3 * u : -h / 2 + 0.95 * size * u + 3 * u) : 0.35 * size * u;
     return el('g', { transform: `translate(${n(item.x)} ${n(-item.y)})` },

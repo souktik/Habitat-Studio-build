@@ -1,5 +1,6 @@
 // The one state object. Screens read app.c and change it only through app.update().
 import * as E from '../core/engine.js';
+import { restoreSizes } from './studio/sizes.js';
 
 const KEY = 'lasar-habitat-studio';
 const listeners = new Set();
@@ -37,6 +38,7 @@ function take(file, off) {
   try { got = E.openData(file); } catch { /* not a design file */ }
   if (!got) return false;
   const { site, crew, days, design, name, note, flights } = got;
+  restoreSizes(file, design);
   app.c = { site, crew, days, design, off: off && typeof off === 'object' ? { ...off } : {}, flights: flights || [] };
   app.name = name || '';
   app.note = note || '';

@@ -5,9 +5,11 @@ import { Box3, BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, Directiona
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, model } from './models.js';
 import { mesh } from './parts.js';
+import { isUsual, rectOf, sizeOf } from '../studio/sizes.js';
 import { reflections } from './world.js';
 
 const WALL = 1.2, THICK = 0.08, TALL = 2.1; // metres. TALL: the most a fitting may measure
+const STRETCH = 1.25; // a bed or a rack that is drawn larger than this looks wrong
 export const DECK_FRAME = { around: -90, up: 50, least: 5, rise: 0.06, near: 0.1, far: 200, min: 3, max: 45 };
 
 const paint = (color, roughness, more) => { const m = new MeshStandardMaterial({ color, roughness, ...more }); m.userData.keep = true; return m; };
@@ -74,14 +76,26 @@ function person() {
 
 // A free place in the walkway for that person, or null.
 function standAt({ round, L }, items) {
-  const free = ([x, y]) => items.every((i) => { const q = E.itemRect(i); return Math.abs(q.x - x) > q.w / 2 + 0.3 || Math.abs(q.y - y) > q.h / 2 + 0.3; });
+  const free = ([x, y]) => items.every((i) => { const q = rectOf(i); return Math.abs(q.x - x) > q.w / 2 + 0.3 || Math.abs(q.y - y) > q.h / 2 + 0.3; });
   const far = L / 2 - 0.9, places = round ? [[0, 0]] : [far, far / 2, 0, -far / 2, -far].map((x) => [x, 0]);
   return places.find(free) || null;
 }
 
 function fitting({ t }) {
-  const kind = E.INTERIOR[t], node = model('int_' + t) || box(kind.w, t === 'fire' ? 1.2 : 1.8, kind.h, kind.color);
-  return { node, top: new Box3().setFromObject(node).max.y };
+  const kind = E.INTERIOR[t], unit = model('int_' + t) || box(kind.w, t === 'fire' ? 1.2 : 1.8, kind.h, kind.color), node = new Group().add(unit);
+  return { node, unit, mat: null, top: new Box3().setFromObject(node).max.y };
+}
+
+// An area with a size of its own: the fitting grows a little and stays at the back, and a coloured mat shows all the floor it has. The shelter is a room, so it grows as a whole.
+function resize(thing, item) {
+  const { w, h } = sizeOf(item), kind = E.INTERIOR[thing.t], most = thing.t === 'shelter' ? Infinity : STRETCH, x = Math.min(most, w / kind.w), z = Math.min(most, h / kind.h);
+  thing.unit.scale.set(x, 1, z);
+  thing.unit.position.z = (kind.h * z - h) / 2;
+  if (!thing.mat && !isUsual(item)) {
+    thing.mat = new Group().add(plain(mesh(new BoxGeometry(1, 0.02, 1), new MeshStandardMaterial({ color: kind.color, roughness: 0.9, transparent: true, opacity: 0.45 }), 0, 0.02)));
+    thing.node.add(thing.mat);
+  }
+  if (thing.mat) thing.mat.scale.set(w, 1, h);
 }
 
 // The back of a fitting (-Z in its model) goes to the nearest wall.
@@ -103,13 +117,14 @@ function nameGroups(things, labels) {
   });
 }
 
-// light: for a light screen. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y) moves one fitting; false if it is not on this deck.
+// light: for a light screen. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting, and resizes it if there is a size; false if it is not on this deck.
 export function buildDeck({ floor, items }, light) {
   const group = new Group(), labels = [], things = new Map(), spot = standAt(floor, items);
   group.add(room(floor, light ? PAINT.light : PAINT));
   items.forEach((item) => {
     const thing = { t: item.t, r: item.r, ...fitting(item) };
     thing.node.userData.key = item.id;
+    resize(thing, item);
     stand(thing, item.x, item.y);
     group.add(thing.node);
     things.set(item.id, thing);
@@ -123,9 +138,10 @@ export function buildDeck({ floor, items }, light) {
   return {
     group, labels, solids: [], crowded: true, reach: Math.hypot(floor.L, floor.W) / 2,
     extent: new Box3(new Vector3(-floor.L / 2, 0, -floor.W / 2), new Vector3(floor.L / 2, TALL, floor.W / 2)), // the camera keeps still when fittings move
-    move(id, x, y) {
+    move(id, x, y, size) {
       const thing = things.get(id);
       if (!thing) return false;
+      if (size) resize(thing, { t: thing.t, ...size });
       stand(thing, x, y);
       nameGroups(things, labels);
       return true;

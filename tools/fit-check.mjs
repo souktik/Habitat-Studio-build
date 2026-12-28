@@ -14,7 +14,7 @@ const CLOSE = '.insphead .iconbtn', BASE = [['module', '[data-leaf=M1]', CLOSE],
 const SCREENS = {
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
   'build/studio-plan': BASE,
-  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE]],
+  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
   'build/studio-view': BASE.slice(0, 1),
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']]

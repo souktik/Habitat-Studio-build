@@ -196,8 +196,10 @@ function make() {
     },
     setBase(c, soil) { return this.set(basePicture(c, soil)); },
     // Moves one thing of the picture while it is being dragged, without building anything again.
-    move(id, x, y) {
-      if (!isMine() || !base.move || !base.move(id, x, y)) return;
+    // size: { w, h } if it is being resized.
+    move(id, x, y, size) {
+      if (!isMine() || !base.move || !base.move(id, x, y, size)) return;
+      if (size) outline(); // the brackets follow the size
       renderer.shadowMap.needsUpdate = true;
       wake();
     },

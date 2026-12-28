@@ -61,10 +61,16 @@
 .plan .deck{fill:var(--plan);stroke:var(--text);stroke-width:2.5px;vector-effect:non-scaling-stroke}
 .plan .aisle{fill:var(--select);fill-opacity:.55;pointer-events:none}
 [data-look=ice] .plan.floor .body{fill:color-mix(in srgb,var(--tint) 60%,#fff);stroke:var(--text);stroke-width:1px}
+.plan .grip .hold{fill:transparent;pointer-events:all}
+.plan .grip .corner{fill:var(--solid);stroke:var(--focus);stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+.plan .grip:hover .corner{fill:var(--select)}
+.plan .measure{font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.plan .sizing .name{visibility:hidden}
 [data-look=ice] .plan.floor .body.shelter{fill-opacity:.3;stroke:var(--focus);stroke-dasharray:7 4}
 .plan .name{fill:var(--text);font-weight:500;text-anchor:middle;pointer-events:none}
 .plan .rings{fill:none;pointer-events:none}
 .plan .rings rect{stroke:none;vector-effect:non-scaling-stroke}
+.plan .ring .dashes{stroke:var(--focus);stroke-width:1.5px;stroke-dasharray:7 4} /* the shelter stays in sight under a large bunk */
 .plan .ring.bad .red{stroke:var(--miss);stroke-width:3px}
 .plan .ring.on .white{stroke:var(--focus);stroke-width:3px}
 .pane .empty{left:50%;width:min(320px,calc(100% - 24px))}

@@ -61,6 +61,29 @@ export function buildScreens({ app, E, fail, settle, window, sample, bases }) {
     x.dispatchEvent(new window.Event('change'));
     await settle();
     if (E.layout(app.c).items.some((i) => Math.abs(i.x) > 20)) fail('an item was moved through the wall');
+    // Size: typed, too large, by keyboard, for the whole kind, back to the usual one, and kept in the design file.
+    const chosen = () => E.layout(app.c).items.find((i) => i.id === page.querySelector('.floor [aria-pressed=true]').getAttribute('data-key'));
+    const size = async (name, value) => { const field = page.querySelector(`input[aria-label="${name} in m"]`); field.value = value; field.dispatchEvent(new window.Event('change')); await settle(); };
+    const shown = () => ['Size along', 'Size across'].map((name) => +page.querySelector(`input[aria-label="${name} in m"]`).value).join();
+    await size('Size along', '1.5');
+    await size('Size across', '1.7');
+    if (shown() !== '1.5,1.7' || !chosen().w) fail(`the size is ${shown()}, not 1.5,1.7`);
+    const sizes = () => E.layout(app.c).items.map((i) => [i.t, i.w, i.h].join()).join(' '), sized = sizes(), design = JSON.parse(JSON.stringify(app.save()));
+    await named('Usual size');
+    if (chosen().w || sizes() === sized) fail('Usual size did not work');
+    app.open(design);
+    await settle();
+    if (sizes() !== sized) fail('the design file does not keep the sizes');
+    await key('Enter');
+    const { t } = chosen();
+    await size('Size along', '999');
+    if (+shown().split(',')[0] > 20) fail('an area is wider than its deck');
+    await size('Size along', '1.2');
+    const all = () => E.layout(app.c).items.filter((i) => i.t === t);
+    if (all().length > 1) {
+      await named(`Same size for all ${all().length}`);
+      if (new Set(all().map((i) => `${i.w},${i.h}`)).size !== 1) fail('the areas of one kind have different sizes');
+    }
     await named('Delete');
     if (items() !== start + kinds - 1) fail('Delete did not remove one item');
     await press('button[aria-label=Undo]', 0);
