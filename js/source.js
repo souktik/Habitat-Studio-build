@@ -1,6 +1,7 @@
 // The small tag beside every figure, and the box that shows where the figure comes from.
 import * as E from '../core/engine.js';
 import { h } from './dom.js';
+import { closePopover, popover } from './frame/popover.js';
 
 const KINDS = {
   'published': ['P', 'Published figure'],
@@ -13,6 +14,7 @@ const KINDS = {
 let box = null, opener = null;
 
 export function closeSource() {
+  closePopover();
   if (!box) return;
   const inside = box.contains(document.activeElement);
   box.remove();
@@ -24,8 +26,16 @@ export function closeSource() {
 
 function onKey(event) { if (event.key === 'Escape') closeSource(); }
 
+// What the box says: the kind of figure, the source, and its address.
+export function sourceText(kind, id) {
+  const src = typeof id === 'object' ? id : E.SOURCES[id];
+  return h('div', { class: 'srctext' }, h('p', { class: 'srckind' }, KINDS[kind][1]), h('p', null, h('strong', null, src.title)), h('p', { class: 'muted' }, src.says),
+    src.url && h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer' }, src.url));
+}
+
 function openSource(kind, id, button) {
   closeSource();
+  if (document.documentElement.dataset.look === 'ice') { popover(button, 'Source', sourceText(kind, id), 'left'); return; }
   const src = typeof id === 'object' ? id : E.SOURCES[id];
   opener = button;
   const close = h('button', { type: 'button', class: 'pm', 'aria-label': 'Close source', onClick: closeSource }, '✕');

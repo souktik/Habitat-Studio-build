@@ -1,0 +1,18 @@
+// Writes vendor/lucide/lucide.js: the drawings of the icons the app uses, taken from the npm package lucide-static.
+//   npm install --no-save lucide-static      (once; for building only, never shipped)
+//   node tools/icons.mjs
+// To use another icon, add its Lucide name here and run this again.
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const NAMES = ['atom', 'battery', 'box', 'cable', 'camera', 'car', 'chevron-down', 'chevron-left', 'chevron-right', 'circle-check', 'container', 'copy', 'cylinder', 'door-open', 'egg', 'heater', 'maximize', 'minus', 'mountain', 'mouse-pointer-2',
+  'panel-left', 'panel-right', 'pickaxe', 'plus', 'radiation', 'redo-2', 'rocket', 'rotate-ccw', 'rotate-cw', 'satellite-dish', 'sprout', 'sun', 'tag', 'trash-2', 'triangle-alert', 'undo-2', 'unfold-horizontal', 'x', 'zoom-in', 'zoom-out'];
+
+const from = new URL('../node_modules/lucide-static/', import.meta.url), { version } = JSON.parse(readFileSync(new URL('package.json', from), 'utf8'));
+const lines = NAMES.map((name) => {
+  const svg = readFileSync(new URL(`icons/${name}.svg`, from), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*?<svg[\s\S]*?>/, '');
+  const shapes = [...svg.matchAll(/<(\w+)([^>]*?)\/?>/g)].map(([, tag, rest]) => [tag, Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]))]);
+  if (!shapes.length) throw new Error('No drawing for ' + name);
+  return `  '${name}': ${JSON.stringify(shapes)}`;
+});
+writeFileSync(new URL('../vendor/lucide/lucide.js', import.meta.url), `// Lucide ${version} (ISC licence, see LICENSE). Made by tools/icons.mjs; do not edit.\nexport const ICONS = {\n${lines.join(',\n')}\n};\n`);
+console.log(`icons: ${NAMES.length} written`);

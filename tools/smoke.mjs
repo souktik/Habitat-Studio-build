@@ -53,6 +53,7 @@ const { share } = await import(new URL('tools/smoke-share.mjs', home));
 const { report } = await import(new URL('tools/smoke-report.mjs', home));
 const { launch } = await import(new URL('tools/smoke-launch.mjs', home));
 const { mission, missionButtons } = await import(new URL('tools/smoke-mission.mjs', home));
+const { framed } = await import(new URL('tools/smoke-frame.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
@@ -244,11 +245,11 @@ try {
     await settle();
     look(page.querySelector('main'));
   };
-  const steps = page.querySelectorAll('.step').length;
+  const steps = page.querySelectorAll('[data-step]').length;
   if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
   let panels = 0;
   for (let i = 0; i < steps; i += 1) {
-    await press('.step', i);
+    await press('[data-step]', i);
     if (page.querySelector('.evt')) await simulate(page, press);
     if (page.querySelector('.review')) await share({ page, press, app, E, fail, settle, window, sample, bases });
     if (page.querySelector('.batwrap')) await launch({ page, press, app, E, fail, settle, window, sample, bases });
@@ -257,13 +258,12 @@ try {
       await press('.fnb', f);
       await press('aside .seg', 1);
     }
-    for (let t = 0; t < page.querySelectorAll('.tabs:not(.sub) .seg').length; t += 1) {
-      await press('.tabs:not(.sub) .seg', t);
-      for (let u = 0; u < page.querySelectorAll('.tabs.sub .seg').length; u += 1) {
-        await press('.tabs.sub .seg', u);
-        for (let k = 0; k < page.querySelectorAll('[data-add]').length; k += 1) await press('[data-add]', k); // Site plan: add one module of each kind
-        if (page.querySelector('[data-item]')) await interior(page, press);
-      }
+    if (!page.querySelector('[data-tab]')) continue;
+    for (const tab of ['systems', 'studio-plan', 'studio-interior', 'studio-view', 'library', 'loop']) {
+      await press(`[data-tab=${tab}]`, 0);
+      if (app.tab !== tab) fail(`the button of ${tab} opened ${app.tab}`);
+      if (page.querySelector('.workspace')) await framed({ page, press, app, E, fail, settle, window, look });
+      if (page.querySelector('[data-item]')) await interior(page, press);
       if (page.querySelector('[data-part]')) await library(page, press);
       if (page.querySelector('[data-box]')) await loop(page, press);
     }

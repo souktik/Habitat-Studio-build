@@ -1,0 +1,77 @@
+// The inspector beside the site plan and the 3D view: the chosen module, connector or equipment, or the whole base.
+import * as E from '../../core/engine.js';
+import { h } from '../dom.js';
+import { button, choice, figures, iconButton, line, notice, number, select, toggle } from '../frame/controls.js';
+import { check, noLander } from './checks.js';
+import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, moduleName, removeChosen, thingOf } from './chosen.js';
+import * as edit from './edit.js';
+import { gapBetween } from './shapes.js';
+
+const FAR = 300; // metres, as in edit.js
+const kinds = () => Object.keys(E.CONNECTORS).map((t) => [t, jointName(t)]);
+const count = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+const part = (name, ...body) => h('section', { class: 'part', 'aria-label': name }, h('h3', null, name), body);
+const head = (app, name, under) => h('div', { class: 'insphead' }, h('div', null, h('h2', null, name), under && h('p', { class: 'muted' }, under)), chosen.key && iconButton('x', 'Clear the choice', () => choose(app, null), { tip: 'left' }));
+
+function placeOf(app, key, { x, y }) {
+  const to = (nx, ny) => edit.moveTo(app, key, nx, ny);
+  return [number('East', x, { step: 0.5, unit: 'm', low: -FAR, high: FAR }, (v) => to(v, y)), number('North', y, { step: 0.5, unit: 'm', low: -FAR, high: FAR }, (v) => to(x, v))];
+}
+
+function moduleBody(app, m, { mods, links }) {
+  const one = E.oneModule(m), set = (patch) => edit.changeModule(app, m.id, patch), exit = app.c.design.exit !== 'none', hatch = !!m.hatch && exit;
+  const [dl, dh] = edit.LIMITS.d, [ll, lh] = edit.LIMITS.len, mine = links.filter((l) => l.a === m.id || l.b === m.id);
+  return [
+    part('Shape',
+      line('Shell', select('Shell', TYPES, m.type, (type) => set({ type }))),
+      choice('Position', [['lying', 'Lying down'], ['standing', 'Standing up']], m.o, (o) => set({ o })),
+      number('Diameter', m.d, { step: 0.5, unit: 'm', low: Math.min(dl, m.d), high: Math.max(dh, m.d) }, (d) => set({ d })),
+      number(m.o === 'standing' ? 'Height' : 'Length', m.len, { step: 0.5, unit: 'm', low: Math.min(ll, m.len), high: Math.max(lh, m.len) }, (len) => set({ len }))),
+    part('Place', placeOf(app, m.id, m),
+      number('Angle', (m.a + 360) % 360, { step: 15, unit: '°' }, (a) => edit.turnModule(app, m, a - (m.a + 360) % 360)),
+      toggle('Wheels', m.mob, () => set({ mob: !m.mob })),
+      toggle('Hatch to the outside', hatch, () => edit.setHatch(app, m.id, !hatch), exit ? {} : { title: 'Also chooses an airlock under Systems' })),
+    part('Figures', figures([
+      ['Mass', E.format.tonnes(one.hull + one.chassis), 'calculated', 'calc'], ['Volume', one.vol.toFixed(0) + ' m³', 'calculated', 'calc'],
+      ['Packed for launch', `${one.packD.toFixed(1)} × ${one.packL.toFixed(1)} m`, 'estimate', 'est'], ['Decks', one.decks || 'none', 'estimate', 'est'],
+      ['Lands on', one.fits.join(', ') || 'no listed lander', 'calculated', 'calc', !one.fits.length]])),
+    part('Connectors', mine.map((l) => { const other = l.a === m.id ? l.b : l.a; return h('div', { class: 'line' }, h('span', null, 'To ' + other), select(`Connector to ${other}`, kinds(), l.t, (t) => edit.join(app, m.id, other, t)), iconButton('x', `Remove the connector to ${other}`, () => edit.unjoin(app, m.id, other), { tip: 'left' })); }),
+      mods.length > 1 && mine.length < mods.length - 1 ? button(chosen.tool === 'connect' ? 'Stop connecting' : 'Connect to another module', () => connectFrom(app), { sign: 'cable' }) : !mine.length && h('p', { class: 'muted' }, 'Add a second module to connect to.'))
+  ];
+}
+
+function linkBody(app, l, { mods }) {
+  const gap = Math.max(0, gapBetween(mods.find((m) => m.id === l.a), mods.find((m) => m.id === l.b))), [, mass] = E.CONNECTORS[l.t] || E.CONNECTORS.tunnel;
+  return [part('Connector', line('Kind', select('Kind', kinds(), l.t, (t) => { chosen.key = `${l.a}-${l.b}`; edit.join(app, l.a, l.b, t); }))),
+    part('Figures', figures([['Open ground between', gap.toFixed(1) + ' m', 'calculated', 'calc'], ['Mass', E.format.tonnes(mass), 'estimate', 'est']]))];
+}
+
+function itemBody(app, e) {
+  const { fn } = thingOf(e), name = fn && E.FUNCTIONS.find((f) => f.id === fn).name;
+  return [part('Place', placeOf(app, e.key, e)),
+    part('Amount', h('p', { class: 'muted' }, name ? `How much of it there is follows from your choices under Systems, ${name}.` : e.kind === 'lander' ? 'Landers are chosen on the Launch screen. This one shows the size and a safe place.' : 'Added from the component library.'),
+      name && button(`Open ${name}`, () => { app.fn = fn; app.go('build', 'systems'); }))];
+}
+
+function baseBody(app, all) {
+  const { mods, layout } = all, { exits, warnings } = check(app.c), spec = E.moduleSpec(app.c), heavy = noLander(mods, spec), { mobile } = app.c.design;
+  if (!mods.length) return part('Start', h('p', { class: 'muted' }, 'Once there is a module, choose it to see and change its size, place and connectors here.'));
+  return [
+    part('Checks', notice(exits.ok, exits.text), warnings.map((text) => notice(false, text))),
+    part('Figures', figures([
+      ['Pressurised volume', E.format.number(Math.round(spec.PV)) + ' m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + ' m³', 'calculated', 'bvad'],
+      ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Fits no lander', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
+    part('Layout', toggle('Whole base on wheels', mobile, () => edit.setMobile(app, !mobile)),
+      layout.auto ? h('p', { class: 'muted' }, 'Arranged automatically. Move anything to make it your own.') : button('Back to automatic layout', () => { chosen.key = null; edit.backToAutomatic(app); }, { sign: 'rotate-ccw' }))
+  ];
+}
+
+// The panel for workspace(): { name, body, foot }.
+export function inspector(app, all) {
+  const { mod, link, item } = current(all), full = all.mods.length >= edit.MOST, name = 'Inspector';
+  const remove = button('Delete', () => removeChosen(app), { sign: 'trash-2', class: 'btn danger' });
+  if (mod) return { name, of: mod.id, body: [head(app, mod.id, moduleName(mod) + (mod.type === 'airlock' || mod.name ? '' : ' module')), moduleBody(app, mod, all)], foot: [button('Duplicate', () => addModule(app, mod.type, mod), { sign: 'copy', disabled: full }), remove] };
+  if (link) return { name, of: link.key, body: [head(app, `${link.a} to ${link.b}`, jointName(link.t)), linkBody(app, link, all)], foot: remove };
+  if (item) return { name, of: item.key, body: [head(app, thingOf(item).name, 'Outside equipment'), itemBody(app, item)] };
+  return { name, body: [head(app, 'Base', all.mods.length ? `${count(all.mods.length, 'module')}, ${count(all.links.length, 'connector')}, ${count(all.outside.length, 'item')} outside` : 'Nothing built yet'), baseBody(app, all)] };
+}

@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { allReady, load } from './models.js';
 import { basePicture, dispose } from './base.js';
 import { paint, place, show } from './labels.js';
+import { mark } from './mark.js';
 
 // How a picture is seen at first (degrees; least: nearest first distance; rise: free space above) and how near and far the camera may go.
 const FRAME = { around: -108, up: 14, least: 24, rise: 0.1, near: 0.5, far: 5000, min: 7, max: 330 }, SHADOW = 4096;
@@ -22,7 +23,7 @@ function make() {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), canvas = renderer.domElement;
   const scene = new Scene(), camera = new PerspectiveCamera(40, 1, FRAME.near, FRAME.far), controls = new OrbitControls(camera, canvas);
   const worlds = new Map(), views = new Map(); // views: camera of each screen, kept while the page is open
-  let world = null, base = null, built = '', of = '', at = null, frame = 0, turn = 0;
+  let marked = null, world = null, base = null, built = '', of = '', at = null, frame = 0, turn = 0;
 
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -40,15 +41,28 @@ function make() {
     if (!isMine()) return;
     controls.update(); // while it glides it reports a change, which wakes the next drawing
     renderer.render(scene, camera);
-    show(at.layer, at.options.names ? place(base.labels, camera, at.width, at.height, at.keepOut, base.solids, base.crowded) : []);
+    show(at.layer, at.options.names ? place(base.labels, camera, at.width, at.height, at.keepOut, base.solids, base.crowded) : [], at.options.chosen);
   }
   function wake() { if (!frame && at) frame = requestAnimationFrame(draw); }
+
+  // Puts the middle of the picture in the middle of the part that no panel covers. all: use the whole width, for a saved picture.
+  function aim(all) {
+    const { left = 0, right = 0 } = (!all && at.options.inset && at.options.inset()) || {}, free = Math.max(200, at.width - left - right);
+    at.free = { width: free / at.width, left, right };
+    if (left || right) camera.setViewOffset(at.width, at.height, (right - left) / 2, 0, at.width, at.height); else camera.clearViewOffset();
+  }
+
+  function outline() {
+    if (marked) { marked.removeFromParent(); marked = null; }
+    const part = isMine() && at.options.chosen && base.group.children.find((x) => x.userData.key === at.options.chosen);
+    if (part) marked = mark(part);
+  }
 
   // Distance and centre at which the whole base just fits, seen from the starting direction.
   function home() {
     if (!isMine()) return;
     const { frame: look } = at, a = look.around * Math.PI / 180, e = look.up * Math.PI / 180, back = new Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e));
-    const right = new Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right), tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * camera.aspect;
+    const right = new Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right), tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * camera.aspect * at.free.width;
     const points = base.extent ? [] : base.labels.map((l) => l.at.clone()), box = new Box3(), low = new Vector3();
     (base.extent ? [base.extent] : base.group.children).forEach((x) => { if (x.isBox3) box.copy(x); else box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone()))); });
     const target = new Vector3(0, 2, 0);
@@ -74,10 +88,19 @@ function make() {
     const first = !at.width;
     Object.assign(at, { width, height });
     const buttons = at.slot.querySelector('.cam');
-    at.keepOut = buttons ? [{ x: buttons.offsetLeft, y: buttons.offsetTop, w: buttons.offsetWidth, h: buttons.offsetHeight }] : [];
+    at.buttons = buttons ? [{ x: buttons.offsetLeft, y: buttons.offsetTop, w: buttons.offsetWidth, h: buttons.offsetHeight }] : [];
+    refit(first);
+  }
+
+  // Also for a panel that opens or closes over the picture.
+  function refit(first) {
+    const { width, height } = at;
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    aim();
+    const { left, right } = at.free;
+    at.keepOut = [...at.buttons, ...(left ? [{ x: 0, y: 0, w: left, h: height }] : []), ...(right ? [{ x: width - right, y: 0, w: right, h: height }] : [])];
     camera.updateProjectionMatrix();
     controls.rotateSpeed = height * 0.0009; // the same drag turns the base by the same angle in a small and a large picture
     if (!first && !at.view.touched) home();
@@ -88,6 +111,7 @@ function make() {
   function put(picture) {
     if (picture.looks !== built) {
       const { place: name } = picture, next = worlds.get(name) || worlds.set(name, picture.makeWorld(renderer)).get(name);
+      if (marked) { marked.removeFromParent(); marked = null; }
       if (base) { scene.remove(base.group); dispose(base.group); }
       if (next !== world) {
         if (world) scene.remove(world.group);
@@ -103,6 +127,7 @@ function make() {
       renderer.shadowMap.needsUpdate = true;
     }
     if (at && !at.view.touched) home();
+    outline();
     wake();
   }
 
@@ -115,11 +140,16 @@ function make() {
   let press = null;
   canvas.addEventListener('pointerdown', (event) => { press = event.isPrimary && event.button === 0 ? [event.clientX, event.clientY] : null; });
   canvas.addEventListener('pointerup', (event) => {
-    if (!press || !isMine() || !at.options.onTap || Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
+    if (!press || !isMine() || !(at.options.onTap || at.options.onPick) || Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
     const area = canvas.getBoundingClientRect(), ray = new Raycaster();
     ray.setFromCamera(new Vector2((event.clientX - area.left) / area.width * 2 - 1, 1 - (event.clientY - area.top) / area.height * 2), camera);
     const hit = ray.intersectObject(base.group, true)[0];
     let part = hit && hit.object;
+    if (at.options.onPick) {
+      while (part && !part.userData.key) part = part.parent;
+      at.options.onPick(part ? part.userData.key : null);
+      return;
+    }
     while (part && !part.userData.fn) part = part.parent;
     if (part) at.options.onTap(part.userData.fn);
   });
@@ -131,7 +161,7 @@ function make() {
       const layer = document.createElement('div'), mine = ++turn, view = views.get(options.view) || views.set(options.view, { touched: false }).get(options.view);
       layer.className = 'names';
       layer.setAttribute('aria-hidden', 'true');
-      at = { slot, layer, view, options, frame: { ...FRAME, ...options.frame }, picture: null, width: 0, height: 0, keepOut: [] };
+      at = { slot, layer, view, options, frame: { ...FRAME, ...options.frame }, picture: null, width: 0, height: 0, keepOut: [], buttons: [], free: { width: 1 } };
       canvas.className = 'scene';
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', options.label);
@@ -175,21 +205,24 @@ function make() {
     spin(degrees) { camera.position.sub(controls.target).applyAxisAngle(new Vector3(0, 1, 0), degrees * Math.PI / 180).add(controls.target); moved(); },
     zoom(by) { const way = camera.position.clone().sub(controls.target); way.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, way.length() * by))); camera.position.copy(controls.target).add(way); moved(); },
     home,
+    refit() { if (at && at.width) refit(false); },
     // The picture as it is on screen, with its names, at least 1920 pixels wide. Resolves to a PNG blob.
     // size: another { width, height } for it; the base is then fitted again, unless the person has moved the view. keepOut: boxes with no names.
     picture({ width = at.width, height = at.height, keepOut = [] } = {}) {
       const scale = Math.max(1920 / width, Math.min(2, window.devicePixelRatio || 1)), out = document.createElement('canvas'), other = width !== at.width || height !== at.height;
-      const shape = (w, h, ratio) => {
+      const shape = (w, h, ratio, saving) => {
         renderer.setPixelRatio(ratio);
         renderer.setSize(w, h, false);
-        if (!other) return;
+        if (!other) { aim(saving); camera.updateProjectionMatrix(); return; }
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         if (!at.view.touched) home();
       };
-      shape(width, height, scale);
+      shape(width, height, scale, true);
+      if (marked) marked.visible = false;
       renderer.render(scene, camera);
       Object.assign(out, { width: canvas.width, height: canvas.height });
+      if (marked) marked.visible = true;
       const ctx = out.getContext('2d');
       ctx.drawImage(canvas, 0, 0);
       if (at.options.names) paint(ctx, place(base.labels, camera, width, height, keepOut, base.solids, base.crowded), scale);

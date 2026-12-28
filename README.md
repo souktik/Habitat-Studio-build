@@ -6,5 +6,5 @@ Design a Moon or Mars surface base in your browser, test it, plan the flights an
 **Save:** your last design stays in this browser. To keep or send one, use Share > Save design file.
 **Needs:** a current browser. The 3D views, the picture to post and the build film need WebGL 2; the film also needs H.264 video encoding.
 **Code:** `js/` screens, `core/engine.js` all the sums, `models/` 3D parts, `vendor/` libraries, `v2/` the older app, `reference/` its code.
-**Check:** `node core/engine.test.mjs`, then `npm install --no-save jsdom` once and `node tools/smoke.mjs`.
-**Rules and state:** SPEC.md (what to build), ENGINE_API.md (the engine), STATE.md (files, what works, known problems).
+**Check:** `node core/engine.test.mjs`, then `npm install --no-save jsdom` once and `node tools/smoke.mjs`; with Playwright, `node tools/fit-check.mjs`.
+**Rules and state:** PLAN.md (the redesign in stages), SPEC.md (what to build), ENGINE_API.md (the engine), STATE.md (files, what works, known problems).
