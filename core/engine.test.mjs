@@ -49,6 +49,13 @@ check(E.missionTemplate(withModules([hull('M1', 'rigid', 5, 8, 0, true)]), 'arte
   check(lost.length === 1 && lost[0].id === 'M2' && /30 t at most/.test(lost[0].why) && !row.ok && row.detail.includes(lost[0].why), 'a module that fits no lander is named, with the reason');
   check(E.stranded(withModules([hull('M1', 'rigid', 8, 12, 0, true)], 'mars', 500)).length === 0, 'on Mars Starship lands it');
 }
+// A new cargo lander has no crew, whatever flies before it.
+for (const site of ['pole', 'mars']) for (const first of ['sls', 'china', 'starship']) for (const v of ['starship', 'bm2']) {
+  const c = { ...heavy, site }, flights = E.addFlight(c, E.addFlight(c, [], first), v), f = flights[1];
+  check(f.crew === 0 && f.route.join() === E.usualRoute(v, false, site).join(), `a new ${v} after ${first} on ${site} takes ${f.crew} crew`);
+  check(first === 'starship' || flights[0].crew === (first === 'sls' ? 4 : 2), `${first} keeps its crew`);
+}
+check(E.missionTemplate(heavy, 'artemis').reduce((sum, f) => sum + (f.v === 'sls' ? 0 : f.crew), 0) === 4, 'the crew lander of a plan keeps its crew');
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');

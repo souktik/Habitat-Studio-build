@@ -1510,7 +1510,7 @@ Object.assign(Component.prototype, {
   newId(flights) { return 1 + flights.reduce((t, f) => Math.max(t, f.id), 0); },
   addFlight(key) {
     const flights = this.mission2().flights.slice(), mars = this.isMars(), v = FLEET[key];
-    const crewed = !!v.crew && (key === 'sls' || key === 'china' || flights.some((f) => f.v === 'sls'));
+    const crewed = key === 'sls' || key === 'china'; // the others carry cargo until someone puts a crew on board
     const f = { id: this.newId(flights), v: key, route: this.usualRoute(key, crewed, mars), cargo: {}, crew: crewed ? Math.min(v.crew, this.mission().N) : 0, n: v.tank ? (mars ? 12 : FLEET[v.tank].need) : 1 };
     flights.push(f);
     this.setFlights(flights, { fsel: f.id });
