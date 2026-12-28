@@ -4,8 +4,11 @@ import * as E from '../../core/engine.js';
 import { choices } from './choices.js';
 import { dailyWater, stayWater } from './sums.js';
 
-const OFF = '#3B4459', GREY = { color: '#5A647C', dash: '5 4', ink: '#9AA3B8' }, ON = { dash: 'none', ink: '#F6F6F6' };
-const LOST = '#FFB86B', WATER = '#6FA0E0', OXYGEN = '#8FC1FF', CO2 = '#7FC8C0';
+const OFF = '#3B4459', ABSENT = '#5A647C'; // the engine's colours for an arrow and a box that are not in use
+const LOST = '#A85B00', WATER = '#1F5FBF', OXYGEN = '#0A86A8', CO2 = '#2F7D6B', NEW = '#3F6F28';
+// The engine draws for a dark screen. These are the same colours, dark enough for a light one.
+const INKS = { '#D0E3FF': '#12202E', '#7FC8C0': CO2, '#C9A57A': '#8A5A2B', '#6FA0E0': WATER, '#8FC1FF': OXYGEN, '#C3B5FF': '#6B55C0' };
+const ink = (color) => INKS[color] || color;
 const IDS = ['crew', 'capture', 'reactor', 'tank', 'recycler', 'oxygen']; // the order of the engine's boxes
 const RESUPPLY = /^(Water to make up|Oxygen carried)/;
 
@@ -19,12 +22,12 @@ export function airWaterLoop(c, result) {
   const [co2, o2, , back, , drink, , cleaned, split] = data.arrows.map((a) => a.label.replace(/^\D+/, '')); // only the amount
   const gone = data.out.filter((x) => !RESUPPLY.test(x.k)), water = data.out.find((x) => x.k.startsWith('Water')).v;
 
-  const boxes = data.nodes.map((n, i) => ({ id: IDS[i], x: n.x, y: n.y, title: n.title, lines: n.val ? [n.val] : [], color: n.color, dash: n.dash, ink: n.ink }));
-  const arrows = data.arrows.map((a) => ({ d: a.d, label: a.label, lx: a.lx, ly: a.ly, color: a.color, off: a.color === OFF }));
+  const boxes = data.nodes.map((n, i) => ({ id: IDS[i], x: n.x, y: n.y, title: n.title, lines: n.val ? [n.val] : [], color: ink(n.color), off: n.color === ABSENT }));
+  const arrows = data.arrows.map((a) => ({ d: a.d, label: a.label, lx: a.lx, ly: a.ly, color: ink(a.color), off: a.color === OFF }));
   Object.assign(arrows[2], { lx: 96 }); // clear of the hydrogen arrow
   if (back) arrows[3].label = back; // the short gap has no room for the word water
   if (split) arrows[8].label = `water ${split}`;
-  const add = (id, x, title, lines, color) => boxes.push({ id, x, y: 360, tall: 76, title, lines, ...(color ? { ...ON, color } : GREY) });
+  const add = (id, x, title, lines, color) => boxes.push({ id, x, y: 360, tall: 76, title, lines, color, off: !color });
   const pipe = (d, color, label = '', lx = 0, ly = 0) => arrows.push({ d, color, label, lx, ly, at: 'start' });
 
   // Bottom left: what leaves with the air.
@@ -37,7 +40,7 @@ export function airWaterLoop(c, result) {
   } else add('vent', 40, 'Nothing leaves', ['CO₂ stays in the cabin']);
 
   // Bottom middle: what must come in. Bottom right: used water that is not won back.
-  add('supply', 285, p.ice ? (stored ? 'Ice and resupply' : 'Ice plant') : 'Resupply', [p.ice ? 'covers lost water' : `water ${water}`, stored && `oxygen ${o2}`].filter(Boolean), '#A9D18E');
+  add('supply', 285, p.ice ? (stored ? 'Ice and resupply' : 'Ice plant') : 'Resupply', [p.ice ? 'covers lost water' : `water ${water}`, stored && `oxygen ${o2}`].filter(Boolean), NEW);
   pipe('M360 360 L360 310', WATER);
   if (stored) pipe('M360 436 L360 449 L704 449 L704 60 L680 60', OXYGEN);
   add('waste', 530, 'Water lost', [p.rec ? `${missed}% of used water` : 'all used water'], LOST);

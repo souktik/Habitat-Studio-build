@@ -115,7 +115,7 @@ function decks(c, { mods, items }, { add, show, head }) {
     const bad = here.filter((x) => wrong.has(x.id)).map((x) => `${E.INTERIOR[x.t].name} ${wrong.get(x.id)}`);
     if (bad.length) add('text', `Outlined in red: ${bad.join('; ')}.`);
   });
-  if (!items.length) add('note', 'To fill the decks, press Arrange all in Build > Design studio > Interior.');
+  if (!items.length) add('note', 'To fill the decks, press Arrange all in Build > Interior.');
   const lost = lostItems({ mods, items }).length;
   if (lost) add('text', `${lost} ${lost === 1 ? 'item stands' : 'items stand'} on a deck that is no longer there.`);
 }

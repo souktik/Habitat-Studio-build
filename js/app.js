@@ -6,22 +6,17 @@ import { closeSource } from './source.js';
 import { statusBar } from './frame/statusbar.js';
 import { topBar, viewRow } from './frame/topbar.js';
 
-function missingHint() {
-  const missing = E.FUNCTIONS.filter((f) => E.status(f.id, app.c, app.result()).k === 'miss').map((f) => f.name.toLowerCase());
-  return missing.length ? `Still missing: ${missing.join(', ')}.` : 'Every critical function is covered. Now test it.';
-}
-
 // frame: true for a screen that has the new frame (js/frame/). The others keep the first look until their stage in PLAN.md.
 // When a screen is built, give it a line here: load: () => import('./screens/name.js')
 const STEPS = [
   { id: 'site', name: 'Site', title: 'Where will your crew live?', hint: 'Pick a place, a crew and a stay.', load: () => import('./screens/site.js') },
-  { id: 'build', name: 'Build', title: 'Build your base', hint: missingHint, tabs: [
-    { id: 'systems', name: 'Systems', load: () => import('./screens/systems.js') },
-    { id: 'studio-plan', name: 'Site plan', group: 'Design studio', frame: true, load: () => import('./screens/studio-plan.js') },
-    { id: 'studio-interior', name: 'Interior', group: 'Design studio', load: () => import('./screens/studio-interior.js') },
-    { id: 'studio-view', name: '3D view', group: 'Design studio', frame: true, load: () => import('./screens/studio-view.js') },
-    { id: 'library', name: 'Component library', load: () => import('./screens/library.js') },
-    { id: 'loop', name: 'Air and water loop', load: () => import('./screens/loop.js') }
+  { id: 'build', name: 'Build', tabs: [
+    { id: 'systems', name: 'Systems', frame: true, load: () => import('./screens/systems.js') },
+    { id: 'studio-plan', name: 'Site plan', frame: true, load: () => import('./screens/studio-plan.js') },
+    { id: 'studio-interior', name: 'Interior', frame: true, load: () => import('./screens/studio-interior.js') },
+    { id: 'studio-view', name: '3D view', frame: true, load: () => import('./screens/studio-view.js') },
+    { id: 'library', name: 'Component library', frame: true, load: () => import('./screens/library.js') },
+    { id: 'loop', name: 'Air and water loop', frame: true, load: () => import('./screens/loop.js') }
   ] },
   { id: 'simulate', name: 'Simulate', title: 'Will your crew make it home?', hint: 'Press Run, or drag the day. Switch events off to test one thing at a time.', load: () => import('./screens/simulate.js') },
   { id: 'share', name: 'Share', title: 'Share your build', hint: 'A picture to post, a PDF report, a build film, and a file or code that rebuilds your base.', load: () => import('./screens/share.js') },
@@ -29,7 +24,7 @@ const STEPS = [
 ];
 
 const page = document.getElementById('app');
-const header = h('header', { class: 'hdr' }), title = h('h1', { tabindex: '-1' }), tabs = h('div', { class: 'screen', style: 'flex:none;gap:6px' });
+const header = h('header', { class: 'hdr' }), title = h('h1', { tabindex: '-1' }), tabs = h('div', { hidden: true });
 const main = h('main', { class: 'screen' }), footer = h('footer', { class: 'ftr' });
 let cleanup = null, shown = '', turn = 0, typed = false; // typed: the address came from the browser, so tidy it, do not add to it
 
@@ -50,23 +45,12 @@ function drawHeader(step) {
     h('div', { class: 'chip' }, `${E.SITES[site].name} · crew ${crew} · ${days} days`));
 }
 
-function drawTabs(step, tab) {
-  tabs.className = 'screen';
-  clear(tabs);
-  tabs.hidden = !tab;
-  if (!tab) return;
-  const button = (label, on, to) => h('button', { type: 'button', 'data-tab': to, class: 'seg' + (on ? ' on' : ''), 'aria-pressed': on, onClick: () => app.go(step.id, to) }, label);
-  const tops = step.tabs.filter((x, i, all) => !x.group || all.findIndex((y) => y.group === x.group) === i);
-  tabs.append(h('div', { class: 'tabs', role: 'group', 'aria-label': step.name }, tops.map((x) => button(x.group || x.name, x === tab || (!!x.group && x.group === tab.group), x.id))));
-  if (tab.group) tabs.append(h('div', { class: 'tabs sub', role: 'group', 'aria-label': tab.group }, step.tabs.filter((x) => x.group === tab.group).map((x) => button(x.name, x === tab, x.id))));
-}
-
 function drawFooter(step) {
   const at = STEPS.indexOf(step), back = STEPS[at - 1], next = STEPS[at + 1];
   footer.className = 'ftr';
   clear(footer).append(
     back ? h('button', { type: 'button', class: 'ghost', onClick: () => app.go(back.id) }, 'Back') : '',
-    h('span', { class: 'hint muted' }, (typeof step.hint === 'function' ? step.hint() : step.hint) || ''),
+    h('span', { class: 'hint muted' }, step.hint),
     next ? h('button', { type: 'button', class: 'cta', onClick: () => app.go(next.id) }, 'Next: ' + next.name.toLowerCase()) : '');
 }
 
@@ -82,8 +66,8 @@ function remember() {
     [...main.querySelectorAll('.side,.keepscroll')].forEach((x, i) => { const [far, of] = scrolls[i] || [0]; x.scrollTop = x.dataset.of === of ? far : 0; });
     if (window.scrollY !== top) window.scrollTo(0, top);
     if (!inside || document.activeElement !== document.body) return;
-    const same = held && [...page.querySelectorAll(held.tag)].find((x) => label(x) === held.label);
-    if (same) same.focus({ preventScroll: true });
+    const same = held && [...page.querySelectorAll(held.tag)].find((x) => label(x) === held.label), to = same && same.disabled ? same.parentNode.querySelector('button:enabled') : same; // at a limit: the other button of the pair
+    if (to) to.focus({ preventScroll: true });
     // The button is gone or switched off. A screen may choose what comes next (Launch does, one frame later); if not, go to the title.
     if (document.activeElement === document.body) requestAnimationFrame(() => { if (document.activeElement === document.body) title.focus({ preventScroll: true }); });
   };
@@ -111,10 +95,10 @@ async function draw() {
   const { frame } = tab || step;
   document.documentElement.dataset.look = frame ? 'ice' : 'dark';
   title.textContent = frame ? (tab || step).name : step.title;
-  if (frame) { topBar(header, app, STEPS, step); viewRow(tabs, app, step, tab); statusBar(footer, app); } else { drawHeader(step); drawTabs(step, tab); drawFooter(step); }
+  if (frame) { topBar(header, app, STEPS, step); viewRow(tabs, app, step, tab); statusBar(footer, app); } else { clear(tabs).hidden = true; drawHeader(step); drawFooter(step); }
   try { endScreen(); } catch (error) { console.error(error); }
   clear(main);
-  if (!load) main.append(message('Coming next', `${tab ? tab.group || tab.name : step.name} is not built yet.`));
+  if (!load) main.append(message('Coming next', `${(tab || step).name} is not built yet.`));
   else {
     try {
       if (problem) throw problem;

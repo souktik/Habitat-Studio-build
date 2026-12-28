@@ -3,7 +3,7 @@
 
 ## Stages
 - [x] 1. PLAN.md, SPEC.md update, design tokens and the frame, on Site plan and 3D view only. **LARG approves the look before stage 2 starts.**
-- [ ] 2. Systems, Interior, Component library, Air and water loop in the frame.
+- [x] 2. Systems, Interior, Component library, Air and water loop in the frame.
 - [ ] 3. Site, Simulate, Share, Launch in the frame.
 - [ ] 4. Landing page, the new name everywhere, follow invites.
 - [ ] 5. CAD tools.
@@ -21,15 +21,14 @@
 ## Stage 2: Build screens
 - Systems: the 12 functions with status in the tree, choices in the inspector, base in the view. Interior: floor plan and 3D side by side, both fully visible; "Arrange all" on an empty deck.
 - Library: compact tiles (picture, name, maker, status, mass, volume, power); search and a category menu instead of the 18 filter buttons; details in the inspector. Loop: the diagram fits the view.
-- When Systems is done, the button beside "Design studio" and `group` in js/app.js can go.
+- Done. The tiles still show the simple line drawings; pictures of the models come with stage 6.
 ## Stage 3: Site, Simulate, Share, Launch
-- Each in the frame without scrolling. Launch: the whole bat chart fits; repeated tanker launches share one column. js/totals.js, css/theme.css and css/launch.css go when nothing uses them; then every colour comes from css/tokens.css.
+- Each in the frame without scrolling. Launch: the whole bat chart fits; repeated tanker launches share one column. css/theme.css and css/launch.css go when nothing uses them; then every colour comes from css/tokens.css.
 ## Stage 4: landing page and name
 - One screen: name, one sentence, Start designing, Continue my design, Open a design file; picture is a still from this app. Title, description, favicon, PDF reports, picture to post, build film, file names, README. Follow links on the landing page (they are already in the top bar) and once per visit after a download.
 ## Stage 5: CAD tools
 - Already there from stage 1: undo and redo of every design change (buttons and Ctrl/Cmd+Z, only on screens with the frame), model tree to select and delete, one choice shared by tree, plan, 3D and inspector, typed sizes and places, dimension lines, scale bar, 0.5 m snap (always on).
 - To do: hide parts; zoom and pan on the plan; measure on plan and in 3D; section cut with a slider; top, front, side, isometric; perspective or parallel; snap switch; Delete key and other shortcuts, and the "?" sheet; arrow keys inside the tree.
-- edit.js still has its own Undo for Interior and Library; remove it once those screens use app.undo().
 ## Stage 6 and 7: library parts
 - 62 models of 500 to 4,000 triangles from one data table and a build script, sizes from E.LIBRARY or a real source, else tagged "estimate". Contact sheet beside a 1.8 m person.
 - Modules and airlocks as now; air, water, tank, food, plant and spacesuit parts on a deck; landers parked; all others outside. Positions kept in the design file. core/engine.js may change only to place and save parts; no sum may change.

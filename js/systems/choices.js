@@ -19,8 +19,8 @@ export function choices(id, c, result) {
   let controls = [], figures = [];
   if (id === 'shell') {
     controls = [list('Type of shell', 'shell', [['rigid', 'Rigid modules', 'Metal and proven. Heavier.'], ['inflatable', 'Inflatable', 'Packs small. Lighter per room.'], ['telescopic', 'Telescoping', 'Slides open. Shorter to launch.']]),
-      step('Room per person', 'hv', 1, 80, 'm³', b.design ? 'You placed your own modules, so the room now follows the Design studio.' : 'Your choice. Suggested: ' + (D > 180 ? '50 m³ or more for a stay this long' : 'at least 29 m³'), 10, b.design ? null : D > 180 ? ['E', 'est'] : ['P', 'bvad'], 10),
-      note('Add, move and join modules in the Design studio tab.'),
+      step('Room per person', 'hv', 1, 80, 'm³', b.design ? 'You placed your own modules, so the room now follows the Site plan.' : 'Your choice. Suggested: ' + (D > 180 ? '50 m³ or more for a stay this long' : 'at least 29 m³'), 10, b.design ? null : D > 180 ? ['E', 'est'] : ['P', 'bvad'], 10),
+      note('Add, move and join modules on the Site plan.'),
       list('Air inside', 'atm', [['earth', '101 kPa · 21% oxygen', 'Like home. Long wait before spacewalks.', 'P', 'preb'], ['low', '57 kPa · 34% oxygen', 'Quick spacewalks. Higher fire risk.', 'P', 'atm']])];
     figures = [fig('Rigid shell', '66.7 kg/m³', 'P', 'bvad'), fig('Inflatable shell', '28.1 kg/m³', 'P', 'bvad'), fig('Telescoping shell', E.SHELL_TYPES.telescopic[1] + ' kg/m³', 'E', 'est'), fig('Minimum room, crew of 4', '29 m³ each', 'P', 'bvad'), fig('Pressurised vs free room', '÷ 0.6', 'E', 'est'), fig('Exploration air', '57 kPa · 34%', 'P', 'atm')];
   }

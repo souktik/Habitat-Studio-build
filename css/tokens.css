@@ -1,7 +1,7 @@
 /* The light ice look: every colour, size and time of the new frame. Only screens with <html data-look="ice"> use it. */
 [data-look=ice]{
 color-scheme:light;
---bg:#EAF0F5;--bar:#F8FBFD;--solid:#FFFFFF;--glass:rgba(255,255,255,.9);--well:#EEF3F7;
+--bg:#EAF0F5;--bar:#F8FBFD;--solid:#FFFFFF;--glass:rgba(255,255,255,.9);--well:#EEF3F7;--plan:#F6F9FB;
 --text:#12202E;--muted:#4A5D70;--line:#D3DDE6;--edge:#8296A8;
 --action:#A9D18E;--action-over:#9AC67C;--action-down:#8BB96C;
 --select:#D0E3FF;--focus:#1F5FBF;--over:rgba(31,95,191,.08);--down:rgba(31,95,191,.16);

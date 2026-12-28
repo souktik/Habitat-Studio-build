@@ -10,24 +10,24 @@ function tip(d) {
 }
 
 const line = ({ d, color, off }) => s('g', { class: 'pipe' + (off ? ' off' : '') },
-  s('path', { d, fill: 'none', stroke: color, 'stroke-width': off ? 1.5 : 3, class: off ? null : 'flow slow' }),
-  s('path', { ...tip(d), fill: color }));
+  s('path', { d, fill: 'none', stroke: off ? null : color, class: off ? null : 'flow slow' }),
+  s('path', { ...tip(d), class: 'tip', fill: off ? null : color }));
 
 const name = ({ label, lx, ly, at }) => label && s('text', { x: lx, y: ly, class: 'amount', 'text-anchor': at || 'middle' }, label);
 
 function box(b, pick) {
   const tall = b.tall || 60, middle = b.x + WIDE / 2;
   return s('g', {
-    class: 'loopbox', role: 'button', tabindex: 0, 'data-box': b.id, 'aria-pressed': false, 'aria-label': [b.title, ...b.lines].filter(Boolean).join('. '),
+    class: 'loopbox' + (b.off ? ' absent' : ''), role: 'button', tabindex: 0, 'data-box': b.id, 'aria-pressed': false, 'aria-label': [b.title, ...b.lines].filter(Boolean).join('. '),
     onClick: () => pick(b.id),
     onKeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(b.id); } }
   },
-  s('rect', { x: b.x, y: b.y, width: WIDE, height: tall, rx: 12, stroke: b.color, 'stroke-dasharray': b.dash }),
-  s('text', { x: middle, y: b.y + 24, class: 'boxname', fill: b.ink, 'text-anchor': 'middle' }, b.title),
+  s('rect', { x: b.x, y: b.y, width: WIDE, height: tall, rx: 8, stroke: b.off ? null : b.color }),
+  s('text', { x: middle, y: b.y + 24, class: 'boxname', 'text-anchor': 'middle' }, b.title),
   b.lines.map((text, i) => s('text', { x: middle, y: b.y + 43 + i * 17, class: 'boxline', 'text-anchor': 'middle' }, text)));
 }
 
-// Returns { el, choose }. pick(id) is called when a box is tapped; choose(id) marks that box.
+// Returns { el, choose, focus }. pick(id) is called when a box is pressed; choose(id) marks that box.
 export function loopChart({ boxes, arrows }, pick) {
   const drawn = boxes.map((b) => box(b, pick));
   const svg = s('svg', { viewBox: '8 22 708 436', class: 'loop', role: 'group', 'aria-label': 'Diagram of the air and water loop with daily amounts' },
@@ -38,6 +38,7 @@ export function loopChart({ boxes, arrows }, pick) {
       const on = el.getAttribute('data-box') === id;
       el.classList.toggle('on', on);
       el.setAttribute('aria-pressed', String(on));
-    })
+    }),
+    focus: (id) => drawn.find((el) => el.getAttribute('data-box') === id).focus({ preventScroll: true })
   };
 }

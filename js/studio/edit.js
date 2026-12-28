@@ -1,4 +1,4 @@
-// Every change the site plan makes to the design. The modules live in app.c.design.design, which starts as E.editableLayout.
+// Every hand edit of the layout. Undo is app.undo(). The modules live in app.c.design.design, which starts as E.editableLayout.
 import * as E from '../../core/engine.js';
 import { corners, crosses, footLength, snap } from './shapes.js';
 
@@ -8,22 +8,7 @@ const PART = ['part', 'mass0', 'vol0', 'd0', 'len0', 'name']; // set on modules 
 const FAR = 300; // metres; a design file keeps nothing farther out
 const near = (v) => Math.max(-FAR, Math.min(FAR, v));
 
-let past = []; // { before, after } for Undo; it holds while nothing else has changed the design
-
-function replace(app, design) {
-  const before = app.c.design;
-  if (past.length && past[past.length - 1].after !== before) past = [];
-  past = [...past.slice(-39), { before, after: design }];
-  app.update((c) => { c.design = design; });
-}
-
-export const canUndo = (app) => past.length > 0 && past[past.length - 1].after === app.c.design;
-
-export function undo(app) {
-  if (!canUndo(app)) return;
-  const { before } = past.pop();
-  app.update((c) => { c.design = before; });
-}
+const replace = (app, design) => app.update((c) => { c.design = design; });
 
 // E.editableLayout gives connectors as [place, place, kind], but design.design only accepts { a, b, t } with module ids.
 function ownLayout(c) {
@@ -33,7 +18,7 @@ function ownLayout(c) {
 }
 
 // fn changes a copy of the layout in force. It may return other settings to change with it.
-// Every hand edit of the layout goes through here, from any screen, so connectors and Undo keep working.
+// Every hand edit of the layout goes through here, from any screen, so connectors keep working.
 export function edit(app, fn) {
   const layout = ownLayout(app.c), more = fn(layout) || {};
   const design = { ...app.c.design, ...more };

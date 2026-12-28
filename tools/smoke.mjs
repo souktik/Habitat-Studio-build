@@ -53,12 +53,14 @@ const { share } = await import(new URL('tools/smoke-share.mjs', home));
 const { report } = await import(new URL('tools/smoke-report.mjs', home));
 const { launch } = await import(new URL('tools/smoke-launch.mjs', home));
 const { mission, missionButtons } = await import(new URL('tools/smoke-mission.mjs', home));
+const { buildScreens } = await import(new URL('tools/smoke-build.mjs', home));
 const { framed } = await import(new URL('tools/smoke-frame.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
 const bases = [['pole', 4, 180, 'good'], ['equator', 2, 30, 'good'], ['mars', 8, 500, 'good'], ['pole', 4, 180, 'empty']];
 const files = readdirSync(new URL('js/screens/', home)).filter((x) => x.endsWith('.js'));
+const build = buildScreens({ app, E, fail, settle, window, sample, bases });
 let drawn = 0;
 
 // 1. Each screen on its own, with each base.
@@ -79,86 +81,6 @@ for (const file of files) {
     } catch (error) { fail(error); }
     root.remove();
   }
-}
-
-// Interior: add one of each item, turn and remove one, export, arrange, and clear.
-async function interior(page, press) {
-  const named = async (name) => {
-    const all = [...page.querySelectorAll('main button')], i = all.findIndex((x) => x.textContent === name);
-    if (i < 0) return fail(`no button "${name}"`);
-    return press('main button', i);
-  };
-  const items = () => E.layout(app.c).items.length, start = items(), kinds = page.querySelectorAll('[data-item]').length;
-  for (let k = 0; k < kinds; k += 1) await press('[data-item]', k);
-  if (items() !== start + kinds) fail(`${items() - start} items were added, not ${kinds}`);
-  await named('Turn');
-  await named('Remove');
-  if (items() !== start + kinds - 1) fail('Remove did not remove one item');
-  let file = null;
-  URL.createObjectURL = (blob) => { file = blob; return 'blob:test'; };
-  window.HTMLAnchorElement.prototype.click = () => {};
-  await named('Export schedule');
-  if (!file || (await file.text()).split('\r\n').length < items() + 3) fail('the room schedule is missing or too short');
-  await named('Arrange all for me');
-  if (!items() || page.querySelector('.ring.bad')) fail('the automatic arrangement is empty or has red outlines');
-  await named('Clear deck');
-}
-
-// Library: every filter; then make each technology bigger, add it, and check the mass, the design file, Undo and Remove.
-async function library(page, press) {
-  app.update((c) => Object.assign(c, sample(...bases[0]))); // few modules, so that all parts fit under the limit of 30
-  await settle();
-  const all = E.LIBRARY.tech, one = (selector, want) => [...page.querySelectorAll(selector)].findIndex(want), text = (name) => (x) => x.textContent === name;
-  for (let i = E.LIBRARY.categories.length; i >= 0; i -= 1) { // ends on All
-    await press('[data-cat]', i);
-    const cat = page.querySelectorAll('[data-cat]')[i].dataset.cat, want = all.filter((t) => cat === 'all' || t.cats.includes(cat)).length;
-    if (page.querySelectorAll('[data-part]').length !== want) fail(`the filter does not show ${want} cards`);
-  }
-  let added = 0;
-  for (const part of all) {
-    await press('[data-part]', one('[data-part]', (x) => x.dataset.part === part.id));
-    if (page.querySelectorAll('.partcard .tag').length !== page.querySelectorAll('.partcard .fig').length) fail(`${part.name}: a figure has no tag`);
-    const more = [...page.querySelectorAll('.partcard .pm')].findIndex((x) => x.textContent === '+' && !x.disabled && (part.kind === 'airlock' || !/How many/.test(x.getAttribute('aria-label')))), before = E.mass(app.c).total, add = one('.partcard .cta', text('Add to my base'));
-    if (more >= 0) await press('.partcard .pm', more);
-    if (E.mass(app.c).total !== before) fail(`${part.name}: a new size changed the base before it was added`);
-    if (/lander/.test(part.kind)) { if (add >= 0) fail(`${part.name}: a lander can be added`); continue; }
-    await press('.partcard .cta', one('.partcard .cta', text('Add to my base')));
-    if (!(E.mass(app.c).total > before)) fail(`${part.name}: adding it did not add mass`);
-    if (!page.querySelector('.lcard.on .good')) fail(`${part.name}: its card does not show that it is in the base`);
-    added += 1;
-  }
-  const { mods, kit } = app.c.design.design, saved = E.openData(JSON.parse(JSON.stringify(app.save()))), full = E.mass(app.c).total;
-  if (!saved || Math.abs(E.mass({ ...app.c, design: saved.design }).total - full) > 1e-6) fail('the design file loses library parts');
-  if (new Set([...mods, ...kit].map((x) => x.part || x.id)).size < added) fail('some parts are not in the design');
-  const undo = one('.partcard .link', text('Undo'));
-  if (undo < 0) fail('there is no Undo after adding a part'); else await press('.partcard .link', undo);
-  while (page.querySelector('[aria-label^="Remove "]')) await press('[aria-label^="Remove "]', 0);
-  if (page.querySelector('.lcard .good')) fail('a removed part is still marked on its card');
-}
-
-// Air and water loop: every kind of air, water and local supply; every box says two lines, and every figure has a tag.
-async function loop(page, press) {
-  const airs = [{ air: 'none' }, { air: 'stored' }, ...['none', 'sabatier', 'bosch'].map((reduce) => ({ air: 'regen', capture: 'sieve', reduce })), { air: 'regen', capture: 'amine', reduce: 'sabatier' }];
-  for (const air of airs) for (const rec of ['none', 'r93', 'r98']) for (const more of [{}, { ice: true, o2isru: true }, { crop: 'full' }]) {
-    app.update((c) => { Object.assign(c, sample(...bases[0])); Object.assign(c.design, air, { rec, ...more }); });
-    await settle();
-    const about = JSON.stringify({ ...air, rec, ...more }), boxes = page.querySelectorAll('[data-box]').length;
-    if (boxes !== 9) fail(`${about}: ${boxes} boxes, not 9`);
-    for (let i = 0; i < boxes; i += 1) {
-      const box = page.querySelectorAll('[data-box]')[i];
-      box.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-      const lines = [...page.querySelectorAll('.loopsays p')].map((x) => x.textContent);
-      if (lines.length !== 2 || lines.some((x) => !x || x.length > 100) || /\s(of|gives back|catch|needs|makes)\s*[.:]|  /.test(lines.join('|'))) fail(`${about}: ${box.dataset.box} says "${lines.join(' / ')}"`);
-      if (!box.classList.contains('on')) fail(`${about}: a tapped box is not marked`);
-    }
-    look(page.querySelector('main'));
-    if (page.querySelectorAll('aside .fig').length !== page.querySelectorAll('aside .fig .tag').length) fail(`${about}: a figure has no tag`);
-    for (const x of E.lifeSupportLoop(app.c, app.result()).out) if (!page.querySelector('aside').textContent.includes(x.v)) fail(`${about}: "${x.k}" is missing`);
-  }
-  await press('.loopsays .link', 0);
-  if (app.tab !== 'systems') fail('the link does not open Systems');
-  app.update((c) => Object.assign(c, sample(...bases[0])));
-  await settle();
 }
 
 // Simulate: run to the end, switch every event, tap a graph, and see a base that fails.
@@ -254,18 +176,15 @@ try {
     if (page.querySelector('.review')) await share({ page, press, app, E, fail, settle, window, sample, bases });
     if (page.querySelector('.batwrap')) await launch({ page, press, app, E, fail, settle, window, sample, bases });
     if (page.querySelector('.downloads')) { await missionButtons({ page, press, app, fail, settle }); panels += 1; }
-    for (let f = 0; f < page.querySelectorAll('.fnb').length; f += 1) { // Systems: the panel of each function
-      await press('.fnb', f);
-      await press('aside .seg', 1);
-    }
     if (!page.querySelector('[data-tab]')) continue;
     for (const tab of ['systems', 'studio-plan', 'studio-interior', 'studio-view', 'library', 'loop']) {
       await press(`[data-tab=${tab}]`, 0);
       if (app.tab !== tab) fail(`the button of ${tab} opened ${app.tab}`);
       if (page.querySelector('.workspace')) await framed({ page, press, app, E, fail, settle, window, look });
-      if (page.querySelector('[data-item]')) await interior(page, press);
-      if (page.querySelector('[data-part]')) await library(page, press);
-      if (page.querySelector('[data-box]')) await loop(page, press);
+      if (page.querySelector('[data-fn]')) await build.systems(page, press);
+      if (page.querySelector('.floor')) await build.interior(page, press);
+      if (page.querySelector('[data-part]')) await build.library(page, press);
+      if (page.querySelector('[data-box]')) await build.loop(page, press);
     }
   }
   if (panels !== 2) fail(`the mission downloads are on ${panels} steps, not 2`);
