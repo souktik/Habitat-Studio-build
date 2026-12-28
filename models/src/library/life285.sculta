@@ -1,0 +1,10 @@
+# LIFE 285: a fat fabric ball between two metal hubs, held by a net of woven straps, with a row of square windows.
+R = W/2
+ball = cloth(turned([(0,-2.45), (1.3,-2.45), (2.9,-2.3), (3.9,-1.7), (R-0.1,-0.8), (R-0.05,0), (R-0.1,0.8), (3.9,1.7), (2.9,2.3), (1.3,2.45), (0,2.45)], 40))
+straps = pale([tube([(-2.31,0,2.9), (-1.71,0,3.91), (-0.8,0,R-0.09), (0.8,0,R-0.09), (1.71,0,3.91), (2.31,0,2.9)], r=0.045, segs=6) | rot(k*30,0,0) for k in range(12)])
+hoops = pale([torus(R=r, r=0.045, segs=30, rings=5) | rot(0,90,0) | move(x,0,0) for (x,r) in [(-1.7,3.91),(1.7,3.91)]] + [drum(x, R-0.05, 0.09, 36) for x in [-0.8,0.8]])
+hubs = steel([drum(-2.6, 1.35, 0.4, 32), drum(2.6, 1.35, 0.4, 32)] + port(-L/2+0.12, 1.0, 0.24) + port(L/2-0.12, 1.0, 0.24))
+panes = glass([box(0.75, 0.7, 0.1, at=(0,0,R-0.06)) | rot(k*36+45,0,0) for k in range(10)])
+rims = dark([box(0.95, 0.9, 0.08, at=(0,0,R-0.08)) | rot(k*36+45,0,0) for k in range(10)])
+bars = rails([rail(0,0,0.0,0.01) for k in []] + [tube([(s*2.5,y,1.5), (s*2.72,y,1.5), (s*2.72,y,2.1), (s*2.42,y,2.1)], r=0.025, segs=6) for s in [-1,1] for y in [-0.5,0.5]])
+stand = dark([box(0.5, 5.0, 0.12, at=(x,0,-R-0.29)) for x in [-1.3,1.3]] + [tube([(x,s*2.3,-R-0.3), (x,s*2.6,-R+1.1)], r=0.1, segs=8) for x in [-1.3,1.3] for s in [-1,1]] + [box(0.3, 1.6, 0.4, at=(x,0,-R-0.05)) for x in [-1.3,1.3]])

@@ -1,0 +1,9 @@
+# High-pressure gas tank, oxygen: a wrapped sphere in a square lifting frame, with the green oxygen band.
+C = H/2
+ball = mat(sphere(r=0.481, segs=32, rings=16, at=(0,0,C)), "wrap", color=(0.17,0.16,0.15), roughness=0.5) | smooth(40)
+band = green(pipe(0.492, 0.46, 0.13, segs=32, at=(0,0,0)) | move(0,0,C))
+frame = white([box(L, 0.07, 0.07, at=(0,s*(W/2-0.035),z)) for s in [-1,1] for z in [0.035,H-0.035]] + [box(0.07, W, 0.07, at=(s*(L/2-0.035),0,z)) for s in [-1,1] for z in [0.035,H-0.035]] + [box(0.07, 0.07, H, at=(a*(L/2-0.035),b*(W/2-0.035),C)) for a in [-1,1] for b in [-1,1]])
+struts = steel([tube([(a*(L/2-0.05),b*(W/2-0.05),z), (a*0.3,b*0.3,C+(0.2 if z>C else -0.2))], r=0.025, segs=6) for a in [-1,1] for b in [-1,1] for z in [0.06,H-0.06]])
+valve = steel([cyl(r=0.09, h=0.16, segs=14, at=(0,0,C+0.5)), cyl(r=0.03, h=0.24, segs=8, axis="x", at=(0,0,C+0.53)), tube([(0,0,C+0.53), (0,-0.3,C+0.5), (0,-W/2+0.07,C+0.3)], r=0.02, segs=8)])
+plug = foil([box(0.36, 0.08, 0.3, at=(0,-W/2+0.05,C+0.15))])
+bars = rails([tube([(-0.35,s*(W/2-0.03),0.0+H-0.08), (-0.35,s*(W/2-0.03),H-0.2), (0.35,s*(W/2-0.03),H-0.2), (0.35,s*(W/2-0.03),H-0.08)], r=0.018, segs=6) for s in [-1,1]])

@@ -13,7 +13,7 @@ const SAME_WORK = { air: 'air', o2: 'air', water: 'water', wtank: 'water', food:
 
 let changed = {}; // part id → { length: 9, … }, kept while the page is open
 
-const usual = (part) => Object.fromEntries(params(part).map((p) => [p.key, p.def]));
+export const usual = (part) => Object.fromEntries(params(part).map((p) => [p.key, p.def]));
 export const valuesOf = (part) => ({ ...usual(part), ...changed[part.id] });
 export const setValue = (part, key, value) => { changed = { ...changed, [part.id]: { ...changed[part.id], [key]: value } }; };
 export const resetValues = (part) => { changed = { ...changed, [part.id]: {} }; };

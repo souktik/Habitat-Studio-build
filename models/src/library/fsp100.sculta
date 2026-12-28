@@ -1,0 +1,10 @@
+# Moon reactor, 100 kW: a round shielded tower with four flat radiator wings that open like petals close to the ground.
+core = white([cyl(r=1.9, h=4.6, segs=28, at=(0,0,3.6)), cone(1.9, 1.1, 1.0, segs=28, at=(0,0,6.4))])
+shield = dark([cyl(r=2.28, h=1.7, segs=28, at=(0,0,2.1)), cyl(r=0.8, h=0.9, segs=20, at=(0,0,H-0.45))])
+bands = rails([pipe(1.93, 1.85, 0.16, segs=28) | move(0,0,z) for z in [3.4,5.6]])
+cans = foil([cyl(r=0.36, h=1.7, segs=14, at=(1.95*cos(a),1.95*sin(a),4.5)) for k in range(4) for a in [k*pi/2+pi/4]])
+_wing = [box(3.85, 3.8, 0.08, at=(4.5+i*3.95,0,2.4)) for i in range(4)]
+wings = white([_wing | rot(0,0,k*90) for k in range(4)])
+ribs = pale([box(0.08, 3.9, 0.18, at=(2.7+i*1.4,0,2.4)) | rot(0,0,k*90) for i in range(12) for k in range(4)])
+spines = steel([box(16.0, 0.3, 0.3, at=(10.2,0,2.22)) | rot(0,0,k*90) for k in range(4)])
+posts = dark([cyl(r=0.09, h=2.2, segs=8, at=(x,0,1.1)) | rot(0,0,k*90) for x in [6.65,10.75,14.85] for k in range(4)] + [cyl(r=0.32, h=0.08, segs=14, at=(x,0,0.04)) | rot(0,0,k*90) for x in [6.65,10.75,14.85] for k in range(4)] + [tube([(1.5*cos(a),1.5*sin(a),1.5), (3.0*cos(a),3.0*sin(a),0.1)], r=0.14, segs=8) for k in range(4) for a in [k*pi/2+pi/4]] + [cyl(r=0.45, h=0.1, segs=16, at=(3.0*cos(a),3.0*sin(a),0.05)) for k in range(4) for a in [k*pi/2+pi/4]])

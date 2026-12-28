@@ -1,0 +1,15 @@
+# Blue Ghost: low, wide and golden, eight sides, four legs with bowl feet, three upright solar panels and a top deck full of instruments.
+body = foil([cyl(r=0.92, h=0.8, segs=8, at=(0,0,0.95)) | rot(0,0,22.5) | bevel(vertical, 0.06)])
+deck = dark([cyl(r=1.02, h=0.05, segs=8, at=(0,0,1.37)) | rot(0,0,22.5), cyl(r=0.8, h=0.05, segs=8, at=(0,0,0.54)) | rot(0,0,22.5)])
+sun = cells([box(1.0, 0.03, 0.72, at=(0,-1.0,1.0)) | rot(8,0,0) | rot(0,0,k*90) for k in [0,1,3]])
+grid = pale([box(0.02, 0.05, 0.72, at=(-0.5+i*0.2,-1.0,1.0)) | rot(8,0,0) | rot(0,0,k*90) for i in range(6) for k in [0,1,3]])
+rows = pale([box(1.0, 0.06, 0.02, at=(0,-1.0,0.64+i*0.24)) | rot(8,0,0) | rot(0,0,k*90) for i in range(4) for k in [0,1,3]])
+tanks = steel([sphere(r=0.25, segs=16, rings=8, at=(0.42*cos(a),0.42*sin(a),1.45)) for k in range(4) for a in [k*pi/2]])
+engine = steel(revolve([(0,0.56), (0.08,0.54), (0.1,0.45), (0.22,0.22), (0.2,0.22), (0.08,0.44), (0,0.47)], segs=18))
+_leg = [tube([(0.85,0,1.2), (2.1,0,0.16)], r=0.04, segs=8), tube([(0.72,0.3,0.6), (1.7,0,0.48)], r=0.026, segs=6), tube([(0.72,-0.3,0.6), (1.7,0,0.48)], r=0.026, segs=6)]
+legs = white([_leg | rot(0,0,k*90+45) for k in range(4)])
+feet = steel([revolve([(0,0), (0.14,0.01), (0.23,0.09), (0.24,0.14), (0.2,0.12), (0.1,0.05), (0,0.04)], segs=16) | move(2.13,0,0) | rot(0,0,k*90+45) for k in range(4)])
+gear = white([box(0.3, 0.24, 0.2, at=(0.5,0.45,1.49)), box(0.22, 0.3, 0.26, at=(-0.55,-0.4,1.52)), cyl(r=0.1, h=0.24, segs=14, at=(-0.5,0.5,1.5)), cyl(r=0.07, h=0.3, segs=12, at=(0.55,-0.5,1.52))])
+mast = dark([cyl(r=0.018, h=H-1.38, segs=8, at=(0,0.0,(H+1.38)/2)), cyl(r=0.05, h=0.12, segs=12, at=(0,0,H-0.06)), cyl(r=0.012, h=0.5, segs=6, at=(0.75,0.1,1.62)), cyl(r=0.012, h=0.5, segs=6, at=(-0.75,0.1,1.62))])
+dish = white([revolve([(0,0), (0.1,0.02), (0.17,0.07), (0.17,0.09), (0.1,0.04), (0,0.02)], segs=16) | rot(0,35,0) | move(0.0,0.62,1.62), cyl(r=0.015, h=0.25, segs=6, at=(0,0.62,1.5))])
+drill = rails([cyl(r=0.045, h=0.9, segs=10, at=(0.0,0.98,0.75)), box(0.16, 0.08, 0.16, at=(0,0.96,1.15))])

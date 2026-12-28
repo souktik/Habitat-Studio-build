@@ -1,0 +1,10 @@
+# Packaged food: twelve cargo bags of the station's standard size on a small pallet, one open with meal packs.
+_bag = box(0.49, 0.415, 0.235) | bevel(all, 0.03)
+bags = cloth([_bag | move(x,y,z) for x in [-0.255,0.255] for y in [-0.215,0.215] for z in [0.225,0.475,0.725] if not (x>0 and y<0 and z>0.7)])
+open_ = cloth([box(0.49, 0.415, 0.02, at=(0.255,-0.215,0.62)), box(0.49, 0.02, 0.2, at=(0.255,-0.41,0.7)), box(0.49, 0.02, 0.2, at=(0.255,-0.02,0.7)), box(0.02, 0.4, 0.2, at=(0.02,-0.215,0.7)), box(0.02, 0.4, 0.2, at=(0.49,-0.215,0.7))])
+packs = steel([box(0.13, 0.03, 0.2, at=(0.11+i*0.145,-0.36+j*0.05,0.72)) for i in range(3) for j in range(3)])
+packs2 = green([box(0.13, 0.03, 0.19, at=(0.11+i*0.145,-0.2+j*0.05,0.72)) for i in range(3) for j in range(3)])
+straps = blue([box(0.04, 0.88, 0.012, at=(-0.255,0,H-0.05)), box(0.04, 0.012, 0.76, at=(-0.255,-0.43,0.48)), box(0.04, 0.012, 0.76, at=(-0.255,0.43,0.48))] + [box(0.04, 0.012, 0.5, at=(0.255,-0.43,0.35))])
+zips = dark([box(0.4, 0.01, 0.012, at=(x,-0.425,z)) for x in [-0.255,0.255] for z in [0.27,0.52]] + [box(0.4, 0.01, 0.012, at=(-0.255,-0.425,0.77))])
+tags = white([box(0.13, 0.01, 0.08, at=(x-0.12,-0.426,z)) for x in [-0.255,0.255] for z in [0.19,0.44]] + [box(0.13, 0.01, 0.08, at=(-0.375,-0.426,0.69))])
+pallet = steel([box(L, 0.1, 0.03, at=(0,y,0.085)) for y in [-0.38,-0.13,0.13,0.38]] + [box(0.08, W, 0.07, at=(x,0,0.035)) for x in [-0.44,0,0.44]])

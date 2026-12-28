@@ -1,0 +1,7 @@
+# Max Space: a pumpkin of plain lobes; every cord carries its own load, so the hull is scalloped from pole to pole.
+R = W/2
+def _s(x, r) = [(x, [(r*(0.93+0.07*abs(cos(a*8)))*cos(a), r*(0.93+0.07*abs(cos(a*8)))*sin(a)) for i in range(64) for a in [2*pi*i/64]])]
+hull = loft(_s(-2.15,0.7)+_s(-2.0,1.2)+_s(-1.5,1.68)+_s(-0.8,1.93)+_s(0,R)+_s(0.8,1.93)+_s(1.5,1.68)+_s(2.0,1.2)+_s(2.15,0.7)) | rot(0,90,0) | mat("cloth", color=(0.80,0.79,0.75), roughness=0.95) | smooth(28)
+cords = rails([tube([(-2.05,0,1.05), (-1.5,0,1.585), (-0.8,0,1.815), (0,0,1.885), (0.8,0,1.815), (1.5,0,1.585), (2.05,0,1.05)], r=0.028, segs=6) | rot(k*22.5+11.25,0,0) for k in range(16)])
+hubs = steel([drum(-2.2, 0.85, 0.3, 24), drum(2.2, 0.85, 0.3, 24)] + port(-L/2+0.1, 0.7, 0.2) + port(L/2-0.1, 0.7, 0.2))
+stand = dark(cradle(-1.0, R*0.94) | move(0,0,-R*0.06) | add(cradle(1.0, R*0.94) | move(0,0,-R*0.06)))

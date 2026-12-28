@@ -1,0 +1,12 @@
+# TransHab: a stiff core that sticks out at both ends of a padded barrel, with the woven restraint layer in blocks.
+R = W/2
+barrel = cloth(turned([(0,-3.4), (1.6,-3.4), (2.9,-3.3), (3.6,-2.8), (R-0.12,-2.0), (R-0.12,2.0), (3.6,2.8), (2.9,3.3), (1.6,3.4), (0,3.4)], 32))
+weave = mat(plates(R-0.05, -1.35, 1.2, 18, 0.1) + plates(R-0.05, 0, 1.2, 18, 0.1) + plates(R-0.05, 1.35, 1.2, 18, 0.1), "weave", color=(0.72,0.60,0.40), roughness=0.95)
+core = white([drum(-4.2, 1.45, 1.7, 28), drum(4.2, 1.45, 1.7, 28)])
+necks = pale([ringx(s*5.0, 1.45, 1.05, 0.2, 24) for s in [-1,1]] + [ringx(s*5.12, 1.2, 1.0, 0.3, 24) for s in [-1,1]])
+ports = steel(port(-L/2+0.25, 0.95, 0.5) + port(L/2-0.25, 0.95, 0.5))
+spars = steel([tube([(s*3.45,0,1.5), (s*3.35,0,2.85)], r=0.06, segs=6) | rot(k*45,0,0) for s in [-1,1] for k in range(8)])
+packs = foil([box(0.8, 0.5, 0.3, at=(s*4.2,0,1.55)) | rot(k*90+45,0,0) for s in [-1,1] for k in range(4)])
+panes = glass([cyl(r=0.34, h=0.16, segs=16, axis="y", at=(0,s*(R-0.06),0)) for s in [-1,1]])
+bars = rails([rail(s*4.2,a,1.56,0.7) for s in [-1,1] for a in [0,90,-90]])
+stand = dark(cradle(-1.7, R) + cradle(1.7, R))
