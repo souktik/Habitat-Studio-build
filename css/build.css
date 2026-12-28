@@ -1,0 +1,141 @@
+/* The Build screens Systems, Interior, Component library and Air and water loop, inside the frame. */
+[data-look=ice] :is(.good,.link,.missing){color:var(--good)}
+[data-look=ice] .link{min-width:0;min-height:0;font-size:inherit;font-weight:inherit;text-decoration:none;color:var(--focus)}
+[data-look=ice] .missing{color:var(--miss)}
+.norail{grid-template-columns:minmax(0,1fr)}
+.panel-left .figures,.panel-left .figures tbody{display:block}
+.panel-left .figures tr{display:grid;grid-template-columns:1fr auto;padding:4px 6px;border-bottom:1px solid var(--line)}
+.panel-left .figures tr:last-child{border-bottom:0}
+.panel-left .figures :is(th,td){padding:0;border:0;width:auto}
+.panel-left .figures th{grid-column:1/-1}
+.panel-left .figures td:nth-child(2){padding:0;text-align:left}
+
+/* Systems: the list of functions and the choices. */
+.fnlist{margin:0;padding:4px 6px;list-style:none}
+.leaf.two{min-height:36px;padding:1px 6px}
+.leaf.two .leafname>span{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:15px}
+.leaf.two .leafname>span:first-child{font-size:13px;line-height:17px;font-weight:500}
+[data-look=ice] .leaf .good .icon{color:var(--good)}
+.leaf .missing .icon{color:var(--miss)}
+.panel-left .panelfoot .btn{padding:0 6px}
+.options{display:flex;flex-direction:column;gap:4px}
+.option{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--solid)}
+.option.on{border-color:var(--focus);background:var(--select)}
+.option>button:first-child{flex:1 1 0;display:flex;align-items:flex-start;gap:8px;min-width:0;min-height:var(--ctl);padding:5px 8px;border:0;border-radius:inherit;background:none;text-align:left}
+.option:not(.on)>button:first-child:hover{background:var(--over)}
+.option:not(.on)>button:first-child:active{background:var(--down)}
+.option button span span{display:block}
+.option .muted{font-size:12px}
+.optname{font-weight:500}
+.option .dot{width:14px;height:14px;margin-top:2px;border:1.5px solid var(--edge);border-radius:50%;background:var(--solid)}
+.option.on .dot{border:4.5px solid var(--focus)}
+.option .tag{margin-right:8px}
+.amount .number{flex:0 0 150px}
+.line.amount>.muted{flex:1 1 0}
+.said{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.keepscroll>.said{padding:4px 12px 8px}
+.said>.muted{font-size:12px;min-width:0}
+.lesson summary{display:flex;align-items:center;gap:4px;min-height:var(--ctl);border-radius:var(--r-ctl);color:var(--focus);font-weight:500;cursor:pointer;list-style:none}
+.lesson summary::-webkit-details-marker{display:none}
+.lesson summary:hover{background:var(--over)}
+.lesson[open] summary .icon{transform:rotate(90deg)}
+.keepscroll>.lesson{padding:0 12px 6px;border-top:1px solid var(--line)}
+.lesson .said+.said{margin-top:6px}
+
+/* A view with a bar on top, clear of the panels: Interior and the library. */
+.board{display:flex;flex-direction:column;gap:8px;height:100%;padding:8px calc(var(--in-r,0px) + 8px) 8px 8px;background:var(--plan)}
+.splitbar{flex:none;display:flex;align-items:center;gap:8px;min-height:var(--ctl);white-space:nowrap}
+.splitbar .choice{flex:none}
+.splitbar .choice button{padding:0 10px}
+.push{flex:1 1 0}
+.board>p{flex:none;font-size:12px}
+.nothing{grid-column:1/-1;margin:auto;padding:24px;text-align:center}
+.nothing .btn{margin-top:12px}
+
+/* Interior */
+.panes{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;min-height:0}
+.pane{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--solid)}
+.panes>.nothing{grid-column:1/-1}
+[data-look=ice] .plan.floor{height:100%;border-radius:0;background:var(--solid)}
+[data-look=ice] .plan.floor .lines{stroke:#E1E8EE}
+.plan .deck{fill:var(--plan);stroke:var(--text);stroke-width:2.5px;vector-effect:non-scaling-stroke}
+.plan .aisle{fill:var(--select);fill-opacity:.55;pointer-events:none}
+[data-look=ice] .plan.floor .body{fill:color-mix(in srgb,var(--tint) 60%,#fff);stroke:var(--text);stroke-width:1px}
+[data-look=ice] .plan.floor .body.shelter{fill-opacity:.3;stroke:var(--focus);stroke-dasharray:7 4}
+.plan .name{fill:var(--text);font-weight:500;text-anchor:middle;pointer-events:none}
+.plan .rings{fill:none;pointer-events:none}
+.plan .rings rect{stroke:none;vector-effect:non-scaling-stroke}
+.plan .ring.bad .red{stroke:var(--miss);stroke-width:3px}
+.plan .ring.on .white{stroke:var(--focus);stroke-width:3px}
+.pane .empty{left:50%;width:min(320px,calc(100% - 24px))}
+.score{display:flex;align-items:baseline;gap:8px}
+.score strong{font-size:20px;line-height:24px;font-weight:600}
+.score .tag{margin-left:auto}
+.track.still{position:relative;top:0;display:block;height:4px;margin:4px 0}
+.track.still.bad i{background:var(--warn)}
+.checks,.palette{margin:0;padding:0;list-style:none}
+.checks li{display:grid;grid-template-columns:16px 1fr auto;gap:8px;padding:3px 0;font-size:12px}
+.palette{margin:0 -6px}
+.palette .leaf{padding:0 6px}
+.palette .leaf:disabled{color:var(--edge)}
+.swatch{flex:none;width:12px;height:12px;border:1px solid var(--edge);border-radius:3px}
+
+/* Component library */
+.search{position:relative;flex:0 1 260px;min-width:120px}
+.search .icon{position:absolute;left:8px;top:calc(50% - 8px);color:var(--muted);pointer-events:none}
+.search .input{width:100%;padding-left:30px}
+.search .input::placeholder{color:var(--muted);opacity:1}
+.parts{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:8px;align-content:start}
+.parttile{display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 8px;padding:8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--solid);text-align:left}
+.parttile:hover{border-color:var(--edge)}
+.parttile:active{background:var(--well)}
+.parttile.on{border-color:var(--focus);background:var(--select)}
+.parttile .partpic{width:72px;height:60px}
+.tiletext{display:flex;flex-direction:column;font-size:12px;line-height:16px}
+.tiletext>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tiletext .tilename{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;font-weight:600;line-height:16px}
+.tilestate{display:flex;justify-content:space-between;gap:8px;margin-top:auto;font-weight:500}
+.inbase{color:var(--text)}
+.tilefigures{grid-column:1/-1;display:flex;gap:14px;margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.tilefigures .muted{font-weight:400}
+.partpic path{vector-effect:non-scaling-stroke}
+.partpic .body{fill:#DCE6F2;stroke:var(--text);stroke-width:1.2px}
+.partpic .lines{fill:none;stroke:var(--muted);stroke-width:1px}
+.partpic .acc{fill:var(--action)}
+.partpic .person{fill:none;stroke:var(--focus);stroke-width:1.5px}
+.keepscroll>.partpic{display:block;width:calc(100% - 24px);height:132px;margin:0 12px 10px;border-radius:var(--r-ctl);background:var(--well)}
+.line.sizes>:first-child,.line.mine>:first-child{flex:1 1 0}
+.sizes .number{flex:0 0 140px}
+.sizes output{flex:1 1 0;align-self:center;text-align:center;font-weight:500}
+.btn[aria-disabled=true]{border-color:var(--line);background:var(--well);color:var(--muted);cursor:default}
+
+/* Air and water loop */
+.loopview{height:100%;padding:12px calc(var(--in-r,0px) + 12px) 36px calc(var(--in-l,0px) + 12px);background:var(--plan)}
+.loopwrap{display:flex;align-items:center;justify-content:center;height:100%}
+.loop{display:block;width:100%;height:100%;max-width:1050px;max-height:650px} /* larger, its words would outgrow the rest of the page */
+.loop .flow.slow{animation-duration:2.4s}
+.loop .off{stroke:var(--edge)}
+.loop .off .tip{fill:var(--edge)}
+.loop text{fill:var(--text);font-size:12px}
+.loop .amount{font-weight:600;paint-order:stroke;stroke:var(--plan);stroke-width:5px;stroke-linejoin:round}
+.loopbox{cursor:pointer;outline:0}
+.loopbox rect{fill:var(--solid);stroke-width:2px}
+.loopbox.absent rect{fill:var(--plan);stroke:var(--edge);stroke-width:1.5px;stroke-dasharray:5 4}
+.loopbox:hover rect{fill:var(--well)}
+.loopbox.on rect{fill:var(--select);stroke:var(--focus);stroke-width:3px}
+.loopbox:focus-visible rect{stroke:var(--focus);stroke-width:4px}
+.loop .boxname{font-size:13.5px;font-weight:600}
+.loop :is(.boxline,.absent .boxname){fill:var(--muted)}
+.loopsays p+p{color:var(--muted)}
+
+@media (pointer:coarse){.leaf.two{min-height:44px}}
+@media (max-width:860px){
+.board{flex:none;height:auto}
+.splitbar{flex-wrap:wrap}
+.panes{flex:none;grid-template-columns:minmax(0,1fr)}
+.pane{height:46vh}
+.parts{flex:none;height:62vh}
+.loopview{height:auto;padding:8px;overflow-x:auto}
+.loopwrap{justify-content:flex-start}
+.loop{min-width:620px;height:auto}
+}

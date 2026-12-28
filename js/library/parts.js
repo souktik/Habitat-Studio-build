@@ -5,7 +5,8 @@ import { MOST, addModule, edit, removeModule } from '../studio/edit.js';
 const { tech, params, size } = E.LIBRARY;
 const SHELLS = ['module', 'inflatable', 'origami', 'airlock']; // these become modules; everything else goes on the equipment list
 const MOST_OF_ONE = 40; // of one kind of equipment
-export const TINT = { Flown: '#A9D18E', 'In development': '#D0E3FF', Concept: '#FFB86B', Paused: '#9AA3B8', Cancelled: '#FF8A9E', Game: '#C9D3D6' };
+export const LOOK = { Flown: 'good', 'In development': 'link', Concept: 'warn', Paused: 'muted', Cancelled: 'missing', Game: 'muted' }; // class of the word
+export const plain = (text) => text.replaceAll(' · ', ', ');
 export const PERSON = 'M-1.06 -1.63a0.16 0.16 0 1 0 0.32 0a0.16 0.16 0 1 0 -0.32 0ZM-0.9 -1.47L-0.9 -0.75M-0.9 -0.75L-1.17 0M-0.9 -0.75L-0.63 0M-1.25 -0.95L-0.9 -1.32M-0.9 -1.32L-0.55 -0.95'; // a person 1.8 m tall, 0.9 m left of the drawing
 // The function under Systems that does the same work in the simulation.
 const SAME_WORK = { air: 'air', o2: 'air', water: 'water', wtank: 'water', food: 'food', solar: 'power', battery: 'power', fission: 'power', radiator: 'heat', suit: 'exit', isru: 'isru' };
@@ -35,12 +36,18 @@ function massInBase(part, n) {
 export function inBase(c) {
   const { mods, kit } = E.layout(c), all = E.moduleSpec(c).all, find = (id) => tech.find((t) => t.id === id);
   return [
-    ...mods.map((m, i) => ({ id: m.part, key: m.id, n: 1, name: `${m.id} · ${m.name}`, mass: m.part && all[i].hull, module: true })).filter((x) => find(x.id)),
+    ...mods.map((m, i) => ({ id: m.part, key: m.id, n: 1, name: `${m.id} ${m.name}`, mass: m.part && all[i].hull, module: true })).filter((x) => find(x.id)),
     ...kit.filter((k) => find(k.id)).map((k) => {
       const part = find(k.id), n = countKey(part) ? k.n : 1;
       return { id: k.id, key: k.id, n, name: nameOf(part) + (n > 1 ? ` × ${n}` : ''), mass: massInBase(part, n) };
     })
   ];
+}
+
+// The few figures on a tile: mass, volume and power, or what a lander carries. Only what is known; tags and sources are in the inspector.
+export function tileFigures(part) {
+  const { mass, vol, out } = size(part, usual(part)), of = (test) => (out.find(([name]) => test.test(name)) || [])[1], power = of(/^(Average power|Power, day)/), drawn = of(/^Power drawn/), carries = of(/^Per flight/), launch = of(/^Launch mass/);
+  return [mass ? E.format.tonnes(mass) : launch && `${launch} at launch`, vol && `${E.format.number(Math.round(vol))} m³`, power && `makes ${power}`, drawn && `uses ${drawn}`, carries && `lands ${carries}`].filter(Boolean);
 }
 export const countIn = (list, part) => list.filter((x) => x.id === part.id).reduce((sum, x) => sum + x.n, 0);
 

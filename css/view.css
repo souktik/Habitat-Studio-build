@@ -1,5 +1,5 @@
 /* What fills the middle of the frame: the site plan and the 3D view, and the small things that lie on them. */
-[data-look=ice] .view>.plan{width:100%;height:100%;border-radius:0;background:#F6F9FB}
+[data-look=ice] .view>.plan{width:100%;height:100%;border-radius:0;background:var(--plan)}
 [data-look=ice] .plan .lines{stroke:#D5DFE8}
 [data-look=ice] .plan .lines.fine{stroke:#E8EEF3}
 [data-look=ice] .plan .item{fill:color-mix(in srgb,var(--tint) 45%,#fff);stroke:var(--text);stroke-width:1px}
@@ -9,7 +9,7 @@
 [data-look=ice] .plan.site .item:focus-visible,[data-look=ice] .plan.site :focus-visible .body{stroke:var(--focus);stroke-width:4px}
 .plan.site [data-key]:hover .body,.plan.site .item:hover{stroke:var(--focus)}
 .plan .seams{fill:none;stroke:var(--text);stroke-opacity:.35;stroke-width:1px;vector-effect:non-scaling-stroke}
-[data-look=ice] .plan .texts{fill:var(--text);font-weight:500;paint-order:stroke;stroke:#F6F9FB;stroke-width:3px;stroke-linejoin:round}
+[data-look=ice] .plan .texts{fill:var(--text);font-weight:500;paint-order:stroke;stroke:var(--plan);stroke-width:3px;stroke-linejoin:round}
 [data-look=ice] .plan .texts text{vector-effect:non-scaling-stroke}
 [data-look=ice] .plan .texts .id{fill:var(--text);font-weight:600;stroke:none}
 .joint{cursor:pointer}

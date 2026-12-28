@@ -4,15 +4,15 @@ import { s, clear } from '../dom.js';
 import { keepInside, problems } from './rooms.js';
 import { snap } from './shapes.js';
 
-const STEP = 0.1, TOUCH = 44, EDGE = 0.4; // metres in one move; pixels a finger needs; metres kept free around the floor
+const STEP = 0.1, TOUCH = 44, EDGE = 0.4, READ = 10; // metres in one move; pixels a finger needs; metres kept free around the floor; the smallest words in pixels
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 const n = (v) => +v.toFixed(3);
 export const shortName = (name) => name.replace(' rack', '').replace('Crew quarters', 'Bunk').replace(' table', '').replace(' station', '').replace(' removal', '');
 
 // Text size in pixels that fits in a box of w × h pixels, or 0 if it would be too small to read.
-export function textSize(words, w, h) {
+export function textSize(words, w, h, least = 7.5) {
   const size = Math.min(14, (w - 6) / (words.length * 0.62), h - 4);
-  return size >= 7.5 ? size : 0;
+  return size >= least ? size : 0;
 }
 
 // deck: { mod, dk, floor, items (on this deck) }. ui.sel is the chosen item.
@@ -53,11 +53,11 @@ export function floorPlan(app, deck, ui, on) {
   function itemShape(item) {
     const kind = E.INTERIOR[item.t], { w, h } = E.itemRect(item), shelter = item.t === 'shelter', words = shortName(kind.name);
     const box = (grow, attrs) => s('rect', { x: n(-w / 2 - grow), y: n(-h / 2 - grow), width: n(w + 2 * grow), height: n(h + 2 * grow), rx: 0.08, ...attrs });
-    const turned = !shelter && h > w * 1.3, size = shelter ? textSize(words, w / u, 20) : textSize(words, (turned ? h : w) / u, (turned ? w : h) / u);
+    const turned = !shelter && h > w * 1.3, size = shelter ? textSize(words, w / u, 20, READ) : textSize(words, (turned ? h : w) / u, (turned ? w : h) / u, READ);
     // Berths stand inside the shelter, so its name goes on the side that faces the walkway.
     const at = shelter ? (item.y > 0 ? h / 2 - 0.32 * size * u - 3 * u : -h / 2 + 0.95 * size * u + 3 * u) : 0.35 * size * u;
     const label = size > 0 && s('text', { y: n(at), 'font-size': n(size * u), transform: turned ? 'rotate(-90)' : null, class: shelter ? 'name shelter' : 'name' }, words);
-    const top = s('g', { 'data-key': item.id, tabindex: 0, role: 'button', 'aria-label': kind.name, 'aria-pressed': item.id === ui.sel }, s('title', null, kind.name),
+    const top = s('g', { 'data-key': item.id, style: { '--tint': kind.color }, tabindex: 0, role: 'button', 'aria-label': kind.name, 'aria-pressed': item.id === ui.sel }, s('title', null, kind.name),
       box(0, { class: 'body' + (shelter ? ' shelter' : ''), fill: kind.color }), label);
     const pad = s('rect', { x: n(-Math.max(w, TOUCH * u) / 2), y: n(-Math.max(h, TOUCH * u) / 2), width: n(Math.max(w, TOUCH * u)), height: n(Math.max(h, TOUCH * u)), class: 'pad', 'data-key': item.id });
     const ring = s('g', { class: 'ring' }, shelter && box(0, { class: 'dashes' }), box(1.5 * u, { class: 'red' }), box(-1.5 * u, { class: 'white' }));

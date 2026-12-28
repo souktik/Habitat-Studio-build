@@ -1,7 +1,7 @@
 // The inspector beside the site plan and the 3D view: the chosen module, connector or equipment, or the whole base.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
-import { button, choice, figures, iconButton, line, notice, number, select, toggle } from '../frame/controls.js';
+import { button, choice, figures, head, iconButton, line, notice, number, part, select, toggle } from '../frame/controls.js';
 import { check, noLander } from './checks.js';
 import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, moduleName, removeChosen, thingOf } from './chosen.js';
 import * as edit from './edit.js';
@@ -10,8 +10,7 @@ import { gapBetween } from './shapes.js';
 const FAR = 300; // metres, as in edit.js
 const kinds = () => Object.keys(E.CONNECTORS).map((t) => [t, jointName(t)]);
 const count = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
-const part = (name, ...body) => h('section', { class: 'part', 'aria-label': name }, h('h3', null, name), body);
-const head = (app, name, under) => h('div', { class: 'insphead' }, h('div', null, h('h2', null, name), under && h('p', { class: 'muted' }, under)), chosen.key && iconButton('x', 'Clear the choice', () => choose(app, null), { tip: 'left' }));
+const headOf = (app, name, under) => head(name, under, chosen.key && (() => choose(app, null)));
 
 function placeOf(app, key, { x, y }) {
   const to = (nx, ny) => edit.moveTo(app, key, nx, ny);
@@ -70,8 +69,8 @@ function baseBody(app, all) {
 export function inspector(app, all) {
   const { mod, link, item } = current(all), full = all.mods.length >= edit.MOST, name = 'Inspector';
   const remove = button('Delete', () => removeChosen(app), { sign: 'trash-2', class: 'btn danger' });
-  if (mod) return { name, of: mod.id, body: [head(app, mod.id, moduleName(mod) + (mod.type === 'airlock' || mod.name ? '' : ' module')), moduleBody(app, mod, all)], foot: [button('Duplicate', () => addModule(app, mod.type, mod), { sign: 'copy', disabled: full }), remove] };
-  if (link) return { name, of: link.key, body: [head(app, `${link.a} to ${link.b}`, jointName(link.t)), linkBody(app, link, all)], foot: remove };
-  if (item) return { name, of: item.key, body: [head(app, thingOf(item).name, 'Outside equipment'), itemBody(app, item)] };
-  return { name, body: [head(app, 'Base', all.mods.length ? `${count(all.mods.length, 'module')}, ${count(all.links.length, 'connector')}, ${count(all.outside.length, 'item')} outside` : 'Nothing built yet'), baseBody(app, all)] };
+  if (mod) return { name, of: mod.id, body: [headOf(app, mod.id, moduleName(mod) + (mod.type === 'airlock' || mod.name ? '' : ' module')), moduleBody(app, mod, all)], foot: [button('Duplicate', () => addModule(app, mod.type, mod), { sign: 'copy', disabled: full }), remove] };
+  if (link) return { name, of: link.key, body: [headOf(app, `${link.a} to ${link.b}`, jointName(link.t)), linkBody(app, link, all)], foot: remove };
+  if (item) return { name, of: item.key, body: [headOf(app, thingOf(item).name, 'Outside equipment'), itemBody(app, item)] };
+  return { name, body: [headOf(app, 'Base', all.mods.length ? `${count(all.mods.length, 'module')}, ${count(all.links.length, 'connector')}, ${count(all.outside.length, 'item')} outside` : 'Nothing built yet'), baseBody(app, all)] };
 }

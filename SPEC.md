@@ -6,11 +6,13 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 
 ## Screens (top bar, in this order)
 1. Site: pick site, crew, stay. Orbital image, what the base must cover.
-2. Build, four tabs:
-   - Systems: the 12 functions, one choice panel each, a short lesson the first time a part is added, live mass, power, heat, dose and room per person.
-   - Design studio: Site plan (add, drag, turn, resize, connect pressure shells; make them mobile; move outside items) · Interior (2D floor plan by module and deck beside a live 3D cutaway; drag systems and rooms; layout score; auto-arrange) · 3D view.
-   - Component library: 62 technologies, filters, drawing, editable parameters, sources, "add to my base".
-   - Air and water loop diagram.
+2. Build, six views:
+   - Systems: the 12 functions with their status in a list, the base in 3D, the choices of one function in the inspector, and a short lesson the first time a part is added.
+   - Site plan: add, drag, turn, resize and connect pressure shells; make them mobile; move outside items.
+   - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; layout score; Arrange all.
+   - 3D view: the whole base on its site.
+   - Component library: 62 technologies as tiles, search and a menu of kinds; sizes, sources and "Add to my base" in the inspector.
+   - Air and water loop: the diagram, with what is lost and what must be resupplied.
 3. Simulate: day slider, events on/off, failure test, large graphs.
 4. Share: design review, pictures, build film (MP4), PDF report, design file (save/open).
 5. Launch (plan the mission): the player builds their own bat chart (vehicle flights through Earth, orbit and surface), with templates, cargo loading, checks, PNG and PDF export. Never call this step optional.
@@ -42,7 +44,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - Top bar 44 px: name and Beta, the five steps, undo, redo, Follow, Back, Next. Under it, on Build, a row of 36 px with the views, the mission, and a button for each side panel.
 - Left: tool rail 40 px, then the model tree 230 px (or the screen's own list). Middle: the view, which also runs on under the panels. Right: inspector 300 px. Bottom: status bar 30 px.
 - Status bar: mass, power, heat, radiation, room, warnings. Every gauge has its limit at the same place on the upper edge of the bar; a press opens the source. This is the one distinctive element; everything else stays quiet.
-- A tool that does nothing yet is not shown.
+- A tool that does nothing yet is not shown. A screen without tools or without a list of its own leaves out the rail or the left panel.
 
 ## Look: light ice (css/tokens.css has every value)
 - Background #EAF0F5. Panels over the view are frosted: white at 90% (never under 82%) with 16 px blur; tables, fields and numbers on solid white. Text #12202E, secondary #4A5D70. Main action #A9D18E with dark text. Selection #D0E3FF with border #1F5FBF. Focus and links #1F5FBF. Warning #8A5200. Missing #B3263E. Contrast 4.5:1 or better, also over the black lunar sky.
@@ -53,7 +55,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - Screens that are not in the frame yet keep the first dark look (css/theme.css) until their stage.
 
 ## File map
-index.html · css/tokens.css, frame.css, controls.css, view.css (new look) · css/theme.css, launch.css (first look) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
+index.html · css/tokens.css, frame.css, controls.css, view.css, build.css (new look) · css/theme.css, launch.css (first look) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
 js/screens/: site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
 js/three/: viewer.js (renderer, camera, lights), world.js (terrain and sky per site), base.js (build a base from E.layout), models.js (load GLB), film.js
 js/charts/: graphs.js, batchart.js, loopchart.js · js/export/: files.js (download), report.js, film-export.js

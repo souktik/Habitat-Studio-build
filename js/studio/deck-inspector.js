@@ -1,0 +1,62 @@
+// The inspector beside the floor plan: the chosen item, or the deck with the layout score and everything that can be added to it.
+import * as E from '../../core/engine.js';
+import { h } from '../dom.js';
+import { icon } from '../icon.js';
+import { button, figures, head, notice, number, part } from '../frame/controls.js';
+import { sourceTag } from '../source.js';
+import * as rooms from './rooms.js';
+
+const GOOD = 70; // a good layout, out of 100
+let details = false; // whether the lines of the score are open, kept while the page is open
+
+export const nameOf = (item) => E.INTERIOR[item.t].name;
+export const deckName = (mod, dk) => `${mod.id}, deck ${dk + 1}`;
+
+function itemPanel(app, { mod, dk, floor }, item, why, act) {
+  const { w, h: deep } = E.itemRect(item), name = nameOf(item), far = (all) => +(all / 2).toFixed(1);
+  const place = (word, value, all, put) => number(word, value, { step: 0.1, unit: 'm', low: -far(all), high: far(all) }, put);
+  return {
+    name: 'Inspector', of: item.id, foot: [button('Turn', () => act.turn(item.id), { sign: 'rotate-cw' }), button('Delete', () => act.remove(item.id), { sign: 'trash-2', class: 'btn danger' })],
+    body: [head(name, deckName(mod, dk), () => act.tap(null)), why && h('div', { class: 'part' }, notice(false, `This item ${why}.`)),
+      part('Place on the floor', place('Along', item.x, floor.L, (x) => act.move(item.id, x, item.y)), place('Across', item.y, floor.W, (y) => act.move(item.id, item.x, y)), h('p', { class: 'muted' }, 'Measured from the middle of the deck.')),
+      part('Figures', figures([['Size', `${w} × ${deep} m`, 'estimate', 'est'], ['Floor area', `${(w * deep).toFixed(1)} m²`, 'calculated', 'calc']]))]
+  };
+}
+
+function scorePart(app) {
+  const { score, rows } = E.layoutScore(app.c), ok = score >= GOOD;
+  return part('Layout score of the whole base',
+    h('div', { class: 'score' }, h('strong', { class: ok ? 'good' : 'warn' }, score), h('span', { class: 'muted' }, `of 100. ${GOOD} or more is good.`), sourceTag('estimate', 'est', 'Layout score')),
+    h('span', { class: 'track still' + (ok ? '' : ' bad'), style: { '--fill': score + '%', '--limit': GOOD + '%' } }, h('i'), h('b')),
+    h('details', { class: 'lesson', open: details, onToggle: (event) => { details = event.target.open; } }, h('summary', null, icon('chevron-right', 14), 'What counts'),
+      h('ul', { class: 'checks' }, rows.map((r) => h('li', { 'aria-label': `${r.ok ? 'Done' : 'Not yet'}: ${r.text}, ${r.pts} of ${r.max}` }, h('span', { class: r.ok ? 'good' : 'muted' }, icon(r.ok ? 'circle-check' : 'minus')), h('span', null, r.text), h('span', { class: 'muted' }, `${r.pts}/${r.max}`))))));
+}
+
+// What the base needs comes first, in the engine's order; then the rest.
+function palette(app, all, add) {
+  const need = new Map(E.interiorNeeds(app.c)), full = all.length >= rooms.MOST_ITEMS, kinds = Object.values(E.INTERIOR);
+  const row = (kind) => {
+    const have = all.filter((i) => i.t === kind.id).length, want = need.get(kind.id) || 0;
+    return h('li', null, h('button', { type: 'button', class: 'leaf', 'data-item': kind.id, 'data-keep': kind.id, disabled: full, 'aria-label': `Add: ${kind.name}, ${have} placed${want ? `, ${want} needed` : ''}`, onClick: () => add(kind) },
+      h('span', { class: 'swatch', style: { background: kind.color } }), h('span', { class: 'leafname' }, kind.name), h('span', { class: have < want ? 'warn' : 'muted' }, want ? `${have} of ${want}` : have || ''), icon('plus', 14)));
+  };
+  const list = (rows) => h('ul', { class: 'palette' }, rows.map(row));
+  return [part('Add what the base needs', full && notice(false, `A base can hold ${rooms.MOST_ITEMS} items.`), list([...need.keys()].map((id) => E.INTERIOR[id]).filter(Boolean))),
+    part('Add something else', list(kinds.filter((kind) => !need.has(kind.id))))];
+}
+
+// deck: { mod, dk, floor, items }. info: { all (items of the base), wrong, lost, note: { ok, text } }. act: what the buttons do.
+export function deckInspector(app, deck, sel, { all, wrong, lost, note }, act) {
+  if (sel) return itemPanel(app, deck, sel, wrong.get(sel.id), act);
+  const { mod, dk, floor, items } = deck, elsewhere = new Map(), fits = floor.decks > 0;
+  all.filter((i) => wrong.has(i.id)).forEach((i) => { const key = `${i.m}/${i.dk}`; elsewhere.set(key, [...(elsewhere.get(key) || []), i]); });
+  const faults = [...elsewhere].map(([key, list]) => { const [m, k] = key.split('/'); return h('button', { type: 'button', class: 'btn', onClick: () => act.show(m, +k, list[0].id) }, `Show ${list.length} on ${m}, deck ${+k + 1}`); });
+  return {
+    name: 'Inspector', of: `${mod.id} ${dk}`, foot: button('Clear this deck', act.clear, { sign: 'trash-2', class: 'btn danger', disabled: !items.length }),
+    body: [head(fits ? deckName(mod, dk) : mod.id, fits ? `${items.length} ${items.length === 1 ? 'item' : 'items'} here, ${all.length} in the whole base` : 'An airlock has no deck to fit out'),
+      (note || lost.length > 0 || faults.length > 0) && h('div', { class: 'part', role: 'status' }, note && notice(note.ok, note.text),
+        lost.length > 0 && [notice(false, `${lost.length} ${lost.length === 1 ? 'item stands' : 'items stand'} on a deck that is no longer there.`), button('Remove them', act.dropLost)],
+        faults.length > 0 && [notice(false, 'Outlined in red: items that do not fit, overlap, or block the walkway.'), h('div', { class: 'btns' }, faults)]),
+      scorePart(app), fits && palette(app, all, act.add)]
+  };
+}

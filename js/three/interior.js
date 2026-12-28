@@ -14,6 +14,8 @@ const paint = (color, roughness, more) => { const m = new MeshStandardMaterial({
 const PAINT = {
   floor: paint('#4A5570', 0.85), line: paint('#66728F', 0.85), aisle: paint('#7F8CAD', 0.8), edge: paint('#D0E3FF', 0.5),
   wall: paint('#B4C4E2', 0.4, { transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false }),
+  // The same for the light screen of Interior. The build film keeps the dark ones above.
+  light: { floor: paint('#B9C6D2', 0.9), line: paint('#98A9B8', 0.9), aisle: paint('#8FB4E3', 0.8), edge: paint('#4A5D70', 0.5), wall: paint('#8FA6BC', 0.4, { transparent: true, opacity: 0.18, side: DoubleSide, depthWrite: false }) },
   shirt: paint('#5F86C9', 0.85), trousers: paint('#2B3550', 0.9), skin: paint('#B98A6B', 0.7), hair: paint('#2A211D', 0.9)
 };
 
@@ -29,7 +31,7 @@ function makeRoom(renderer) {
   lamp.position.set(-0.35, 0.85, 0.4);
   group.add(lamp, lamp.target, new HemisphereLight('#DCE6FF', '#4A5168', 0.9));
   return {
-    group, soil: null, fog: null, background: new Color('#10182A'), environment: reflections(renderer, ROOM),
+    group, soil: null, fog: null, background: new Color('#DCE6EE'), environment: reflections(renderer, ROOM),
     fit(reach) {
       const half = reach + 1;
       lamp.position.setLength(half * 3);
@@ -43,7 +45,7 @@ const slab = (w, h, d, x, y, z) => new BoxGeometry(w, h, d).translate(x, y, z);
 const plain = (thing) => { thing.castShadow = false; return thing; };
 
 // Floor, walkway, lines every metre and walls. The walkway is the one on the floor plan.
-function room({ round, r, L, W }) {
+function room({ round, r, L, W }, PAINT) {
   const out = new Group();
   if (round) {
     const at = r + THICK / 2, turn = (thing) => { thing.rotation.x = Math.PI / 2; return thing; };
@@ -101,12 +103,13 @@ function nameGroups(things, labels) {
   });
 }
 
-// Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y) moves one fitting; false if it is not on this deck.
-export function buildDeck({ floor, items }) {
+// light: for a light screen. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y) moves one fitting; false if it is not on this deck.
+export function buildDeck({ floor, items }, light) {
   const group = new Group(), labels = [], things = new Map(), spot = standAt(floor, items);
-  group.add(room(floor));
+  group.add(room(floor, light ? PAINT.light : PAINT));
   items.forEach((item) => {
     const thing = { t: item.t, r: item.r, ...fitting(item) };
+    thing.node.userData.key = item.id;
     stand(thing, item.x, item.y);
     group.add(thing.node);
     things.set(item.id, thing);
@@ -133,5 +136,5 @@ export function buildDeck({ floor, items }) {
 // What the viewer needs to show one deck (see viewer.js, set).
 export function deckPicture(deck) {
   const { mod, dk, floor, items } = deck, of = `deck ${mod.id} ${dk}`;
-  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map((i) => 'int_' + i.t))], looks: JSON.stringify([of, floor, items]), build: () => buildDeck(deck) };
+  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map((i) => 'int_' + i.t))], looks: JSON.stringify([of, floor, items]), build: () => buildDeck(deck, true) };
 }

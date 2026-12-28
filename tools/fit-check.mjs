@@ -1,6 +1,6 @@
 // Opens every finished screen in Chromium at four window sizes and fails if the page scrolls, a control is cut off or covered, or the console shows an error.
 //   npm install --no-save playwright      (once, if it is not on the computer; for testing only)
-//   node tools/fit-check.mjs              add a folder to save a picture of each screen there
+//   node tools/fit-check.mjs              add a folder to save a picture of each screen there, or --only=loop to look at one screen while you work on it
 // 3D is drawn in software here, so this says nothing about speed.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -9,9 +9,18 @@ import { extname } from 'node:path';
 import * as E from '../core/engine.js';
 
 // The finished screens: add one here when its stage in PLAN.md is done.
-const SCREENS = ['build/studio-plan', 'build/studio-view'];
+// Each has the states to look at after the first picture: [name, what to press, and what then shows that it worked]. Interior is arranged first, so that it has items.
+const CLOSE = '.insphead .iconbtn', BASE = [['module', '[data-leaf=M1]', CLOSE], ['outside', '[data-leaf=radiator]', CLOSE]];
+const SCREENS = {
+  'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
+  'build/studio-plan': BASE,
+  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE]],
+  'build/studio-view': BASE.slice(0, 1),
+  'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]']],
+  'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']]
+};
 const SIZES = [[1280, 620], [1366, 650], [1440, 780], [1920, 950]], NARROW = [[1024, 700], [420, 860]]; // narrow: only sideways scrolling is checked at 420
-const home = new URL('../', import.meta.url), folder = process.argv[2], problems = [];
+const home = new URL('../', import.meta.url), folder = process.argv.slice(2).find((x) => !x.startsWith('--')), only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7), problems = [];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 
 let chromium;
@@ -40,9 +49,9 @@ function inspect(strict) {
   if (page.scrollHeight > H) wrong.push(`the page scrolls (${page.scrollHeight} px)`);
   const frame = document.getElementById('app');
   if (frame.scrollHeight > frame.clientHeight + 1) wrong.push(`the frame is too tall (${frame.scrollHeight} px)`);
-  for (const el of document.querySelectorAll('button,a,input,select,summary')) {
+  for (const el of document.querySelectorAll('button,a,input,select,summary,.loopbox')) {
     const style = getComputedStyle(el), box = el.getBoundingClientRect(), name = (el.getAttribute('aria-label') || el.textContent).slice(0, 50);
-    if (style.visibility === 'hidden' || !box.width || !box.height) continue;
+    if (style.visibility === 'hidden' || !box.width || !box.height || !el.checkVisibility()) continue; // the last: inside a closed fold
     if (el.scrollWidth > el.clientWidth + 1 && !el.matches('.iconbtn,input') && style.display !== 'inline') wrong.push(`the words of "${name}" are cut off`);
     let area = { left: 0, top: 0, right: W, bottom: H }, scrolls = false;
     for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
@@ -56,6 +65,7 @@ function inspect(strict) {
     if (box.left < area.left - 1 || box.right > area.right + 1 || box.top < area.top - 1 || box.bottom > area.bottom + 1) { wrong.push(`"${name}" is cut off`); continue; }
     if (scrolls) continue;
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (hit && W < 1280 && hit.closest('.panel-left,.panel-right')) continue; // an open drawer covers the view on purpose
     if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) wrong.push(`"${name}" is covered by ${hit.tagName.toLowerCase()}.${hit.getAttribute('class')}`);
   }
   return wrong;
@@ -63,7 +73,7 @@ function inspect(strict) {
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let looked = 0;
-// One window size with one base: every screen, with nothing chosen, a module and something outside.
+// One window size with one base: every screen, first as it opens and then in its other states.
 async function visit([width, height], kind, saved) {
   const strict = width > 860;
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: folder ? 2 : 1 }), page = await context.newPage();
@@ -72,9 +82,9 @@ async function visit([width, height], kind, saved) {
   page.on('console', (m) => { if (m.type() === 'error') fail('console: ' + m.text()); });
   page.on('pageerror', (error) => fail(error.stack || error));
   await page.addInitScript((text) => { if (!localStorage.length) localStorage.setItem('lasar-habitat-studio', text); }, saved);
-  for (const screen of SCREENS) {
+  for (const [screen, states] of Object.entries(SCREENS).filter(([name]) => name.includes(only))) {
     where = `${screen} ${width}x${height} ${kind}`;
-    const three = screen === 'build/studio-view', name = `${screen.replace('/', '-')}-${kind}-${width}x${height}`;
+    const three = /systems|studio-(view|interior)/.test(screen), name = `${screen.replace('/', '-')}-${kind}-${width}x${height}`;
     const look = async (state) => {
       where = `${screen} ${width}x${height} ${kind}${state}`;
       (await page.evaluate(inspect, strict)).forEach(fail);
@@ -84,25 +94,27 @@ async function visit([width, height], kind, saved) {
     await page.goto(address + '#' + screen);
     await page.waitForSelector('.statusbar .gauge', { state: 'attached' });
     await page.evaluate(() => document.fonts.ready);
-    if (three) await page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });
+    const ready = () => three && page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });
+    await ready();
     await look('');
-    if (kind === 'empty') continue;
-    for (const [state, pick] of [[', module', '[data-leaf=M1]'], [', outside', '[data-leaf=radiator]']]) {
-      if (three && state === ', outside') continue;
-      await page.evaluate((selector) => document.querySelector(selector).click(), pick);
-      await page.waitForSelector('.insphead .iconbtn', { state: 'attached' });
+    if (kind === 'empty' && states[0][0] !== 'power' && !/library|loop/.test(screen)) continue;
+    for (const [state, pick, proof] of states) {
+      // A press by code, so that something inside a closed drawer can be chosen too. Items of the floor plan listen to keys and to the pointer, not to clicks.
+      await page.evaluate((selector) => { const el = document.querySelector(selector); el.dispatchEvent(el.closest('.floor') ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) : new MouseEvent('click', { bubbles: true })); }, pick);
+      await page.waitForSelector(proof, { state: 'attached' });
+      await ready();
       if (three) await page.waitForTimeout(400);
-      await look(state);
+      await look(', ' + state);
     }
-    await page.evaluate(() => document.querySelector('.insphead .iconbtn').click());
+    await page.evaluate((selector) => { const button = document.querySelector(selector); if (button) button.click(); }, CLOSE);
   }
   await context.close();
 }
 const jobs = [...SIZES, ...NARROW].flatMap((size) => Object.entries(BASES).map(([kind, saved]) => () => visit(size, kind, saved)));
-await Promise.all([1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); })); // three at a time
+await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); })); // four at a time
 
 await browser.close();
 server.close();
 [...new Set(problems)].slice(0, 40).forEach((x) => console.log('FAIL', x));
-console.log(problems.length ? `fit-check: ${problems.length} problems` : `fit-check: all good (${looked} pictures of ${SCREENS.length} screens)`);
+console.log(problems.length ? `fit-check: ${problems.length} problems` : `fit-check: all good (${looked} pictures of ${Object.keys(SCREENS).length} screens)`);
 process.exit(problems.length ? 1 : 0);

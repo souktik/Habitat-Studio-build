@@ -55,7 +55,7 @@ function make() {
   function outline() {
     if (marked) { marked.removeFromParent(); marked = null; }
     const part = isMine() && at.options.chosen && base.group.children.find((x) => x.userData.key === at.options.chosen);
-    if (part) marked = mark(part);
+    if (part) marked = mark(part, at.options.deck ? 0.35 : 1);
   }
 
   // Distance and centre at which the whole base just fits, seen from the starting direction.

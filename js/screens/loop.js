@@ -1,42 +1,28 @@
-// Build > Air and water loop: the diagram, what a tapped box does, what is lost and what must be resupplied.
+// Build > Air and water loop: the diagram, what the chosen box does, what is lost and what must be resupplied.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
-import { sourceTag } from '../source.js';
-import { totals } from '../totals.js';
+import { button, figures, head, notice, part } from '../frame/controls.js';
+import { showInspector, workspace } from '../frame/workspace.js';
 import { loopChart } from '../charts/loopchart.js';
+import { redraw } from '../studio/chosen.js';
 import { airWaterLoop } from '../systems/loop.js';
 
 const KINDS = { P: 'published', E: 'estimate', K: 'calculated' };
-let chosen = 'crew'; // kept while the page is open
-
-const figure = ({ text, value, tag: [kind, src] }) => h('div', { class: 'fig' }, h('span', null, text, ' ', h('strong', null, value)), sourceTag(KINDS[kind], src, text));
-const list = (title, rows) => h('div', { class: 'panel' }, h('h2', null, title), rows.map(figure));
+const ui = { chosen: 'crew', focus: false }; // kept while the page is open
+const table = (rows) => figures(rows.map(({ text, value, tag: [kind, src] }) => [text, value, KINDS[kind], src]));
 
 export function render(root, app) {
-  const loop = airWaterLoop(app.c, app.result());
-  const card = h('div', { class: 'loopsays', role: 'status' });
-
-  function fill() {
-    const box = loop.boxes.find((x) => x.id === chosen), [lines, fn] = loop.says[chosen], part = E.FUNCTIONS.find((x) => x.id === fn);
-    chart.choose(chosen);
-    card.replaceChildren(h('div', { class: 'row wrap' }, h('strong', null, box.title),
-      h('div', { class: 'row' }, part && h('button', { type: 'button', class: 'link', onClick: () => { app.fn = fn; app.go('build', 'systems'); } }, `Change it in Systems: ${part.name}`), sourceTag('calculated', 'calc', box.title))),
-    h('p', null, lines[0]), h('p', null, lines[1]));
-  }
-  const chart = loopChart(loop, (id) => {
-    chosen = id;
-    fill();
-    card.scrollIntoView({ block: 'nearest' }); // in one column the words are below the picture
+  const loop = airWaterLoop(app.c, app.result()), box = loop.boxes.find((x) => x.id === ui.chosen), [lines, fn] = loop.says[ui.chosen], info = E.FUNCTIONS.find((x) => x.id === fn);
+  const chart = loopChart(loop, (id) => { Object.assign(ui, { chosen: id, focus: true }); showInspector(); redraw(app); });
+  chart.choose(ui.chosen);
+  const space = workspace(root, {
+    left: { name: 'Daily balance', body: [loop.note && h('div', { class: 'part' }, notice(false, loop.note)), part('Lost each day', table(loop.lost)), part('Must be resupplied', table(loop.supply))] },
+    right: { name: 'Inspector', of: ui.chosen, foot: info && button(`Change it in ${info.name}`, () => { app.fn = fn; app.go('build', 'systems'); }),
+      body: [head(box.title, box.off && 'Not in your base'), h('div', { class: 'part loopsays', role: 'status' }, lines.map((text) => h('p', null, text))), part('Figures behind this', table(loop.figures))] },
+    view: h('div', { class: 'loopview' }, chart.el), over: h('div', { class: 'viewnote' }, 'A normal day. Press a box to see what it does. Dashed boxes are not in your base.'), refit() {}
   });
-  fill();
-
-  root.append(h('div', { class: 'grid loopgrid' },
-    h('section', { class: 'col', 'aria-label': 'Air and water loop' },
-      h('div', { class: 'panel looppanel' },
-        h('div', { class: 'row wrap' }, h('h2', null, 'Air and water on a normal day'), sourceTag('calculated', 'calc', 'Daily amounts')),
-        h('div', { class: 'small muted' }, 'Tap a box to see what it does. Dashed grey boxes are not in your base.', h('span', { class: 'slidehint' }, ' Slide the picture sideways to see all of it.')),
-        card, chart.el), totals(app)),
-    h('aside', { class: 'col side', 'aria-label': 'About the loop' },
-      loop.note && h('div', { class: 'why small' }, loop.note, ' ', sourceTag('calculated', 'calc', 'Oxygen left out')),
-      list('Lost each day', loop.lost), list('Must be resupplied', loop.supply), list('Figures behind this', loop.figures))));
+  space.fit();
+  if (ui.focus) chart.focus(ui.chosen);
+  ui.focus = false;
+  return space.stop;
 }

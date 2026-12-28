@@ -20,7 +20,7 @@ function fit() {
   const { left, right } = inset();
   now.view.style.setProperty('--in-l', left + 'px');
   now.view.style.setProperty('--in-r', right + 'px');
-  document.querySelectorAll('[data-panel]').forEach((x) => { const panel = now.panels[x.dataset.panel]; x.hidden = !panel; x.setAttribute('aria-pressed', seen(panel)); });
+  document.querySelectorAll('[data-panel]').forEach((x) => { const panel = now.panels[x.dataset.panel]; x.hidden = !panel; x.setAttribute('aria-pressed', seen(panel)); if (panel) x.setAttribute('aria-label', panel.getAttribute('aria-label')); });
   now.refit();
 }
 
@@ -44,12 +44,13 @@ export function showInspector() { if (window.innerWidth < 1280 && window.innerWi
 
 const panel = (side, { name, body, foot, of }) => h('aside', { class: `glass panel-${side}`, 'aria-label': name }, h('div', { class: 'keepscroll', 'data-of': of }, body), foot && h('div', { class: 'panelfoot' }, foot));
 
-// parts: { tools: buttons of the rail (null makes a gap), left and right: { name, body, foot, of (what it is about; the list stays scrolled while this is the same) }, view: what fills the middle, over: small things on it, refit(): called when the free area changes }.
+// parts: { tools: buttons of the rail (null makes a gap; leave it out for a screen without tools), left and right: { name, body, foot, of (what it is about; the list stays scrolled while this is the same) }, view: what fills the middle, over: small things on it, refit(): called when the free area changes }.
 // Returns { inset, fit, stop }. Call fit() once the view can be drawn, and stop() on leaving.
 export function workspace(root, { tools, left, right, view, over, refit }) {
   const panels = { left: left && panel('left', left), right: right && panel('right', right) };
   const middle = h('div', { class: 'view' }, view, over, panels.left, panels.right);
-  root.append(h('div', { class: 'workspace' }, h('div', { class: 'toolrail', role: 'toolbar', 'aria-label': 'Tools', 'aria-orientation': 'vertical' }, tools.map((x) => x || h('span', { class: 'split' }))), middle));
+  const rail = tools && h('div', { class: 'toolrail', role: 'toolbar', 'aria-label': 'Tools', 'aria-orientation': 'vertical' }, tools.map((x) => x || h('span', { class: 'split' })));
+  root.append(h('div', { class: 'workspace' + (tools ? '' : ' norail') }, rail, middle));
   const mine = { view: middle, panels, refit };
   now = mine;
   window.addEventListener('resize', fit);
