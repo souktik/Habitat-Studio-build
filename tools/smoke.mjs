@@ -92,15 +92,15 @@ async function simulate(page, press) {
   if (!page.querySelector('.ok') || Number(slider().value) !== app.c.days) fail('Run did not end with a crew that survived');
   const switches = page.querySelectorAll('[role=switch]').length;
   for (let i = 0; i < switches; i += 1) { // the two dark spells at the pole share one switch
-    if (page.querySelectorAll('[role=switch]')[i].textContent === 'On') await press('[role=switch]', i);
+    if (page.querySelectorAll('[role=switch]')[i].getAttribute('aria-checked') === 'true') await press('[role=switch]', i);
   }
   if (!switches || !Object.values(app.c.off).some(Boolean)) fail('no event was switched off');
   await press('main button', named('Start test'));
-  await press('main button', named('Graphs'));
+  await press('[data-tab=graphs]', 0);
   if (page.querySelectorAll('.chart svg').length !== 6) fail('there are not six large graphs');
   if (page.querySelector('.mark')) fail('a switched off event is still marked on a graph');
-  page.querySelectorAll('.chart svg')[1].dispatchEvent(new window.MouseEvent('click', { clientX: 302, bubbles: true })); // half way along the 560 px graph
-  if (Number(slider().value) !== app.c.days / 2) fail(`tapping a graph went to day ${slider().value}`);
+  page.querySelectorAll('.chart svg')[1].dispatchEvent(new window.MouseEvent('click', { clientX: 46 + (560 - 46 - 12) / 2, bubbles: true })); // half way along the 560 px graph
+  if (Math.abs(Number(slider().value) - app.c.days / 2) > 1) fail(`tapping a graph went to day ${slider().value}`);
   app.update((c) => Object.assign(c, sample('pole', 4, 180, 'flawed')));
   await settle();
   const { day, why, fix } = app.result().fail;
@@ -174,9 +174,11 @@ try {
     await press('[data-step]', i);
     if (page.querySelector('.evt')) await simulate(page, press);
     if (page.querySelector('.review')) await share({ page, press, app, E, fail, settle, window, sample, bases });
-    if (page.querySelector('.batwrap')) await launch({ page, press, app, E, fail, settle, window, sample, bases });
+    if (page.querySelector('[data-vehicle]')) await launch({ page, press, app, E, fail, settle, window, sample, bases });
     if (page.querySelector('.downloads')) { await missionButtons({ page, press, app, fail, settle }); panels += 1; }
-    if (!page.querySelector('[data-tab]')) continue;
+    if (page.querySelectorAll('.gauge').length !== 6) fail('the status bar does not have six parts');
+    for (const tab of ['orbit', 'ground', 'base', 'graphs']) if (page.querySelector(`[data-tab=${tab}]`)) await press(`[data-tab=${tab}]`, 0);
+    if (!page.querySelector('[data-tab=systems]')) continue;
     for (const tab of ['systems', 'studio-plan', 'studio-interior', 'studio-view', 'library', 'loop']) {
       await press(`[data-tab=${tab}]`, 0);
       if (app.tab !== tab) fail(`the button of ${tab} opened ${app.tab}`);

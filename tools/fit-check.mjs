@@ -1,6 +1,6 @@
 // Opens every finished screen in Chromium at four window sizes and fails if the page scrolls, a control is cut off or covered, or the console shows an error.
 //   npm install --no-save playwright      (once, if it is not on the computer; for testing only)
-//   node tools/fit-check.mjs              add a folder to save a picture of each screen there, or --only=loop to look at one screen while you work on it
+//   node tools/fit-check.mjs              add a folder to save a picture of each screen there, or --only=loop to look at one screen, or --size=1280 at one width, while you work on it
 // 3D is drawn in software here, so this says nothing about speed.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -17,10 +17,16 @@ const SCREENS = {
   'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE]],
   'build/studio-view': BASE.slice(0, 1),
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]']],
-  'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']]
+  'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
+  'site/orbit': [['equator', '.option:nth-child(2) button', '.option.on:nth-child(2)']],
+  'site/ground': [['mars', '.option:nth-child(3) button', '.option.on:nth-child(3)']],
+  'simulate/base': [['ended', '.evtrow:last-child .evt', '.ending'], ['test', '.panel-right .btn', '.testrow']],
+  'simulate/graphs': [['ended', '.evtrow:last-child .evt', '.ending']],
+  'share': [...['report', 'film', 'mission', 'file', 'code', 'review', 'test'].map((id) => [id, `[data-item=${id}]`, `.leaf.on[data-item=${id}]`]), ['picture', '[data-item=picture]', '.leaf.on[data-item=picture]'], ['made', '.panel-right .part:not([hidden]) .btn.main:enabled', '.savelink']],
+  'launch': [['first', '[data-flight]', '[data-flight][aria-pressed=true]'], ['tanker', '[data-vehicle=tanker]', '.flightcard .number'], ...[['vehicle', 2, '.facts'], ['checks', 3, '.checkrow'], ['files', 4, '.downloads']].map(([name, n, proof]) => [name, `.paneltop button:nth-child(${n})`, proof])]
 };
 const SIZES = [[1280, 620], [1366, 650], [1440, 780], [1920, 950]], NARROW = [[1024, 700], [420, 860]]; // narrow: only sideways scrolling is checked at 420
-const home = new URL('../', import.meta.url), folder = process.argv.slice(2).find((x) => !x.startsWith('--')), only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7), problems = [];
+const home = new URL('../', import.meta.url), folder = process.argv.slice(2).find((x) => !x.startsWith('--')), only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7), wide = (process.argv.find((x) => x.startsWith('--size=')) || '').slice(7), problems = [];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 
 let chromium;
@@ -38,8 +44,8 @@ await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
 const address = `http://127.0.0.1:${server.address().port}/`;
 
 // Bases to look at: none, the sample, and a large one with faults.
-const base = (kind, more) => { const design = { ...E.presets('pole', 4, 180)[kind], ...more }; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, '', ''), off: {} }); };
-const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }), large: base('flawed', { extra: 8, pattern: 'racetrack', masts: 12, fission: 2, exit2: true }) };
+const base = (kind, more, plan) => { const design = { ...E.presets('pole', 4, 180)[kind], ...more }; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: plan ? E.missionTemplate({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, plan) : [] }, '', ''), off: {} }); };
+const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemis'), large: base('flawed', { extra: 8, pattern: 'racetrack', masts: 12, fission: 2, exit2: true }, 'mixed') };
 
 // Runs in the page. Returns what is wrong with it.
 function inspect(strict) {
@@ -49,7 +55,7 @@ function inspect(strict) {
   if (page.scrollHeight > H) wrong.push(`the page scrolls (${page.scrollHeight} px)`);
   const frame = document.getElementById('app');
   if (frame.scrollHeight > frame.clientHeight + 1) wrong.push(`the frame is too tall (${frame.scrollHeight} px)`);
-  for (const el of document.querySelectorAll('button,a,input,select,summary,.loopbox')) {
+  for (const el of document.querySelectorAll('button,a,input,select,summary,.loopbox,.flight')) {
     const style = getComputedStyle(el), box = el.getBoundingClientRect(), name = (el.getAttribute('aria-label') || el.textContent).slice(0, 50);
     if (style.visibility === 'hidden' || !box.width || !box.height || !el.checkVisibility()) continue; // the last: inside a closed fold
     if (el.scrollWidth > el.clientWidth + 1 && !el.matches('.iconbtn,input') && style.display !== 'inline') wrong.push(`the words of "${name}" are cut off`);
@@ -84,9 +90,10 @@ async function visit([width, height], kind, saved) {
   await page.addInitScript((text) => { if (!localStorage.length) localStorage.setItem('lasar-habitat-studio', text); }, saved);
   for (const [screen, states] of Object.entries(SCREENS).filter(([name]) => name.includes(only))) {
     where = `${screen} ${width}x${height} ${kind}`;
-    const three = /systems|studio-(view|interior)/.test(screen), name = `${screen.replace('/', '-')}-${kind}-${width}x${height}`;
+    const three = /systems|studio-(view|interior)|site|simulate.base|share/.test(screen), name = `${screen.replace('/', '-')}-${kind}-${width}x${height}`;
     const look = async (state) => {
       where = `${screen} ${width}x${height} ${kind}${state}`;
+      await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); })); // charts take the size of their box one frame later
       (await page.evaluate(inspect, strict)).forEach(fail);
       looked += 1;
       if (folder) { mkdirSync(folder, { recursive: true }); await page.screenshot({ path: `${folder}/${name}${state.replace(', ', '-')}.jpg`, type: 'jpeg', quality: 88 }); }
@@ -97,8 +104,9 @@ async function visit([width, height], kind, saved) {
     const ready = () => three && page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });
     await ready();
     await look('');
-    if (kind === 'empty' && states[0][0] !== 'power' && !/library|loop/.test(screen)) continue;
+    if (kind === 'empty' && /studio/.test(screen)) continue;
     for (const [state, pick, proof] of states) {
+      if (kind === 'empty' && (state === 'made' || state === 'first')) continue; // nothing to make a picture of, no flight to press
       // A press by code, so that something inside a closed drawer can be chosen too. Items of the floor plan listen to keys and to the pointer, not to clicks.
       await page.evaluate((selector) => { const el = document.querySelector(selector); el.dispatchEvent(el.closest('.floor') ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) : new MouseEvent('click', { bubbles: true })); }, pick);
       await page.waitForSelector(proof, { state: 'attached' });
@@ -110,7 +118,7 @@ async function visit([width, height], kind, saved) {
   }
   await context.close();
 }
-const jobs = [...SIZES, ...NARROW].flatMap((size) => Object.entries(BASES).map(([kind, saved]) => () => visit(size, kind, saved)));
+const jobs = [...SIZES, ...NARROW].filter(([w]) => String(w).startsWith(wide)).flatMap((size) => Object.entries(BASES).map(([kind, saved]) => () => visit(size, kind, saved)));
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); })); // four at a time
 
 await browser.close();

@@ -1,0 +1,37 @@
+/* What lies under every other style sheet: resets, and the plain parts of drawings, 3D pictures and small texts. Colours are in tokens.css. */
+:root{scroll-padding:12px 0 80px}
+body{margin:0}
+[hidden]{display:none!important}
+*{box-sizing:border-box;font-variant-numeric:lining-nums tabular-nums!important}
+button{cursor:pointer}
+button:disabled{cursor:default}
+h1:focus{outline:0}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:6px}
+.link{border:0;background:transparent}
+.tag{position:relative;flex:none;background:transparent;white-space:nowrap}
+.tag::after{content:"";position:absolute}
+.filebtn{position:relative;overflow:hidden;cursor:pointer}
+.filebtn input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.flow{stroke-dasharray:9 7;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+
+/* Site plan and floor plan */
+.plan{display:block;width:100%;touch-action:none;user-select:none}
+.plan.site{touch-action:pan-y pinch-zoom}
+.plan.site [data-key]{cursor:move;touch-action:none}
+.plan.site [tabindex]:focus{outline:0}
+.plan .lines{fill:none;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}
+.plan .pad{fill:transparent;stroke:transparent;pointer-events:all}
+.plan :is(.item,.body){vector-effect:non-scaling-stroke}
+.plan .texts{text-anchor:middle;pointer-events:none}
+
+/* 3D pictures (js/three/stage.js) */
+.stage{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.stage .scene{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}
+.stage .scene:active{cursor:grabbing}
+.stagenote{position:relative;max-width:520px;padding:16px;text-align:center;pointer-events:none}
+.names{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.names span{position:absolute;left:0;top:0;height:22px;text-align:center;white-space:nowrap}
+.names i{position:absolute;width:1px}

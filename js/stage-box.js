@@ -3,7 +3,7 @@ import { h } from './dom.js';
 
 export const LOADING = 'Loading the 3D picture…';
 
-// look: 'slot', 'viewbox' or 'deckbox', which sets its size.
+// look: the class that sets its size, such as 'fill'.
 export const stageBox = (look) => h('div', { class: look + ' stage' }, h('span', { class: 'muted stagenote', role: 'status' }, LOADING));
 
 // Says in the box that three.js or a file it needs did not arrive.

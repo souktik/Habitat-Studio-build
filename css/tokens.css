@@ -1,4 +1,4 @@
-/* The light ice look: every colour, size and time of the new frame. Only screens with <html data-look="ice"> use it. */
+/* The light ice look: every colour, size and time of the new frame. index.html sets data-look="ice" on <html>. */
 [data-look=ice]{
 color-scheme:light;
 --bg:#EAF0F5;--bar:#F8FBFD;--solid:#FFFFFF;--glass:rgba(255,255,255,.9);--well:#EEF3F7;--plan:#F6F9FB;
@@ -9,7 +9,5 @@ color-scheme:light;
 --f12:12px;--f13:13px;--f15:15px;--f20:20px;
 --ctl:28px;--r-ctl:6px;--r-panel:10px;--gap:8px;
 --top:44px;--views:36px;--rail:40px;--tree:230px;--insp:300px;--status:30px;
---quick:150ms;--panel-move:180ms;
-/* names that the parts of the first look still ask for */
---panel:var(--solid);--panel2:var(--well);--blue:var(--focus);--orange:var(--warn);--pink:var(--miss);--green:var(--good)}
+--quick:150ms;--panel-move:180ms}
 @media (pointer:coarse){[data-look=ice]{--ctl:44px;--top:52px;--views:48px;--rail:48px;--status:44px}}

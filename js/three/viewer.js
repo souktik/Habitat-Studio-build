@@ -47,9 +47,9 @@ function make() {
 
   // Puts the middle of the picture in the middle of the part that no panel covers. all: use the whole width, for a saved picture.
   function aim(all) {
-    const { left = 0, right = 0 } = (!all && at.options.inset && at.options.inset()) || {}, free = Math.max(200, at.width - left - right);
-    at.free = { width: free / at.width, left, right };
-    if (left || right) camera.setViewOffset(at.width, at.height, (right - left) / 2, 0, at.width, at.height); else camera.clearViewOffset();
+    const { left = 0, right = 0, bottom = 0 } = (!all && at.options.inset && at.options.inset()) || {}, free = Math.max(200, at.width - left - right);
+    at.free = { width: free / at.width, height: (at.height - bottom) / at.height, left, right, bottom };
+    if (left || right || bottom) camera.setViewOffset(at.width, at.height, (right - left) / 2, bottom / 2, at.width, at.height); else camera.clearViewOffset();
   }
 
   function outline() {
@@ -69,7 +69,7 @@ function make() {
     let far = look.least;
     for (let i = 0; i < 6 && points.length; i += 1) {
       const seen = points.map((p) => { const v = p.clone().sub(target); return [v.dot(right), v.dot(up), v.dot(back)]; });
-      far = Math.max(look.least, ...seen.map(([x, y, z]) => Math.max(Math.abs(x) / tanX * 1.06, Math.abs(y) / tanY * 1.16) + z));
+      far = Math.max(look.least, ...seen.map(([x, y, z]) => Math.max(Math.abs(x) / tanX * 1.06, Math.abs(y) / (tanY * at.free.height) * 1.16) + z));
       const side = (k) => { const all = seen.map((s) => s[k] / (far - s[2])); return (Math.min(...all) + Math.max(...all)) / 2 * far; };
       target.addScaledVector(right, side(0)).addScaledVector(up, side(1));
     }
@@ -87,8 +87,6 @@ function make() {
     if (!width || !height || (width === at.width && height === at.height)) return;
     const first = !at.width;
     Object.assign(at, { width, height });
-    const buttons = at.slot.querySelector('.cam');
-    at.buttons = buttons ? [{ x: buttons.offsetLeft, y: buttons.offsetTop, w: buttons.offsetWidth, h: buttons.offsetHeight }] : [];
     refit(first);
   }
 
@@ -99,8 +97,8 @@ function make() {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     aim();
-    const { left, right } = at.free;
-    at.keepOut = [...at.buttons, ...(left ? [{ x: 0, y: 0, w: left, h: height }] : []), ...(right ? [{ x: width - right, y: 0, w: right, h: height }] : [])];
+    const { left, right, bottom } = at.free;
+    at.keepOut = [...(left ? [{ x: 0, y: 0, w: left, h: height }] : []), ...(right ? [{ x: width - right, y: 0, w: right, h: height }] : []), ...(bottom ? [{ x: 0, y: height - bottom, w: width, h: bottom }] : [])];
     camera.updateProjectionMatrix();
     controls.rotateSpeed = height * 0.0009; // the same drag turns the base by the same angle in a small and a large picture
     if (!first && !at.view.touched) home();
@@ -161,7 +159,7 @@ function make() {
       const layer = document.createElement('div'), mine = ++turn, view = views.get(options.view) || views.set(options.view, { touched: false }).get(options.view);
       layer.className = 'names';
       layer.setAttribute('aria-hidden', 'true');
-      at = { slot, layer, view, options, frame: { ...FRAME, ...options.frame }, picture: null, width: 0, height: 0, keepOut: [], buttons: [], free: { width: 1 } };
+      at = { slot, layer, view, options, frame: { ...FRAME, ...options.frame }, picture: null, width: 0, height: 0, keepOut: [], free: { width: 1, height: 1 } };
       canvas.className = 'scene';
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', options.label);

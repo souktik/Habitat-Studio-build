@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const NAMES = ['atom', 'battery', 'circle-x', 'download', 'droplets', 'flame', 'heart-pulse', 'layout-grid', 'search', 'shield', 'wind', 'zap', 'box', 'cable', 'camera', 'car', 'chevron-down', 'chevron-left', 'chevron-right', 'circle-check', 'container', 'copy', 'cylinder', 'door-open', 'egg', 'heater', 'maximize', 'minus', 'mountain', 'mouse-pointer-2',
-  'panel-left', 'panel-right', 'pickaxe', 'plus', 'radiation', 'redo-2', 'rocket', 'rotate-ccw', 'rotate-cw', 'satellite-dish', 'sprout', 'sun', 'tag', 'trash-2', 'triangle-alert', 'undo-2', 'unfold-horizontal', 'x', 'zoom-in', 'zoom-out'];
+  'panel-left', 'panel-right', 'pickaxe', 'plus', 'radiation', 'redo-2', 'rocket', 'rotate-ccw', 'rotate-cw', 'satellite-dish', 'sprout', 'sun', 'tag', 'trash-2', 'triangle-alert', 'undo-2', 'unfold-horizontal', 'x', 'zoom-in', 'zoom-out',
+  'arrow-left', 'arrow-right', 'clipboard-check', 'code-xml', 'file-braces', 'file-text', 'film', 'folder-open', 'image', 'pause', 'play', 'save', 'shield-alert', 'skip-back'];
 
 const from = new URL('../node_modules/lucide-static/', import.meta.url), { version } = JSON.parse(readFileSync(new URL('package.json', from), 'utf8'));
 const lines = NAMES.map((name) => {

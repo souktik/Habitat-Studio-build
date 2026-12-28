@@ -4,7 +4,7 @@
 ## Stages
 - [x] 1. PLAN.md, SPEC.md update, design tokens and the frame, on Site plan and 3D view only. **LARG approves the look before stage 2 starts.**
 - [x] 2. Systems, Interior, Component library, Air and water loop in the frame.
-- [ ] 3. Site, Simulate, Share, Launch in the frame.
+- [x] 3. Site, Simulate, Share, Launch in the frame.
 - [ ] 4. Landing page, the new name everywhere, follow invites.
 - [ ] 5. CAD tools.
 - [ ] 6. Library models, thumbnails and contact sheet.
@@ -23,11 +23,12 @@
 - Library: compact tiles (picture, name, maker, status, mass, volume, power); search and a category menu instead of the 18 filter buttons; details in the inspector. Loop: the diagram fits the view.
 - Done. The tiles still show the simple line drawings; pictures of the models come with stage 6.
 ## Stage 3: Site, Simulate, Share, Launch
-- Each in the frame without scrolling. Launch: the whole bat chart fits; repeated tanker launches share one column. css/theme.css and css/launch.css go when nothing uses them; then every colour comes from css/tokens.css.
+- Each in the frame without scrolling. Launch: the whole bat chart fits; repeated tanker launches share one column. css/theme.css and css/launch.css are gone.
+- Done. Site also has a view on the ground, Simulate has a timeline with a band for every event, Share opens each thing to take away in the inspector, Launch draws the chart to the size of the view.
 ## Stage 4: landing page and name
 - One screen: name, one sentence, Start designing, Continue my design, Open a design file; picture is a still from this app. Title, description, favicon, PDF reports, picture to post, build film, file names, README. Follow links on the landing page (they are already in the top bar) and once per visit after a download.
 ## Stage 5: CAD tools
-- Already there from stage 1: undo and redo of every design change (buttons and Ctrl/Cmd+Z, only on screens with the frame), model tree to select and delete, one choice shared by tree, plan, 3D and inspector, typed sizes and places, dimension lines, scale bar, 0.5 m snap (always on).
+- Already there from stage 1: undo and redo of every design change (buttons and Ctrl/Cmd+Z, on every screen), model tree to select and delete, one choice shared by tree, plan, 3D and inspector, typed sizes and places, dimension lines, scale bar, 0.5 m snap (always on).
 - To do: hide parts; zoom and pan on the plan; measure on plan and in 3D; section cut with a slider; top, front, side, isometric; perspective or parallel; snap switch; Delete key and other shortcuts, and the "?" sheet; arrow keys inside the tree.
 ## Stage 6 and 7: library parts
 - 62 models of 500 to 4,000 triangles from one data table and a build script, sizes from E.LIBRARY or a real source, else tagged "estimate". Contact sheet beside a 1.8 m person.

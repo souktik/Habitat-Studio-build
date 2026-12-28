@@ -18,16 +18,16 @@ export function topBar(header, app, steps, step) {
     h('div', { class: 'acts' },
       iconButton('undo-2', 'Undo', () => app.undo(), { disabled: !app.canUndo, 'data-keys': `${key}+Z` }), iconButton('redo-2', 'Redo', () => app.redo(), { disabled: !app.canRedo, 'data-keys': `Shift+${key}+Z` }),
       button('Follow', follow, { class: 'btn plain', 'aria-expanded': false }),
-      back && button('Back', () => app.go(back.id), { title: 'Back to ' + back.name }), next && button('Next', () => app.go(next.id), { main: true, title: 'Next: ' + next.name })));
+      back ? button('Back', () => app.go(back.id), { title: 'Back to ' + back.name }) : '', next ? button('Next', () => app.go(next.id), { main: true, title: 'Next: ' + next.name }) : ''));
 }
 
 export function viewRow(row, app, step, tab) {
   const { site, crew, days } = app.c;
   row.className = 'views';
   row.hidden = false;
-  clear(row).append(
-    iconButton('panel-left', 'Model panel', () => togglePanel('left'), { 'data-panel': 'left' }),
-    h('div', { class: 'viewtabs', role: 'group', 'aria-label': step.name + ' views' }, (step.tabs || []).map((x) => h('button', { type: 'button', 'data-tab': x.id, 'aria-pressed': x === tab, onClick: () => app.go(step.id, x.id) }, x.name))),
-    h('button', { type: 'button', class: 'mission', title: 'Change the site, crew or stay', onClick: () => app.go('site') }, `${E.SITES[site].name}, crew of ${crew}, ${days} days`),
-    iconButton('panel-right', 'Inspector', () => togglePanel('right'), { 'data-panel': 'right' }));
+  clear(row).append(...[
+    iconButton('panel-left', 'List', () => togglePanel('left'), { 'data-panel': 'left' }),
+    step.tabs ? h('div', { class: 'viewtabs', role: 'group', 'aria-label': step.name + ' views' }, step.tabs.map((x) => h('button', { type: 'button', 'data-tab': x.id, 'aria-pressed': x === tab, onClick: () => app.go(step.id, x.id) }, x.name))) : h('p', { class: 'viewhint muted' }, step.hint),
+    step.id !== 'site' && h('button', { type: 'button', class: 'mission', title: 'Change the site, crew or stay', onClick: () => app.go('site') }, `${E.SITES[site].name}, crew of ${crew}, ${days} days`),
+    iconButton('panel-right', 'Inspector', () => togglePanel('right'), { 'data-panel': 'right' })].filter(Boolean));
 }

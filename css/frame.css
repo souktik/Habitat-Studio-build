@@ -63,11 +63,11 @@
 .track b{position:absolute;left:var(--limit);top:-3px;width:2px;height:10px;background:var(--text)}
 
 @media (max-width:1279px){.mission{display:none}.topbar{gap:12px}.panel-left,.panel-right{box-shadow:0 8px 28px rgba(18,32,46,.22)}
-html:not([data-left=open]) .panel-left,html:not([data-right=open]) .panel-right{display:none}}
+html:not([data-left=open]) .panel-left:not(.first),html:not([data-right=open]) .panel-right{display:none}}
 @media (max-width:1100px){.steps button{padding:0 9px;font-size:13px}.gauge{padding:3px 6px 0;gap:5px;font-size:12px}}
 /* Phones and small tablets: one scrolling column. */
 @media (max-width:860px){
-[data-look=ice] .root{display:flex;height:auto;min-height:100dvh;overflow:visible}
+[data-look=ice] .root{display:flex;flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
 .topbar{flex-wrap:wrap;gap:4px 8px;padding:6px 8px}
 .appname{flex:1 1 auto}
 .acts{margin-left:auto}
