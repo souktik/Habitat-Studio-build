@@ -201,3 +201,13 @@ h1{font-size:16px}
 .ftr .cta{margin-left:auto}
 .pop{bottom:16px}
 }
+/* 3D pictures (js/three/stage.js) */
+.viewbox{height:clamp(360px,calc(100vh - 460px),900px)}
+.stage{position:relative;overflow:hidden;padding:0;border:0;border-radius:12px;background:var(--panel2);display:flex;align-items:center;justify-content:center}
+.stage .scene{position:absolute;inset:0;min-height:0}
+.stage .scene:active{cursor:grabbing}
+.stagenote{position:relative;padding:16px;text-align:center;pointer-events:none}
+.names{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.names span{position:absolute;left:0;top:0;height:22px;border-radius:6px;background:rgba(5,8,15,.78);color:var(--muted);font:600 12px/22px Raleway,sans-serif;text-align:center;white-space:nowrap}
+.names .main{color:var(--text);font-weight:700;font-size:13px}
+.names i{position:absolute;width:1px;background:rgba(246,246,246,.6)}

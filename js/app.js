@@ -16,7 +16,7 @@ const STEPS = [
     { id: 'systems', name: 'Systems', load: () => import('./screens/systems.js') },
     { id: 'studio-plan', name: 'Site plan', group: 'Design studio', load: () => import('./screens/studio-plan.js') },
     { id: 'studio-interior', name: 'Interior', group: 'Design studio', load: () => import('./screens/studio-interior.js') },
-    { id: 'studio-view', name: '3D view', group: 'Design studio' },
+    { id: 'studio-view', name: '3D view', group: 'Design studio', load: () => import('./screens/studio-view.js') },
     { id: 'library', name: 'Component library' },
     { id: 'loop', name: 'Air and water loop' }
   ] },

@@ -13,7 +13,9 @@
 - js/studio/plan-svg.js: draws the site plan; mouse, touch, arrow keys. shapes.js: sizes, colours, overlaps, view (from v2).
 - js/screens/studio-interior.js: Build > Design studio > Interior. Deck picker, items to add, Arrange all, score, schedule. js/studio/schedule.js: CSV text. js/export/files.js: fileName and download, for every export.
 - js/studio/floor-svg.js: draws one deck; mouse, touch and keys. js/studio/rooms.js: finds room, edits items, says what is wrong with them.
-- tools/smoke.mjs: draws every screen in js/screens/ with sample bases, then opens every step, tab and function panel adds modules on the site plan and fits out the interior.
+- js/screens/studio-view.js: Build > Design studio > 3D view. Soil cover, Names, Save picture.
+- js/three/stage.js: `stage(slot, app, options)` puts the 3D picture and its round buttons in any box; a screen loads it with import() and calls stop() on leaving. viewer.js: the one renderer and camera, moved from screen to screen; draws only after wake(). labels.js: names, on screen and in the saved picture. base.js: the base from E.layout and E.outsideItems. shell.js: one module from its kit. cover.js: soil heaps. parts.js: connectors, wheels, steps, suits. models.js: loads GLB files. world.js: WORLD (Sun, light, sky, Earth of each site). ground.js: craters, dunes, rocks and the ground material.
+- tools/smoke.mjs: draws every screen in js/screens/ with sample bases, puts 16 bases together in 3D without models, then opens every step, tab and function panel, adds modules on the site plan and fits out the interior.
 - models/: shell kits (shell_rigid, shell_inflatable, shell_telescopic, airlock), out_<kind> for all 11 outside kinds and int_<id> for all 19 ids in E.INTERIOR; sources in models/src/*.sculta. Rebuild one with the command in SPEC, then look at it.
 
 ## Using the models (GLB: Y up; Sculta's +Y is the GLB's -Z)
@@ -21,7 +23,6 @@
 - One unit each, repeat e.n times: battery every 1.5 m, 4 a row; rfc 1.7 m, rows 2 m apart; rtg 1.1 m; radiator 3.6 m along X. crop is a 6 m section: use e.n / 6.
 - Facing +X: mast cells, comms dish, rover front, lander ladder. isru takes soil in at -X. The mast is 11 m (Moon); scale by 0.48 on Mars.
 - shell_telescopic is narrower beyond x = 0.18 (radius 0.44) and x = -0.18 (0.47): put windows on the middle section.
-
 - int_<id>: footprint w x h of E.INTERIOR, origin at the floor centre, front is GLB +Z, back is -Z. Put the back to the nearest wall (half a turn on the other side of the walkway); item.r adds a quarter turn. The item's colour is the material "main". int_shelter has no floor and see-through water walls (material "water"); int_sleep fits inside it. int_ward has no back.
 
 ## How to add a screen
@@ -29,31 +30,30 @@
 2. In js/app.js, add `load: () => import('./screens/name.js')` to its line in STEPS.
 3. Tab ids equal file names: systems, studio-plan, studio-interior, studio-view, library, loop. The launch step uses mission.js.
 - Change data only inside `app.update((c, app) => { ... })`. The screen is then drawn again from nothing; focus and .side scroll are kept. The frame draws the title, tabs, and Back and Next buttons. A step's `hint` is the text between them.
-- three.js screens must cope with no WebGL (canvas.getContext returns null in the smoke test).
+- three.js screens must cope with no WebGL (canvas.getContext returns null in the smoke test); stage() does. In 3D the engine's y is -Z.
 
 ## Checks (run in every task)
 - `node --check` on changed files, then `node core/engine.test.mjs`
 - `npm install --no-save jsdom` once, then `node tools/smoke.mjs`. Do not ship node_modules.
 
 ## Works
-- Frame and Site screen. The last design is kept in localStorage; an opened file is checked by the engine.
-- The needs on the Site screen come from the engine: it simulates a base that carries everything and recycles nothing.
-- On Mars the stay is one of the engine's three flight paths. Moving between Moon and Mars sets that site's usual stay.
+- Frame and Site screen. The last design is kept in localStorage; an opened file is checked by the engine. The needs on the Site screen come from the engine: it simulates a base that carries everything and recycles nothing. On Mars the stay is one of the engine's three flight paths. Moving between Moon and Mars sets that site's usual stay.
 - Systems: "Needs ... or more" is the smallest amount that passes in the engine, so it can differ a little from v2's rounded rule.
 - Systems: "Bring back my last base" undoes Start empty or Load a sample. The lesson opens when the first part of a function is added, once per function until Start empty or a reload. "How it works" opens it again.
-- Site plan: the first edit copies the automatic layout into design.design; "Back to automatic layout" removes it. Undo goes back up to 40 edits until something else changes the design.
-- 30 modules at most (the design file's limit). Mobile base puts every module on wheels and sets design.mobile; the engine then ignores soil cover. Wheels can also be set per module.
+- Site plan: the first edit copies the automatic layout into design.design; "Back to automatic layout" removes it. Undo goes back up to 40 edits until something else changes the design. 30 modules at most (the design file's limit). Mobile base puts every module on wheels and sets design.mobile; the engine then ignores soil cover. Wheels can also be set per module.
 - Interior: red outline = does not fit, overlaps, or is in the walkway (E.layoutScore and E.inWalkway). Arrange all replaces every item; Undo brings them back.
 
+- 3D: a new picture is drawn only when the base, the size, a switch or the camera changes; shadows only when the base changes. A missing model becomes a box. The soil switch hides the soil in the picture only. The way out is on a side with no connector. A name is left out when it has no room or its item is behind a module. Tapping a part on Systems chooses its function (soil: Radiation shield).
+
 ## Next: the screens still marked "Coming next"
-- Task 8: put the 3D picture of the deck in the hidden box #deck-3d (js/screens/studio-interior.js) and unhide it. No screen loads the models yet.
+- Task 8: put the 3D picture of the deck in the hidden box #deck-3d (js/screens/studio-interior.js) and unhide it. models.js already loads int_<id>.
 - Save and Open file buttons (reference picture 03) belong to the Share screen.
-- Task 7: put the 3D picture of the base in the box #base-3d (js/screens/systems.js). Tapping a part there should choose its function.
+- js/three/film.js (build film) and v2's "Watch it being built" button are not made yet.
 
 ## Known problems
+- 3D light is set for looks: the pole Sun is 13 degrees up (really about 1.5) and the Earth is drawn about three times too large. Air, water, fire and medical parts are inside, so they cannot be tapped in 3D.
 - E.editableLayout returns connectors as [place, place, kind], but design.design needs {a, b, t} with module ids, or they vanish. edit.js converts them.
-- Placing an item copies the automatic layout into design.design, so "Back to automatic layout" on the site plan also removes the items. On a round floor the engine keeps only the middle 0.8 m clear.
-- E.exits names modules by place in the list, so checks.js swaps in the real ids.
+- Placing an item copies the automatic layout into design.design, so "Back to automatic layout" on the site plan also removes the items. On a round floor the engine keeps only the middle 0.8 m clear. E.exits names modules by place in the list, so checks.js swaps in the real ids.
 - Not carried over from v2: the flight path sketch on the Mars Site screen, and in the lessons the numbered steps on the 3D model and the quick check question.
 - Flights planned for the Moon stay in app.c.flights after switching to Mars; the Launch screen must handle that.
 - Sources that v2 did not have: radioisotope generator figures and the telescoping shell mass are tagged as estimates. Summaries in the function list (such as 60 kW) have no tag; the panel or the totals tag them.

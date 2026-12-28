@@ -98,6 +98,23 @@ async function interior(page, press) {
   await named('Clear deck');
 }
 
+// 3D: jsdom cannot draw, but the base can be put together. No model is loaded here, so every part is its stand-in box.
+where = '3D base';
+try {
+  const { buildBase, looks } = await import(new URL('js/three/base.js', home));
+  const { Box3, MeshBasicMaterial } = await import('three');
+  const kinds = [{}, { extra: 3, pattern: 'raft' }, { orient: 'standing', shell: 'telescopic', exit: 'airlock', link: 'node' }, { mobile: true, shell: 'rigid', extra: 2, link: 'airlock' }];
+  for (const [base, kind] of bases.flatMap((b) => kinds.map((k) => [b, k]))) {
+    where = `3D base with ${base.join(' ')} ${JSON.stringify(kind)}`;
+    const c = sample(...base);
+    Object.assign(c.design, base[3] === 'empty' ? {} : kind);
+    const { group, labels, reach } = buildBase(c, true, new MeshBasicMaterial()), size = new Box3().setFromObject(group);
+    if (E.layout(c).mods.length && ![...size.min, ...size.max, reach].every(Number.isFinite)) fail('a part has no place or size');
+    if (labels.filter((l) => l.main).length !== E.layout(c).mods.length) fail('not every module has a name');
+    if (E.layout(c).mods.length && base[3] !== 'empty' && !c.design.mobile && looks(c, true) === looks(c, false)) fail('the soil switch changes nothing');
+  }
+} catch (error) { fail(error); }
+
 // 2. The whole app: open every step and tab by pressing its button.
 where = 'app';
 try {
