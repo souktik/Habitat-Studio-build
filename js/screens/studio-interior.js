@@ -39,7 +39,7 @@ function bar(app, layout, things, { mod, dk, floor }, show) {
     decks > 0 && h('span', { class: 'muted' }, round ? `${L.toFixed(1)} m across` : `${L.toFixed(1)} × ${W.toFixed(1)} m`), h('span', { class: 'push' }), button('Arrange all', () => arrange(app), { sign: 'layout-grid', title: 'Fills every deck of the base and replaces what is there. Undo brings it back.' }));
 }
 
-const emptyDeck = (app) => h('div', { class: 'glass empty' }, h('h2', null, 'This deck is empty'), h('p', { class: 'muted' }, 'Arrange all places everything the crew needs, on every deck. Or add items one by one from the list.'),
+const emptyDeck = (app) => h('div', { class: 'glass empty' }, h('h2', null, 'This deck is empty'), h('p', { class: 'muted' }, 'Arrange all places everything the crew needs, on every deck. Or add items one by one from the Inspector.'),
   h('div', { class: 'btns' }, button('Arrange all', () => arrange(app), { main: true, sign: 'layout-grid' })));
 
 export function render(root, app) {
@@ -82,7 +82,7 @@ export function render(root, app) {
   const view = h('div', { class: 'board' }, bar(app, layout, all, deck, act.show),
     plan ? h('div', { class: 'panes' }, h('section', { class: 'pane', 'aria-label': 'Floor plan' }, plan.el, !deck.items.length && emptyDeck(app)), h('section', { class: 'pane', id: 'deck-3d', 'aria-label': '3D picture of this deck' }, picture))
       : h('div', { class: 'panes' }, h('p', { class: 'nothing muted' }, 'This module is an airlock. Nothing else is fitted inside it.')), plan && note);
-  const space = workspace(root, { tools: plan ? [...moves, null, tool('ruler', 'Measure', () => take(app, 'measure'), { on: measuring, 'data-does': 'measure' }), null, save, schedule] : [schedule], right: deckInspector(app, deck, sel, { all: items, wrong, lost, note: ui.note, parts }, act), view, refit: () => { if (plan) plan.fit(); ask((v) => v.refit())(); } });
+  const space = workspace(root, { tools: plan ? [...moves, null, tool('ruler', 'Measure', () => take(app, 'measure'), { on: measuring, 'data-does': 'measure' }), null, save, schedule] : [schedule], right: { ...deckInspector(app, deck, sel, { all: items, wrong, lost, note: ui.note, parts }, act), needed: plan && !deck.items.length }, view, refit: () => { if (plan) plan.fit(); ask((v) => v.refit())(); } });
   space.fit();
   if (!plan) return space.stop;
   if (ui.focus) plan.focus(ui.focus);

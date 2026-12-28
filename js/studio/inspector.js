@@ -1,11 +1,12 @@
 // The inspector beside the site plan and the 3D view: the chosen module, connector or equipment, or the whole base.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
-import { button, choice, figures, head, iconButton, line, notice, number, part, select, toggle } from '../frame/controls.js';
+import { button, choice, figures, head, iconButton, line, notice, noticeTo, number, part, select, toggle } from '../frame/controls.js';
 import { stepNow } from './cad.js';
 import { check, noLander } from './checks.js';
 import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, moduleName, redraw, removeChosen, showOnDeck, thingOf } from './chosen.js';
 import * as edit from './edit.js';
+import { openFix } from './fixes.js';
 import { gapBetween } from './shapes.js';
 import { unitName } from '../library/units.js';
 import { outsideBody, unitBody, unitFoot } from './unit-panel.js';
@@ -20,9 +21,18 @@ function placeOf(app, key, { x, y }) {
   return [number('East', +x.toFixed(2), { step: stepNow(), unit: 'm', low: -FAR, high: FAR }, (v) => to(v, y)), number('North', +y.toFixed(2), { step: stepNow(), unit: 'm', low: -FAR, high: FAR }, (v) => to(x, v))];
 }
 
+// The first hatch is the way out that is chosen under Systems. Every other one brings an airlock or suitport of its own, so its name says what it adds.
+function hatchPart(app, m) {
+  const { on, first, nth, mass, chooses, next } = edit.hatchOf(app.c, m.id), kind = app.c.design.exit === 'suitport' ? 'suitport' : 'airlock', plus = '+' + E.format.tonnes(mass);
+  const name = first ? 'Way out' : `${['Second', 'Third', 'Fourth', 'Fifth'][nth - 2] || 'Another'} ${kind}, ${plus}`;
+  const says = chooses ? `Also chooses an airlock under Systems. With its spacesuits that is ${plus}.` : !first ? `A ${kind} of its own for this module.` : on && next ? `The ${kind} chosen under Systems. ${next} has the second one.` : `The ${kind} chosen under Systems. Its mass is counted there.`;
+  return part('Hatch to the outside', toggle(name, on, () => edit.setHatch(app, m.id, !on), { 'data-does': 'hatch' }), h('p', { class: 'muted' }, says));
+}
+
 function moduleBody(app, m, { mods, links }) {
-  const one = E.oneModule(m), set = (patch) => edit.changeModule(app, m.id, patch), exit = app.c.design.exit !== 'none', hatch = !!m.hatch && exit;
+  const one = E.oneModule(m), set = (patch) => edit.changeModule(app, m.id, patch);
   const [dl, dh] = edit.LIMITS.d, [ll, lh] = edit.LIMITS.len, mine = links.filter((l) => l.a === m.id || l.b === m.id);
+  const ships = noLander(app.c).includes(m.id) ? '' : app.c.site === 'mars' ? E.FLEET.starship.name : one.fits.join(', ');
   return [
     part('Shape',
       line('Shell', select('Shell', TYPES, m.type, (type) => set({ type }))),
@@ -31,12 +41,12 @@ function moduleBody(app, m, { mods, links }) {
       number(m.o === 'standing' ? 'Height' : 'Length', m.len, { step: 0.5, unit: 'm', low: Math.min(ll, m.len), high: Math.max(lh, m.len) }, (len) => set({ len }))),
     part('Place', placeOf(app, m.id, m),
       number('Angle', (m.a + 360) % 360, { step: 15, unit: '°' }, (a) => edit.turnModule(app, m, a - (m.a + 360) % 360)),
-      toggle('Wheels', m.mob, () => set({ mob: !m.mob })),
-      toggle('Hatch to the outside', hatch, () => edit.setHatch(app, m.id, !hatch), exit ? {} : { title: 'Also chooses an airlock under Systems' })),
+      toggle('Wheels', m.mob, () => set({ mob: !m.mob }))),
+    hatchPart(app, m),
     part('Figures', figures([
-      ['Mass', E.format.tonnes(one.hull + one.chassis), 'calculated', 'calc'], ['Volume', one.vol.toFixed(0) + ' m³', 'calculated', 'calc'],
+      ['Mass', E.format.tonnes(one.hull + one.chassis), 'calculated', 'calc'], ['Volume', one.vol.toFixed(0) + '\u00a0m³', 'calculated', 'calc'],
       ['Packed for launch', `${one.packD.toFixed(1)} × ${one.packL.toFixed(1)} m`, 'estimate', 'est'], ['Decks', one.decks || 'none', 'estimate', 'est'],
-      ['Lands on', one.fits.join(', ') || 'no listed lander', 'calculated', 'calc', !one.fits.length]])),
+      ['Lands on', ships || 'no listed lander', 'calculated', 'calc', !ships]])),
     part('Connectors', mine.map((l) => { const other = l.a === m.id ? l.b : l.a; return h('div', { class: 'line' }, h('span', null, 'To ' + other), select(`Connector to ${other}`, kinds(), l.t, (t) => edit.join(app, m.id, other, t)), iconButton('x', `Remove the connector to ${other}`, () => edit.unjoin(app, m.id, other), { tip: 'left' })); }),
       mods.length > 1 && mine.length < mods.length - 1 ? button(chosen.tool === 'connect' ? 'Stop connecting' : 'Connect to another module', () => connectFrom(app), { sign: 'cable' }) : !mine.length && h('p', { class: 'muted' }, 'Add a second module to connect to.'))
   ];
@@ -56,13 +66,13 @@ function itemBody(app, e) {
 }
 
 function baseBody(app, all) {
-  const { mods, layout } = all, { exits, warnings } = check(app.c), spec = E.moduleSpec(app.c), heavy = noLander(mods, spec), { mobile } = app.c.design;
+  const { mods, layout } = all, { exits, warnings } = check(app.c), spec = E.moduleSpec(app.c), heavy = noLander(app.c), { mobile } = app.c.design;
   if (!mods.length) return part('Start', h('p', { class: 'muted' }, 'Once there is a module, choose it to see and change its size, place and connectors here.'));
   return [
-    part('Checks', notice(exits.ok, exits.text), warnings.map((text) => notice(false, text))),
+    part('Checks', exits.ok && notice(true, exits.text), [...(exits.ok ? [] : [exits]), ...warnings].map(({ text, fix }) => noticeTo(text, () => openFix(app, fix)))),
     part('Figures', figures([
-      ['Pressurised volume', E.format.number(Math.round(spec.PV)) + ' m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + ' m³', 'calculated', 'bvad'],
-      ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Fits no lander', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
+      ['Pressurised volume', E.format.number(Math.round(spec.PV)) + '\u00a0m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + '\u00a0m³', 'calculated', 'bvad'],
+      ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Modules no lander can carry', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
     part('Layout', toggle('Whole base on wheels', mobile, () => edit.setMobile(app, !mobile)),
       layout.auto ? h('p', { class: 'muted' }, 'Arranged automatically. Move anything to make it your own.') : button('Back to automatic layout', () => { chosen.key = null; edit.backToAutomatic(app); }, { sign: 'rotate-ccw', title: 'Also takes away the items inside and the library parts. Undo brings them back.' }))
   ];

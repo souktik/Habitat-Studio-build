@@ -13,6 +13,7 @@ import { CHECK_SOURCES } from '../launch/sources.js';
 import { vehicleFacts } from '../launch/vehicle.js';
 import { redraw } from '../studio/chosen.js';
 import { checkList } from '../studio/failure-test.js';
+import { openFix } from '../studio/fixes.js';
 
 const { tonnes } = E.format;
 // Kept while the page is open. sel: the chosen flight. face: what the inspector shows. held: where the keyboard was.
@@ -31,15 +32,10 @@ function start(app, kind) {
 
 function addList(app) {
   const { site, flights } = app.c, mars = site === 'mars', full = flights.length >= edit.MOST.flights;
-  const add = (v) => {
-    const next = E.addFlight(app.c, app.c.flights, v);
-    choose(next[next.length - 1].id);
-    showInspector();
-    edit.setFlights(app, next);
-  };
+  const add = (v) => edit.add(app, v, choose); // the list stays open, for the next one
   const about = (key, v) => (v.tank ? `Refuels ${E.FLEET[v.tank].name}` : [E.capacity(key, site) > 0 && tonnes(E.capacity(key, site)) + ' cargo', v.crew > 0 && `${mars ? app.c.crew : v.crew} crew`].filter(Boolean).join(', '));
   return part('Add a flight', full && notice(false, `A mission holds ${edit.MOST.flights} flights at most.`),
-    h('div', { class: 'leaves' }, Object.entries(E.FLEET).filter(([key]) => !mars || key === 'starship' || key === 'tanker').map(([key, v]) => h('button', { type: 'button', class: 'leaf two', 'data-vehicle': key, disabled: full, 'aria-label': `Add ${v.name}. ${about(key, v)}`, onClick: () => add(key) },
+    h('div', { class: 'leaves' }, Object.entries(E.FLEET).filter(([key]) => !mars || key === 'starship' || key === 'tanker').map(([key, v]) => h('button', { type: 'button', class: 'leaf two', 'data-vehicle': key, disabled: !edit.hasRoom(app.c, key), 'aria-label': `Add ${v.name}. ${about(key, v)}`, title: E.tankersNeeded(key, site) ? `Comes with the ${E.tankersNeeded(key, site)} tanker launches it needs, less the spare ones` : null, onClick: () => add(key) },
       h('span', { class: 'swatch', style: { background: v.color } }), h('span', { class: 'leafname' }, h('span', null, v.name), h('span', { class: 'muted' }, about(key, v))), icon('plus', 14)))));
 }
 
@@ -61,15 +57,16 @@ function summary(app, checks, toChecks) {
 }
 
 export function render(root, app) {
-  const { c } = app, f = c.flights.find((x) => x.id === ui.sel) || null, cargo = E.cargo(c), checks = E.missionChecks(c, c.flights), tidy = edit.withoutLeftovers(c.flights, cargo);
-  const chart = launchChart(c, f && f.id, (id) => { choose(id); showInspector(); redraw(app); });
+  const { c } = app, f = c.flights.find((x) => x.id === ui.sel) || null, cargo = E.cargo(c), checks = E.missionChecks(c, c.flights), tidy = edit.withoutLeftovers(c.flights, cargo), [stuck, ...more] = E.stranded(c);
+  const chart = launchChart(c, f && f.id, (id) => { choose(id); showInspector(); redraw(app); }, (id, to) => { choose(id); edit.moveTo(app, id, to); });
   const card = flightPanel(app, f, cargo, choose);
   const inspector = faces('Inspector', [['flight', 'Flight', card], ['vehicle', 'Vehicle', vehicleFacts(f ? E.FLEET[f.v].info : 'starship', c)], ['checks', 'Checks', checksFace(app, checks)], ['files', 'Files', h('div', null, head('Mission downloads'), missionPanel(app).el)]], ui.face, (id) => { ui.face = id; });
-  const empty = !c.flights.length && h('div', { class: 'glass empty' }, h('h2', null, 'Plan the first flight'), h('p', { class: 'muted' }, 'Each flight is a line from Earth to the surface. Start from a plan and change it, or add vehicles one by one from the list.'),
+  const empty = !c.flights.length && h('div', { class: 'glass empty' }, h('h2', null, 'Plan the first flight'), h('p', { class: 'muted' }, 'Each flight is a line from Earth to the surface. Start from a plan and change it, or add vehicles one by one from the Vehicles panel.'),
     h('div', { class: 'btns' }, plansFor(c.site).slice(0, 1).map(([kind, name]) => button(name, () => start(app, kind), { main: true, sign: 'rocket' }))));
-  const says = [!E.layout(c).mods.length && ['Your base has no modules yet. Its parts appear here as cargo when you build it.', 'Go to Build', () => app.go('build', 'systems')], tidy && ['Your base has changed: some flights carry cargo that it no longer has.', 'Take it off the flights', () => edit.setFlights(app, tidy)]]
+  const says = [!E.layout(c).mods.length && ['Your base has no modules yet. Its parts appear here as cargo when you build it.', 'Go to Build', () => app.go('build', 'systems')], tidy && ['Your base has changed: some flights carry cargo that it no longer has.', 'Take it off the flights', () => edit.setFlights(app, tidy)],
+    stuck && [`${stuck.name} fits no lander, so no plan can bring it. ${stuck.why}${more.length ? ` The same goes for ${more.map((x) => x.name).join(', ')}.` : ''}`, 'Change it on the site plan', () => openFix(app, { key: stuck.id })]]
     .filter(Boolean).map(([text, name, act]) => h('div', { class: 'notice' }, icon('triangle-alert'), h('span', null, text), button(name, act, { class: 'btn plain' })));
-  const space = workspace(root, { left: { name: 'Vehicles', body: [templates(app), addList(app)] }, right: { name: 'Inspector', of: `${ui.sel} ${ui.face}`, top: inspector.top, body: inspector.body },
+  const space = workspace(root, { left: { name: 'Vehicles', needed: !c.flights.length, body: [templates(app), addList(app)] }, right: { name: 'Inspector', of: `${ui.sel} ${ui.face}`, top: inspector.top, body: inspector.body },
     view: h('div', { class: 'board both' }, summary(app, checks, () => { showInspector(); inspector.show('checks'); }), says, h('div', { class: 'chartpane' }, chart.el, empty), legend()), refit() {} });
   space.fit();
   // The frame puts the focus back first. If its button is gone, it goes to the chosen flight.

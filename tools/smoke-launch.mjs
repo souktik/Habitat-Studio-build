@@ -29,23 +29,62 @@ export async function launch({ page, press, app, E, fail, settle, window, sample
     if (JSON.stringify(flights()) !== kept) fail('Undo does not bring the template back');
     await named('Blank page');
     for (let i = 0; i < all('[data-vehicle]').length; i += 1) {
+      const v = all('[data-vehicle]')[i].dataset.vehicle, before = flights().length;
       await press('[data-vehicle]', i);
-      agrees(`added ${E.FLEET[flights()[i].v].name}`);
-      if (!page.querySelector('.flightcard h2').textContent.startsWith(`Flight ${i + 1}: `)) fail('a new flight is not opened');
+      agrees(`added ${E.FLEET[v].name}`);
+      if (flights().at(-1).v !== v || flights().length - before !== (E.tankersNeeded(v, app.c.site) ? 2 : 1)) fail(`adding ${v} did not add it with its tankers`);
+      if (/Refuelled/.test([...E.missionChecks(app.c, flights()).rows].filter((r) => !r.ok).map((r) => r.name).join())) fail(`${v} is not refuelled after it was added`);
+      if (!page.querySelector('.flightcard h2').textContent.startsWith(`Flight ${flights().length}: `)) fail('a new flight is not opened');
     }
   }
 
   await base(...bases[0]);
-  await press('[data-vehicle="starship"]', 0);
+  // Tankers: a lander brings what it still needs, takes them along when it moves, and leaves none behind.
+  const plan = () => flights().map((f) => f.v + (f.n > 1 ? f.n : '')).join(' '), expect = (want, what) => { if (plan() !== want) fail(`${what}: ${plan()}, not ${want}`); };
   await press('[data-vehicle="tanker"]', 0);
   await named('Less: Launches');
-  if (flights()[1].n !== E.FLEET.starship.need - 1) fail('the number of tankers did not change');
-  await press('[data-vehicle="tanker"]', 0);
+  await press('[data-vehicle="starship"]', 0);
+  expect('tanker9 tanker starship', 'one spare launch short');
+  await press('button[aria-label=Undo]', 0);
+  expect('tanker9', 'one Undo after adding a lander');
+  await press('button[aria-label=Redo]', 0);
   const places = all('[data-flight] rect').map((x) => [Number(x.getAttribute('x')), Number(x.getAttribute('width'))]);
-  if (places[2][0] - places[1][0] > places[1][1] + 1 || all('.ink').length !== 2) fail('two tanker flights in a row do not share a column');
-  await named('Remove flight');
+  if (places[1][0] - places[0][0] > places[0][1] + 1 || all('.ink').length !== 2) fail('two tanker flights in a row do not share a column');
+  await press('[data-vehicle="argonaut"]', 0);
+  await press('[data-vehicle="bm2"]', 0);
+  expect('tanker9 tanker starship argonaut gtank3 bm2', 'four vehicles');
+  await named('Move this flight and its tankers earlier');
+  expect('tanker9 tanker starship gtank3 bm2 argonaut', 'one step earlier');
+  await named('Move this flight and its tankers earlier');
+  expect('gtank3 bm2 tanker9 tanker starship argonaut', 'two steps earlier');
+  await tap(flights()[5].id);
   await named('Move this flight earlier');
-  if (flights()[0].v !== 'tanker') fail('Earlier did not move the flight');
+  expect('gtank3 bm2 argonaut tanker9 tanker starship', 'a flight goes past a lander and its tankers');
+  await tap(flights()[1].id);
+  await named('Remove flight');
+  expect('argonaut tanker9 tanker starship', 'a removed lander takes its tankers with it');
+  await press('button[aria-label=Undo]', 0);
+  expect('gtank3 bm2 argonaut tanker9 tanker starship', 'one Undo after removing a lander');
+  // Dragging: jsdom has no layout, so the flights get places of their own: 100 px each.
+  const { spots } = await import('../js/launch/order.js');
+  const rects = () => all('[data-flight] rect').forEach((x, i) => { x.getBoundingClientRect = () => ({ left: 100 * i, right: 100 * i + 98 }); });
+  const drag = async (i, x, type = 'mouse') => {
+    rects();
+    const el = all('[data-flight]')[i], send = (name, clientX) => el.dispatchEvent(Object.assign(new window.MouseEvent(name, { bubbles: true, cancelable: true, clientX, clientY: 5 }), { pointerId: 1, isPrimary: true, pointerType: type }));
+    send('pointerdown', 100 * i + 50); send('pointermove', x); send('pointerup', x);
+    await settle();
+  };
+  await drag(5, 5);
+  expect('tanker9 tanker starship gtank3 bm2 argonaut', 'a lander dragged to the front');
+  if (all('[data-flight][aria-pressed=true]').length !== 1) fail('the dragged flight is not chosen');
+  await drag(5, 120, 'touch');
+  expect('argonaut tanker9 tanker starship gtank3 bm2', 'a flight dropped between a lander and its tankers goes before them');
+  await drag(0, 52);
+  expect('argonaut tanker9 tanker starship gtank3 bm2', 'a tap that trembles');
+  if (spots(flights(), 'pole', flights()[0].id).free.join() !== '0,3,5') fail('the places for a flight are wrong');
+  await named('Blank page');
+  await press('[data-vehicle="starship"]', 0);
+  await tap(flights()[0].id);
   const ship = flights()[1].id, now = () => flights().find((f) => f.id === ship);
   await tap(ship);
   if (page.querySelector('[data-flight][aria-pressed=true]').dataset.flight !== String(ship)) fail('a tapped flight is not marked');
@@ -73,6 +112,6 @@ export async function launch({ page, press, app, E, fail, settle, window, sample
   await settle();
   agrees('Moon flights on Mars');
   await named('Remove flight');
-  if (now()) fail('Remove flight did not remove it');
+  if (now() || flights().length) fail('Remove flight did not remove it and its tankers');
   await base(...bases[0]);
 }

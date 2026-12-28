@@ -13,14 +13,14 @@ shell none|rigid|inflatable|telescopic · orient lying|standing · dia 2.5–10,
 - `simulate(c)` → {plan, D, fail: null|{fn,day,why,fix}, warn:[str], events:[{id,day,text,dur}], notes:{eventId:str}, series:{o2,water,food,batt,cool,dose}: number[days+1], max:{o2,water,food}, dose}
 - plan: {total, ess, supply (kW), solar, fis, Q (heat kW), cap (cooling kW), E (battery), PV (m³), rec, area, …}
 - `mass(c)` → {total (t), by:{fnId:t}, pieces:[{fn,name,t,bulk}]}
-- `FUNCTIONS` → [{id,name,color}] (12). `status(fnId,c,result)` → {k:'ok'|'short'|'miss'|'opt', label, color, sum}
+- `FUNCTIONS` → [{id,name,color}] (12). `status(fnId,c,result)` → {k:'ok'|'short'|'part'|'miss'|'opt', label, color, sum, why (only for 'part': what is lacking)}
 - `review(c,result)` → [{ok,name,detail}] · `failureTest(c)` → {rows, passed, base} · `lifeSupportLoop(c,result)` → {nodes, arrows, out} (SVG-ready) · `marsFlightDose(days)`
 
 ## Layout (design studio)
 - `layout(c)` → {mods:[{id:'M1',type,o,d,len,x,y,a,…}], links:[{a,b,t}], exits, hatches, ways, items:[{id,t,m,dk,x,y,r}], kit, pos, auto, m:spec}
 - `editableLayout(c)` → {v,sync,mods,links,items,kit,pos,seq}. To let the user edit: store it in `design.design` and change that copy.
 - `moduleSpec(c)` / `oneModule(mod)` → {vol, hull, chassis (t), packD, packL, decks, head, fits:[lander names]}
-- `exits(c)` → {ok, why} · `outsideItems(c)` → [{key,kind,x,y,label,n,top}], kind: mast, fission, battery, rfc, rtg, radiator, comms, crop, isru, rover, lander, library (a part of the component library, with part (its id), a (degrees), each (how many stand together) and a step of buildSteps). Move one by setting design.design.pos[key]=[x,y]; a library part by its entry in `kit` (next line).
+- `exits(c)` → {ok, why, kind: 'none'|'one'|'cut' (only if not ok), and for 'cut': sealed (module id), cut (ids without a way out)} · `outsideItems(c)` → [{key,kind,x,y,label,n,top}], kind: mast, fission, battery, rfc, rtg, radiator, comms, crop, isru, rover, lander, library (a part of the component library, with part (its id), a (degrees), each (how many stand together) and a step of buildSteps). Move one by setting design.design.pos[key]=[x,y]; a library part by its entry in `kit` (next line).
 - design.design.kit: [{id, n, at}]. at has one place for each piece: [x, y, angle] outside, {m, dk, x, y, r} on a deck, or null (no deck has room). It changes no sum. `libraryUnits(kit)` → [{key:'lib-<id>-<i>', id, name, i, units, each, whole (the base counts the set once), deck (stands inside), step, at}]
 - `floorOf(mod)` → {round, L, W, decks} (metres, origin at the centre) · `itemRect(item)` → {x,y,w,h} · `fitsFloor(floor,item)`, `inWalkway(floor,item)` → bool
 - `autoArrange(c)` → {items, left} · `layoutScore(c)` → {score 0–100, rows, bad:{itemId:…}} · `interiorNeeds(c)` · `buildSteps(c)` → [{key,label,days,eva}]
@@ -30,7 +30,7 @@ shell none|rigid|inflatable|telescopic · orient lying|standing · dia 2.5–10,
 - `FLEET` {key:{name,color,cap (t),need (tankers),crew,land,ascend,ret,…}} keys: starship, bm2, bm1, argonaut, lupex, vikram, sls, china, tanker, gtank · `STOPS` {key:[label,…]} leo, refuel, orbit, dock, land, unload, ascend, earth · `VEHICLES` {key:{rocket,engines,thrust,height,…}}
 - flight: {id, v, route:[stop], cargo:{itemName:count}, crew, n (tanker launches)}
 - `missionTemplate(c,'artemis'|'commercial'|'mixed'|'blank')` → flights (Mars: artemis or blank)
-- `addFlight(c,flights,vehicle)`, `fillFlight(c,flights,id)` → new flights · `nextStops(flight,site)` · `usualRoute(vehicle,crewed,site)` · `capacity(vehicle,site)`
+- `addFlight(c,flights,vehicle)`, `fillFlight(c,flights,id)` → new flights · `nextStops(flight,site)` · `usualRoute(vehicle,crewed,site)` · `capacity(vehicle,site)` · `tankersNeeded(vehicle,site)` → launches · `stranded(c)` → [{name, id (of a module), why}], what no lander can bring to this site
 - `cargo(c)` → {groups:[{name,fn,t,units:[t],module?}], by, total} · `flightLoad(flight,cargo)` · `stillWaiting(flights,cargo)`
 - `missionChecks(c,flights)` → {rows:[{ok,name,detail}], passed, launches, landed, total}
 

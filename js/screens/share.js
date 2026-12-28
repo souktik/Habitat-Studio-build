@@ -9,6 +9,7 @@ import { filmPanel } from '../export/film-panel.js';
 import { missionPanel } from '../export/mission-panel.js';
 import { eventsOff, withoutEvents } from '../export/post-picture.js';
 import { codePanel, filePanel, openedBox, picturePanel, reportPanel } from '../share/items.js';
+import { MOST } from '../opened.js';
 import { baseView } from '../studio/base-view.js';
 import { model } from '../studio/chosen.js';
 import { checkList, failureTest } from '../studio/failure-test.js';
@@ -20,11 +21,22 @@ const GROUPS = [
   ['Check it', [['review', 'Design review', '', 'clipboard-check'], ['test', 'Failure test', 'One thing breaks at a time', 'shield-alert']]]
 ];
 
-// Name and note. changed() runs after every letter.
+// Name and note. changed() runs after every letter. The browser keeps the text to `most` characters, but it cuts a paste without a word, so that is said here.
 function names(app, changed) {
-  const field = (title, most, value, hint, put) => h('label', { class: 'labelled' }, h('span', null, title),
-    h('input', { class: 'input wide', type: 'text', 'aria-label': title, maxlength: most, placeholder: hint, value, onInput: (event) => { put(event.target.value); changed(); } }));
-  return h('section', { class: 'part', 'aria-label': 'Name and note' }, field('Name your base', 40, app.name, 'My habitat', (text) => app.label(text, app.note)), field('Design note', 140, app.note, 'One line about your idea', (text) => app.label(app.name, text)));
+  const field = (title, most, value, hint, put) => {
+    const left = h('span', { class: 'muted' }), lost = h('span', { class: 'warn', role: 'status' });
+    const count = () => { const n = most - input.value.length; left.textContent = `${n} ${n === 1 ? 'character' : 'characters'} left`; };
+    const before = (event) => {
+      lost.textContent = '';
+      if (!/^insertFrom(Paste|Drop)/.test(event.inputType)) return;
+      const text = (event.data ?? (event.dataTransfer ? event.dataTransfer.getData('text/plain') : '')).replace(/[\r\n]/g, ''), over = input.value.length - (input.selectionEnd - input.selectionStart) + text.length - most;
+      if (over > 0) lost.textContent = `The text you put in was cut: ${over} ${over === 1 ? 'character' : 'characters'} did not fit.`;
+    };
+    const input = h('input', { class: 'input wide', type: 'text', 'aria-label': title, maxlength: most, placeholder: hint, value, onBeforeinput: before, onInput: () => { put(input.value); count(); changed(); } });
+    count();
+    return h('label', { class: 'labelled' }, h('span', { class: 'said' }, h('span', null, title), left), input, lost);
+  };
+  return h('section', { class: 'part', 'aria-label': 'Name and note' }, field('Name your base', MOST.name, app.name, 'My habitat', (text) => app.label(text, app.note)), field('Design note', MOST.note, app.note, 'One line about your idea', (text) => app.label(app.name, text)));
 }
 
 function outcome(app) {

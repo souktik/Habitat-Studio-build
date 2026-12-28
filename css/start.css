@@ -58,3 +58,12 @@
 .invite a{line-height:36px}
 }
 @media (max-width:860px){.invite{gap:0;align-items:flex-start;flex-wrap:wrap}.invite p{flex:1 1 60%;padding-top:5px}.invite .iconbtn{margin-left:auto}.invite .links{order:3;flex:1 0 100%}}
+
+/* What had to be changed in a design that was opened. */
+.openedbox{position:fixed;z-index:16;top:calc(var(--top) + var(--views) + 12px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100vw - 16px));max-height:min(520px,calc(100vh - var(--top) - var(--views) - var(--status) - 24px));padding:14px 16px;border:1px solid var(--edge);border-radius:var(--r-panel);background:var(--solid);color:var(--text);font:400 13px/1.4 "IBM Plex Sans",sans-serif;box-shadow:0 8px 28px rgba(18,32,46,.22)}
+.openedbox h2{font:600 15px/20px "IBM Plex Sans",sans-serif;outline:0}
+.openedbox ul{flex:0 1 auto;min-height:60px;margin:0;padding:0;overflow:auto;list-style:none;border-block:1px solid var(--line)}
+.openedbox li{display:flex;flex-direction:column;padding:6px 0;overflow-wrap:anywhere}
+.openedbox li+li{border-top:1px solid var(--line)}
+.openedbox .btns{flex:none}
+@media (max-width:860px){.openedbox{top:auto;bottom:calc(var(--status) + 20px);max-height:70vh}}

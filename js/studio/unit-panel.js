@@ -7,6 +7,7 @@ import { modelRows } from '../library/model-table.js';
 import { MOST, addUnits, moveUnit, putOnDeck, removeUnit, turnTo } from '../library/place.js';
 import { find, nameOf } from '../library/units.js';
 import { stepNow } from './cad.js';
+import { farthest } from './rooms.js';
 
 const FAR = 300; // metres, as in edit.js
 const alike = (unit) => (unit.whole && unit.units > 1 ? `all ${unit.units}` : '');
@@ -40,9 +41,9 @@ export function unitBody(app, unit, show) {
 
 // item: from onDecks, on the deck that is on show. act: what the buttons of the floor plan do.
 export function deckBody(app, floor, item, why, act) {
-  const { w, h: deep } = item.r ? { w: item.h, h: item.w } : item, at = (word, value, room, put) => number(word, value, { step: 0.1, unit: 'm', low: -room / 2, high: room / 2 }, put);
+  const at = (word, value, along, put) => { const far = farthest(floor, item, along); return number(word, value, { step: 0.1, unit: 'm', low: -far, high: far }, put); };
   return [why && h('div', { class: 'part' }, notice(false, `This part ${why}.`)),
-    part('Place on the floor', deckChoice(app, item.unit, (m, dk) => act.toDeck(item.id, m, dk)), at('Along', item.x, +(floor.L - w).toFixed(1), (x) => act.move(item.id, x, item.y)), at('Across', item.y, +(floor.W - deep).toFixed(1), (y) => act.move(item.id, item.x, y)), h('p', { class: 'muted' }, 'Measured from the middle of the deck.')), facts(app, item.unit)];
+    part('Place on the floor', deckChoice(app, item.unit, (m, dk) => act.toDeck(item.id, m, dk)), at('Along', item.x, true, (x) => act.move(item.id, x, item.y)), at('Across', item.y, false, (y) => act.move(item.id, item.x, y)), h('p', { class: 'muted' }, 'Measured from the middle of the deck.')), facts(app, item.unit)];
 }
 
 // The buttons at the foot of the panel. done(): what the screen does before the part goes.

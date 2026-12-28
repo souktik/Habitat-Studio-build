@@ -309,6 +309,8 @@ status(id, site, N, D, b, R) {
   const word = { none: 'None', rigid: 'Rigid', inflatable: 'Inflatable', telescopic: 'Telescoping', stored: 'Tanks', regen: 'Regen racks', r93: '93%', r98: '98%', salad: 'Salad', half: 'Half diet', full: 'Full diet', airlock: 'Airlock', suitport: 'Suitport', kit: 'Basic kit', hard: 'Full kit', first: 'First aid', bay: 'Medical bay', earth: 'Antenna', relay: 'With relay' };
   if (id === 'shell') { const each = b.shell === 'none' ? 0 : b.design ? Math.round(this.modSpec(N, b).per) : b.hv; return pick(b.shell !== 'none', each >= 28.5, b.shell === 'none' ? '' : word[b.shell] + ' · ' + each + ' m³ each'); }
   if (id === 'rad') return pick(b.shelter || b.cover > 0, b.cover >= 7 || (b.shelter && b.comms !== 'none'), (b.shelter ? 'Shelter' : '') + (b.shelter && b.cover ? ' + ' : '') + (b.cover ? b.cover + ' cm soil' : ''));
+  // Enough cooling, but no blankets: heat still leaks in by day and out in the dark. Only the word changes, not the simulation.
+  if (id === 'heat' && b.area > 0 && !b.mli && p.Q <= p.cap && !fails) return { sum: b.area + ' m²', k: 'part', label: '! Partly covered', why: 'no insulation blankets', color: '#FFB86B' };
   if (id === 'heat') return pick(b.area > 0, p.Q <= p.cap, b.area ? b.area + ' m²' + (b.mli ? ' · insulated' : '') : '');
   if (id === 'power') return pick(b.masts || b.fission || b.batt, p.supply >= p.total - 0.001, b.masts || b.fission || b.batt ? p.supply.toFixed(0) + ' kW · ' + this.fmt(p.E) + ' kWh' : '');
   if (id === 'air') return pick(b.air !== 'none', b.air === 'stored' ? b.airDays >= D + 30 : b.airDays >= 30, b.air === 'none' ? '' : word[b.air] + ' · ' + b.airDays + ' d');
@@ -1192,13 +1194,13 @@ Object.assign(Component.prototype, {
 
   egress(N, b) {
     const g = this.layoutBase(N, b), n = g.mods.length;
-    if (!g.ways) return { ok: false, why: 'No way outside yet. Add a hatch or an airlock.' };
-    if (g.ways < 2) return { ok: false, why: 'Only one way out. A fire beside it traps the crew.' };
+    if (!g.ways) return { ok: false, kind: 'none', why: 'No way outside yet. Add a hatch or an airlock.' };
+    if (g.ways < 2) return { ok: false, kind: 'one', why: 'Only one way out. A fire beside it traps the crew.' };
     for (let k = 0; k < n && n > 1; k++) {
       const seen = {}, q = g.exits.filter((e) => e !== k);
       q.forEach((e) => { seen[e] = true; });
       while (q.length) { const i = q.shift(); g.links.forEach((l) => { const j = l[0] === i ? l[1] : l[1] === i ? l[0] : -1; if (j >= 0 && j !== k && !seen[j]) { seen[j] = true; q.push(j); } }); }
-      if (Object.keys(seen).length < n - 1) return { ok: false, why: 'Sealing M' + (k + 1) + ' cuts others off from a way out. Add a connector to make a loop, or move a hatch.' };
+      if (Object.keys(seen).length < n - 1) return { ok: false, kind: 'cut', sealed: g.mods[k].id, cut: g.mods.filter((m, i) => i !== k && !seen[i]).map((m) => m.id), why: 'Sealing ' + g.mods[k].id + ' cuts others off from a way out. Add a connector to make a loop, or move a hatch.' };
     }
     return { ok: true, why: 'Any one module can be sealed and everyone still reaches a way out.' };
   },
@@ -1488,7 +1490,8 @@ Object.assign(Component.prototype, {
       let q = by[name];
       if (!q) { q = by[name] = { name: name, fn: p.fn, bulk: false, units: [] }; groups.push(q); }
       q.units.push(p.t);
-      if (name.indexOf('Module ') === 0) { const i = g.mods.findIndex((m) => 'Module ' + m.id === name); if (i >= 0) q.module = i; }
+      const place = /^Module M(\d+)$/.exec(name); // the pieces are numbered by their place in the list, which differs from the id once a module was removed
+      if (place && g.mods[place[1] - 1]) q.module = place[1] - 1;
     });
     groups.forEach((q) => {
       q.t = q.units.reduce((a, b) => a + b, 0);
@@ -1497,6 +1500,8 @@ Object.assign(Component.prototype, {
     return { groups: groups, by: by, g: g, total: groups.reduce((a, q) => a + q.t, 0) };
   },
   load(f, list) { return Object.keys(f.cargo || {}).reduce((t, k) => { const q = list.by[k]; return t + (q ? q.units.slice(0, f.cargo[k]).reduce((a, b) => a + b, 0) : 0); }, 0); },
+  // Tanker launches one flight of this vehicle needs before it leaves Earth orbit.
+  needOf(key, mars) { const v = FLEET[key]; return v.need ? (mars ? 12 : v.need) : 0; },
   capOf(key, mars) { const v = FLEET[key]; return mars && v.marsCap ? v.marsCap : v.cap || 0; },
   waiting(flights, list) {
     const used = {};
@@ -1509,8 +1514,8 @@ Object.assign(Component.prototype, {
   newId(flights) { return 1 + flights.reduce((t, f) => Math.max(t, f.id), 0); },
   addFlight(key) {
     const flights = this.mission2().flights.slice(), mars = this.isMars(), v = FLEET[key];
-    const crewed = !!v.crew && (key === 'sls' || key === 'china' || flights.some((f) => f.v === 'sls'));
-    const f = { id: this.newId(flights), v: key, route: this.usualRoute(key, crewed, mars), cargo: {}, crew: crewed ? Math.min(v.crew, this.mission().N) : 0, n: v.tank ? (mars ? 12 : FLEET[v.tank].need) : 1 };
+    const crewed = key === 'sls' || key === 'china'; // the others carry cargo until someone puts a crew on board
+    const f = { id: this.newId(flights), v: key, route: this.usualRoute(key, crewed, mars), cargo: {}, crew: crewed ? Math.min(v.crew, this.mission().N) : 0, n: v.tank ? this.needOf(v.tank, mars) : 1 };
     flights.push(f);
     this.setFlights(flights, { fsel: f.id });
   },
@@ -1521,15 +1526,15 @@ Object.assign(Component.prototype, {
     fn(f, flights);
     this.setFlights(flights);
   },
-  fill(f, left, list, mars, c) {
+  // first(unit): these go on before the rest. Without it the heaviest go first.
+  fill(f, left, list, mars, c, first) {
     const cap = this.capOf(f.v, mars);
     let t = this.load(f, list);
     const units = [];
     list.groups.forEach((q) => { for (let i = q.units.length - left[q.name]; i < q.units.length; i++) units.push({ q: q, t: q.units[i] }); });
-    units.sort((a, b) => b.t - a.t);
+    units.sort((a, b) => (first ? first(b) - first(a) : 0) || b.t - a.t);
     units.forEach((u) => {
-      if (t + u.t > cap + 0.0005) return;
-      if (u.q.module !== undefined && !this.takes(f.v, u.q.module, list, mars)) return;
+      if (t + u.t > cap + 0.0005 || !this.lifts(f.v, u, list, mars)) return;
       f.cargo[u.q.name] = (f.cargo[u.q.name] || 0) + 1; left[u.q.name]--; t += u.t;
     });
   },
@@ -1538,22 +1543,46 @@ Object.assign(Component.prototype, {
     if (mars) return one.packD <= 8 && one.hull + one.chassis <= 100;
     return one.fits.indexOf(FLEET[key].fits) >= 0;
   },
+  // Can this vehicle land one unit { q: its group, t: tonnes } when nothing else is on board?
+  lifts(key, u, list, mars) { return u.t <= this.capOf(key, mars) + 0.0005 && (u.q.module === undefined || this.takes(key, u.q.module, list, mars)); },
+  // The units that no lander can bring down, each with the reason: { name, id (of a module), why }.
+  stranded(list, mars) {
+    const ships = Object.keys(FLEET).filter((k) => FLEET[k].land && this.capOf(k, mars) > 0 && (!mars || k === 'starship'));
+    const big = ships.filter((k) => this.capOf(k, mars) >= 15), out = [];
+    list.groups.forEach((q) => {
+      if (ships.some((k) => this.lifts(k, { q: q, t: q.units[0] }, list, mars))) return;
+      const one = q.module === undefined ? null : list.g.m.all[q.module], id = one ? list.g.mods[q.module].id : null, size = (v) => +v.toFixed(1) + ' m';
+      const no = big.map((k) => {
+        const [, , wide, long] = LANDERS.find((l) => l[0] === FLEET[k].fits), cap = this.capOf(k, mars), reasons = [];
+        if (q.units[0] > cap + 0.0005) reasons.push('lands ' + cap + ' t at most');
+        if (one && one.packD > wide + (mars ? 0 : 0.01)) reasons.push('takes ' + wide + ' m across at most');
+        if (one && !mars && one.packL > long + 0.01) reasons.push('takes ' + long + ' m in length at most');
+        return FLEET[k].name + ' ' + reasons.join(' and ');
+      });
+      out.push({ name: q.name + (id && q.name !== 'Module ' + id ? ' (' + id + ' on the site plan)' : ''), id: id, why: (one ? 'It is ' + this.tonnes(q.units[0]) + ', ' + size(one.packD) + ' across and ' + size(one.packL) + ' long when packed. ' : 'It is ' + this.tonnes(q.units[0]) + '. ') + no.join('; ') + '.' });
+    });
+    return out;
+  },
   template(kind) {
     const c = this.current(), mars = c.site === 'mars', list = this.cargoList(c), flights = [];
     const add = (key, crewed, extra) => { const v = FLEET[key], f = Object.assign({ id: flights.length + 1, v: key, route: this.usualRoute(key, crewed, mars), cargo: {}, crew: 0, n: 1 }, extra); flights.push(f); return f; };
     const left = this.waiting([], list);
     const remaining = () => Object.keys(left).reduce((t, k) => t + left[k], 0);
-    const cargoRun = (key) => {
+    const cargoRun = (key, first) => {
       const v = FLEET[key], f = { id: 0, v: key, route: this.usualRoute(key, false, mars), cargo: {}, crew: 0, n: 1 };
-      this.fill(f, left, list, mars, c);
+      this.fill(f, left, list, mars, c, first);
       if (!Object.keys(f.cargo).length) return false;
-      if (v.need) add(key === 'bm2' ? 'gtank' : 'tanker', false, { n: mars ? 12 : v.need });
+      if (v.need) add(key === 'bm2' ? 'gtank' : 'tanker', false, { n: this.needOf(key, mars) });
       f.id = flights.length + 1; flights.push(f);
       return true;
     };
     const big = kind === 'commercial' ? 'bm2' : 'starship';
     if (kind === 'blank') return this.setFlights([], { fsel: null });
     if (kind === 'mixed' && !mars) ['lupex', 'argonaut', 'bm1'].forEach((k) => cargoRun(k));
+    // What the lander of this plan cannot carry goes on the other large one, together with whatever else fits on that flight.
+    const other = big === 'bm2' ? 'starship' : 'bm2', odd = (u) => Number(!this.lifts(big, u, list, mars) && this.lifts(other, u, list, mars));
+    const oddLeft = () => list.groups.some((q) => left[q.name] > 0 && odd({ q: q, t: q.units[q.units.length - left[q.name]] }));
+    if (!mars) for (let i = 0; i < 40 && oddLeft(); i++) if (!cargoRun(other, odd)) break;
     for (let i = 0; i < 40 && remaining(); i++) if (!cargoRun(big)) break;
     if (mars) {
       add('tanker', false, { n: 12 });
@@ -1575,7 +1604,7 @@ Object.assign(Component.prototype, {
     flights.forEach((f) => { if (lands(f)) Object.keys(f.cargo).forEach((k) => { on[k] = (on[k] || 0) + f.cargo[k]; }); });
     const landedT = list.groups.reduce((t, q) => t + q.units.slice(0, on[q.name] || 0).reduce((a, b) => a + b, 0), 0);
     const missing = list.groups.filter((q) => (on[q.name] || 0) < q.units.length).map((q) => q.name);
-    row(!missing.length, 'Everything reaches the surface', missing.length ? this.tonnes(list.total - landedT) + ' still waiting: ' + missing.slice(0, 4).join(', ') + (missing.length > 4 ? ' and ' + (missing.length - 4) + ' more' : '') + '.' : this.tonnes(list.total) + ' landed.');
+    row(!missing.length, 'Everything reaches the surface', missing.length ? this.tonnes(list.total - landedT) + ' still waiting: ' + missing.slice(0, 4).join(', ') + (missing.length > 4 ? ' and ' + (missing.length - 4) + ' more' : '') + '.' + this.stranded(list, mars).map((x) => ' ' + x.name + ' fits no lander. ' + x.why).join('') : this.tonnes(list.total) + ' landed.');
     const over = flights.filter((f) => !FLEET[f.v].tank && this.load(f, list) > this.capOf(f.v, mars) + 0.0005);
     row(!over.length, 'No lander is overloaded', over.length ? over.map((f) => 'Flight ' + (flights.indexOf(f) + 1) + ' (' + FLEET[f.v].name + ')').join(', ') + ' carries more than it can.' : 'All within capacity.');
     const tight = [];
@@ -1586,7 +1615,7 @@ Object.assign(Component.prototype, {
       const v = FLEET[f.v];
       if (v.tank) { pool[v.tank] += f.n; return; }
       if (v.need && (f.route.indexOf('orbit') >= 0)) {
-        const need = mars ? 12 : v.need;
+        const need = this.needOf(f.v, mars);
         if (f.route.indexOf('refuel') < 0 || pool[f.v] < need) dry.push('flight ' + (i + 1) + ' needs ' + need + ' tanker launches before it (' + (f.route.indexOf('refuel') < 0 ? 'and a Refuel step' : pool[f.v] + ' waiting') + ')');
         pool[f.v] = Math.max(0, pool[f.v] - need);
       }
@@ -1685,6 +1714,7 @@ export const editableLayout = (c) => {
 // Mission (bat chart).
 export const nextStops = (flight, site) => S.nextStops(flight, site === 'mars');
 export const usualRoute = (vehicle, crewed, site) => S.usualRoute(vehicle, crewed, site === 'mars');
+export const tankersNeeded = (vehicle, site) => S.needOf(vehicle, site === 'mars');
 export const capacity = (vehicle, site) => S.capOf(vehicle, site === 'mars');
 export const cargo = (c) => S.cargoList(cur(c));
 export const flightLoad = (flight, cargoList) => S.load(flight, cargoList);
@@ -1696,6 +1726,8 @@ export const fillFlight = (c, flights, id) => {
   if (f) S.fill(f, S.waiting(copy, list), list, c.site === 'mars', cur(c));
   return copy;
 };
+// The pieces of the base that no lander can bring down: [{ name, id (the module on the site plan, or null), why }].
+export const stranded = (c) => S.stranded(cargo(c), c.site === 'mars');
 export const missionChecks = (c, flights) => S.checks(cur(c), flights, cargo(c));
 
 // Save and open. No accounts: the whole design is one JSON file.
@@ -1703,7 +1735,7 @@ export const saveData = (c, name, note) => ({ v: 2, s: c.site, c: c.crew, d: c.d
 export const openData = (data) => {
   const one = new Sim();
   if (!one.loadData(data)) return null;
-  const s = one.state, m = one.cleanMission(data.m);
+  const s = one.state, m = one.cleanMission(data.m || data.mission); // the first version of the app called it mission
   return { site: s.site, crew: s.crew, days: s.days || one.sites()[s.site].days, design: s.build, name: s.name, note: s.note, flights: m ? m.flights : [] };
 };
 

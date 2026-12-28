@@ -36,6 +36,9 @@
 .line>:first-child{flex:0 0 76px}
 .line>.input{flex:1 1 0}
 .line .unit{flex:0 0 14px}
+.line:has(>.typed:not(:empty)){flex-wrap:wrap}
+.typed{order:9;flex:1 0 100%;padding-bottom:4px;color:var(--warn);font-size:12px;line-height:16px}
+.typed:empty{display:none}
 .number{flex:1 1 0;display:flex;min-width:0;border:1px solid var(--edge);border-radius:var(--r-ctl);background:var(--solid);overflow:hidden}
 .number:focus-within{outline:2px solid var(--focus);outline-offset:1px}
 .number button{flex:0 0 var(--ctl);display:flex;align-items:center;justify-content:center;height:calc(var(--ctl) - 2px);padding:0;border:0;background:var(--well)}
@@ -76,6 +79,9 @@
 .notice{display:flex;gap:8px;padding:6px 8px;border-radius:var(--r-ctl);background:var(--warn-fill);color:var(--warn)}
 .notice .icon{margin-top:1px}
 .notice span{color:var(--text)}
+button.notice{width:100%;border:0;text-align:left;cursor:pointer}
+button.notice span{flex:1 1 0}
+button.notice:hover span{text-decoration:underline}
 .notice.fine{background:#EAF4E2;color:var(--good)}
 
 .branch{padding:4px 6px}

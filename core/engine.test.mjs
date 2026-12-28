@@ -33,6 +33,49 @@ for (const site of ['pole', 'mars']) {
     console.log(site.padEnd(5), kind.padEnd(11), `${res.passed}/${res.rows.length} checks, ${res.launches} launches, ${res.landed.toFixed(1)} of ${res.total.toFixed(1)} t`);
   }
 }
+// Plans give every module a lander that can carry it, before the crew flies.
+const hull = (id, type, d, len, x, hatch = false) => ({ id, type, o: 'lying', d, len, x, y: 0, a: 0, mob: false, hatch });
+const withModules = (mods, site = 'pole', days = 180) => ({ site, crew: 4, days, off: {}, flights: [], design: { ...E.presets(site, 4, days).good, shell: 'rigid', design: { v: 1, sync: 'rigid', mods, links: mods.slice(1).map((m, i) => ({ a: mods[i].id, b: m.id, t: 'tunnel' })), items: [], kit: [], pos: {}, seq: 100 } } });
+const heavy = withModules([hull('M1', 'rigid', 6, 10, 0, true), hull('M2', 'telescopic', 6, 10, 13)]);
+for (const [name, c] of [['heavy', heavy], ['with one removed', withModules([hull('M2', 'rigid', 6, 10, 0, true), hull('M3', 'rigid', 4, 6, 13)])], ['wide', withModules([hull('M1', 'rigid', 7, 5, 0, true)])]]) for (const kind of ['artemis', 'commercial', 'mixed']) {
+  const flights = E.missionTemplate(c, kind), { rows, landed, total } = E.missionChecks(c, flights);
+  check(rows.every((r) => r.ok) && Math.abs(landed - total) < 1e-6, `${name}, ${kind}: ${rows.filter((r) => !r.ok).map((r) => r.detail)}`);
+  check(E.stranded(c).length === 0, `${name}: nothing is stranded`);
+}
+check(E.missionTemplate(heavy, 'artemis').filter((f) => f.v === 'bm2').length === 2, 'Artemis uses Blue Moon Mk2 for the heavy modules');
+check(E.missionTemplate(withModules([hull('M1', 'rigid', 5, 8, 0, true)]), 'artemis').every((f) => f.v !== 'bm2' && f.v !== 'gtank'), 'Artemis without heavy modules needs no Blue Moon');
+{
+  const c = withModules([hull('M2', 'rigid', 8, 12, 0, true), hull('M3', 'rigid', 4, 6, 13)]), row = E.missionChecks(c, E.missionTemplate(c, 'artemis')).rows[0], lost = E.stranded(c);
+  check(lost.length === 1 && lost[0].id === 'M2' && /30 t at most/.test(lost[0].why) && !row.ok && row.detail.includes(lost[0].why), 'a module that fits no lander is named, with the reason');
+  check(E.stranded(withModules([hull('M1', 'rigid', 8, 12, 0, true)], 'mars', 500)).length === 0, 'on Mars Starship lands it');
+}
+// A new cargo lander has no crew, whatever flies before it.
+for (const site of ['pole', 'mars']) for (const first of ['sls', 'china', 'starship']) for (const v of ['starship', 'bm2']) {
+  const c = { ...heavy, site }, flights = E.addFlight(c, E.addFlight(c, [], first), v), f = flights[1];
+  check(f.crew === 0 && f.route.join() === E.usualRoute(v, false, site).join(), `a new ${v} after ${first} on ${site} takes ${f.crew} crew`);
+  check(first === 'starship' || flights[0].crew === (first === 'sls' ? 4 : 2), `${first} keeps its crew`);
+}
+check(E.missionTemplate(heavy, 'artemis').reduce((sum, f) => sum + (f.v === 'sls' ? 0 : f.crew), 0) === 4, 'the crew lander of a plan keeps its crew');
+check(['starship', 'bm2', 'sls'].map((v) => E.tankersNeeded(v, 'pole')).join() === '10,3,0' && E.tankersNeeded('starship', 'mars') === 12, 'tankers needed');
+// The exits say what is wrong and where, by the names on the plan.
+{
+  const row = (n, ways, first = 1) => withModules(Array.from({ length: n }, (_, i) => hull(`M${i + first}`, 'rigid', 5, 8, i * 12, ways.includes(i))));
+  const none = E.exits(row(2, [])), one = E.exits(row(2, [0])), cut = E.exits(row(4, [0, 1], 3));
+  check(none.kind === 'none' && one.kind === 'one' && !none.ok && !one.ok, 'no way out, or one');
+  check(cut.kind === 'cut' && cut.sealed === 'M4' && cut.cut.join() === 'M5,M6' && cut.why.startsWith('Sealing M4 '), `cut off: ${JSON.stringify(cut)}`);
+  check(E.exits(row(4, [0, 3])).ok && E.exits(row(4, [0, 3])).kind === undefined, 'a way out at each end is enough');
+}
+// Heat without insulation blankets is only partly covered, and nothing else changes.
+for (const site of ['pole', 'equator', 'mars']) {
+  const at = (patch) => { const c = { site, crew: 4, days: 180, design: { ...E.presets(site, 4, 180).good, ...patch } }; return E.status('heat', c, E.simulate(c)); };
+  check(at({ area: 800 }).k === 'ok' && at({ area: 10 }).k === 'short' && at({ area: 0, mli: false }).k === 'miss' && at({ area: 10, mli: false }).k === 'short', `heat status on ${site}`);
+  const bare = at({ area: 800, mli: false });
+  check(bare.k === 'part' && bare.why === 'no insulation blankets', `heat without blankets on ${site}: ${bare.k}`);
+}
+{
+  const { m, ...old } = E.saveData({ ...heavy, flights: E.missionTemplate(heavy, 'artemis') }, 'Old');
+  check(E.openData({ ...old, mission: m }).flights.length === m.flights.length, 'the flights of a file from the first version');
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');

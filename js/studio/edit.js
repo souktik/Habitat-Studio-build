@@ -19,11 +19,14 @@ function ownLayout(c) {
 
 // fn changes a copy of the layout in force. It may return other settings to change with it.
 // Every hand edit of the layout goes through here, from any screen, so connectors keep working.
-export function edit(app, fn) {
-  const layout = ownLayout(app.c), more = fn(layout) || {};
-  const design = { ...app.c.design, ...more };
+export function edit(app, fn) { replace(app, edited(app.c, fn)); }
+
+// The same without changing the base: the design as it would be.
+function edited(c, fn) {
+  const layout = ownLayout(c), more = fn(layout) || {};
+  const design = { ...c.design, ...more };
   layout.sync = design.shell; // the engine gives modules a new type when the shell type no longer matches this
-  replace(app, { ...design, design: layout });
+  return { ...design, design: layout };
 }
 
 const find = (layout, id) => layout.mods.find((m) => m.id === id);
@@ -85,12 +88,20 @@ export function changeModule(app, id, patch) {
 export const turnModule = (app, m, by) => changeModule(app, m.id, { a: (m.a + by + 360) % 360 });
 
 // A hatch needs a kind of exit, so the first one also chooses an airlock under Systems.
-export function setHatch(app, id, on) {
-  edit(app, (layout) => {
-    if (on && app.c.design.exit === 'none') layout.mods.forEach((m) => { m.hatch = false; });
-    find(layout, id).hatch = on;
-    return on && app.c.design.exit === 'none' ? { exit: 'airlock' } : {};
-  });
+export const withHatch = (c, id, on) => edited(c, (layout) => {
+  const first = on && c.design.exit === 'none';
+  if (first) layout.mods.forEach((m) => { m.hatch = false; });
+  find(layout, id).hatch = on;
+  return first ? { exit: 'airlock' } : {};
+});
+
+export function setHatch(app, id, on) { replace(app, withHatch(app.c, id, on)); }
+
+// What the hatch of this module is: { on, first (the way out that is chosen under Systems), nth (its number among the hatches, from 1), mass (tonnes it adds), chooses (it would choose an airlock too), next (the module with the second one) }.
+export function hatchOf(c, id) {
+  const { mods } = E.layout(c), none = c.design.exit === 'none', on = !none && find({ mods }, id).hatch === true, held = none ? [] : mods.filter((m) => m.hatch).map((m) => m.id);
+  const total = (design) => E.mass({ ...c, design }).total, nth = on ? held.indexOf(id) + 1 : held.length + 1;
+  return { on, first: nth === 1, nth, mass: Math.abs(total(withHatch(c, id, !on)) - total(c.design)), chooses: none, next: held[1] };
 }
 
 export function join(app, a, b, t) {

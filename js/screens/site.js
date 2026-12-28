@@ -6,7 +6,7 @@ import { workspace } from '../frame/workspace.js';
 import { baseView } from '../studio/base-view.js';
 import { model } from '../studio/chosen.js';
 
-const CREW = { step: 1, low: 2, high: 8, whole: true, unit: '' }, STAYS = [30, 90, 180, 365, 500];
+const CREW = { step: 1, low: 2, high: 8, whole: true, unit: '', called: 'Crew' }, STAYS = [30, 90, 180, 365, 500];
 const DARK = { pole: ['3–5 days', 'light'], equator: ['354 hours', 'night'], mars: ['12 h + dust storms', 'night'] };
 const num = (n) => E.format.number(n);
 
