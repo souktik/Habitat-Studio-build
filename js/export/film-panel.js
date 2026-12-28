@@ -1,20 +1,21 @@
 // The build film on the Share screen: watch it live, or save it as an MP4 file.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
+import { button } from '../frame/controls.js';
 import { download, fileLink, fileName } from './files.js';
 
 const LONG = 40; // seconds, as SECONDS in film-plan.js, which loads only when the film is opened
-const button = (look, text, onClick) => h('button', { type: 'button', class: look, onClick }, text);
 const clock = (t) => `${Math.floor(t)} of ${LONG} s`;
 const left = (seconds) => (seconds > 90 ? `about ${Math.round(seconds / 60)} minutes left` : `about ${Math.max(5, Math.ceil(seconds / 5) * 5)} seconds left`);
 
-// Returns { el, old (the name has changed), stop (the screen is left) }.
-export function filmPanel(app) {
-  const canvas = h('canvas', { class: 'film', role: 'img', 'aria-label': 'Build film of your base' }), out = h('div', { class: 'small stack', role: 'status' });
-  const at = h('input', { type: 'range', min: 0, max: LONG, step: 0.1, value: 0, 'aria-label': 'Place in the film', onInput: () => { pause(); show(Number(at.value)); } }), time = h('span', { class: 'small muted filmtime' }, clock(0));
-  const bar = h('progress', { max: 1, value: 0, 'aria-label': 'Frames done' }), count = h('span', { class: 'small muted' }), stopButton = button('ghost', 'Stop', () => halt('Stopped. Nothing was saved.'));
-  const play = button('ghost', 'Play the preview', () => (frame ? pause() : run())), save = button('cta', 'Save the film (MP4)', () => make());
-  const box = h('div', { class: 'stack', hidden: true }, canvas, h('div', { class: 'row' }, at, time)), busy = h('div', { class: 'row filmbusy', hidden: true }, bar, count, stopButton);
+// show(element) puts the film in the view; show(null) takes it away. Returns { el (for the inspector), old (the name has changed), pause, stop (the screen is left) }.
+export function filmPanel(app, put) {
+  const canvas = h('canvas', { class: 'film', role: 'img', 'aria-label': 'Build film of your base' }), out = h('div', { class: 'stack', role: 'status' });
+  const at = h('input', { type: 'range', min: 0, max: LONG, step: 0.1, value: 0, 'aria-label': 'Place in the film', onInput: () => { pause(); show(Number(at.value)); } }), time = h('span', { class: 'filmtime' }, clock(0));
+  const bar = h('progress', { max: 1, value: 0, 'aria-label': 'Frames done' }), count = h('span', { class: 'muted' }), stopButton = button('Stop', () => halt('Stopped. Nothing was saved.'));
+  const play = button('Play the preview', () => (frame ? pause() : run()), { 'data-keep': 'play' }), save = button('Save the film (MP4)', () => make(), { main: true });
+  const box = h('div', { class: 'filmbox' }, canvas, h('div', { class: 'filmbar' }, at, time)), busy = h('div', { class: 'filmbusy', hidden: true }, bar, count, h('div', null, stopButton));
+  const seen = (on) => put(on ? box : null);
   let film = null, opening = null, frame = 0, t = 0, job = null, over = false, stale = false, reason = '', name = app.name;
 
   function show(seconds) {
@@ -35,7 +36,7 @@ export function filmPanel(app) {
     const mine = opening, made = await mine;
     if (over || mine !== opening) { if (made && made !== film) made.close(); return null; }
     film = made;
-    box.hidden = !film;
+    seen(film);
     out.replaceChildren(film ? '' : 'This browser cannot show 3D, so it cannot make the film.');
     return film;
   }
@@ -46,7 +47,7 @@ export function filmPanel(app) {
       if (over) return;
       if (!(job && job.signal.aborted)) { console.error(error); drop(); }
       out.replaceChildren(job && job.signal.aborted ? reason : sorry);
-    } finally { play.disabled = save.disabled = false; at.disabled = false; busy.hidden = true; job = null; if (over || stale) { drop(); box.hidden = true; } }
+    } finally { play.disabled = save.disabled = false; at.disabled = false; busy.hidden = true; job = null; if (over || stale) { drop(); seen(false); } }
   }
 
   function run() {
@@ -78,7 +79,7 @@ export function filmPanel(app) {
       show(t);
       if (!got) { out.replaceChildren('This browser cannot write H.264 video, so the film cannot be saved here. Try the newest Chrome, Edge or Safari on a computer.'); return; }
       const file = download(fileName(app, ' build film.mp4'), 'video/mp4', got.data);
-      out.replaceChildren(h('span', null, `${got.width} × ${got.height}, ${Math.round(got.data.byteLength / 1e6)} MB. `, got.height < 1080 && h('span', { class: 'short' }, 'This browser cannot write 1920 × 1080, so the film was saved at 1280 × 720. ')), 'Sent to your downloads. If nothing happened, press this link:', fileLink(file));
+      out.replaceChildren(h('span', null, `${got.width} × ${got.height}, ${Math.round(got.data.byteLength / 1e6)} MB. `, got.height < 1080 && h('span', { class: 'warn' }, 'This browser cannot write 1920 × 1080, so the film was saved at 1280 × 720. ')), 'Sent to your downloads. If nothing happened, press this link:', fileLink(file));
     }, 'The film could not be made. Try again.');
   }
   function halt(why) { if (job) { reason = why; job.abort(); } }
@@ -86,14 +87,14 @@ export function filmPanel(app) {
   const empty = !E.layout(app.c).mods.length;
   if (empty) { play.disabled = save.disabled = true; out.append('Add a module first. Then you can make a film.'); }
   return {
-    el: h('div', { class: 'panel stack' }, h('div', { class: 'row' }, h('h2', null, 'Build film'), h('span', { class: 'small muted' }, '40 seconds, no sound')),
-      box, h('div', { class: 'wrap' }, play, save), busy, out),
+    el: h('div', { class: 'part' }, h('p', { class: 'muted' }, 'Your base being built, step by step. 40 seconds, no sound.'), h('div', { class: 'btns' }, save, play), busy, out),
     // The name is part of the film, so an older film is taken away.
     old() {
       if (empty || (!film && !opening) || app.name === name) return;
       pause();
-      if (job) { stale = true; halt('The name has changed, so the film was stopped. Press Save again.'); } else { drop(); box.hidden = true; out.replaceChildren(); }
+      if (job) { stale = true; halt('The name has changed, so the film was stopped. Press Save again.'); } else { drop(); seen(false); out.replaceChildren(); }
     },
+    pause,
     stop() { over = true; halt(''); pause(); if (!job) drop(); }
   };
 }

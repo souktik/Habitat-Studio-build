@@ -80,7 +80,7 @@ export function render(root, app) {
   // three.js is large, so the floor plan does not wait for it.
   import('../three/stage.js').then(({ stage }) => {
     if (over) return;
-    shown = stage(picture, app, { view: `deck ${mod.id} ${dk}`, deck, names: true, small: window.innerWidth <= 860, buttons: false, chosen: ui.sel, onPick: act.tap, label: `3D picture of ${mod.id}, deck ${dk + 1}, with its roof off` });
+    shown = stage(picture, app, { view: `deck ${mod.id} ${dk}`, deck, names: true, small: window.innerWidth <= 860, chosen: ui.sel, onPick: act.tap, label: `3D picture of ${mod.id}, deck ${dk + 1}, with its roof off` });
     save.disabled = !shown.viewer;
     if (!shown.viewer) moves.forEach((x) => { x.disabled = true; });
   }).catch((error) => stageFailed(picture, error));

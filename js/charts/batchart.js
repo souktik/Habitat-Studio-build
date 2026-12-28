@@ -1,9 +1,7 @@
-// The bat chart: every flight as a line through Earth, orbit and surface lanes.
+// The bat chart of the picture and the PDF: every flight as a line through Earth, orbit and surface lanes. The one on screen is launchchart.js.
 import * as E from '../../core/engine.js';
-import { h, s } from '../dom.js';
 
 const ROWS = [70, 170, 285, 400]; // the height of each lane: surface, Moon or Mars orbit, low Earth orbit, Earth
-const NAMES = 134; // width of the lane names, which stay in view while the flights scroll
 
 // Everything the chart shows, as plain shapes, so that a picture file or a report can draw the same chart (from v2).
 // `selected` is a flight id; `offset` is the number of flights before the first one, for a chart cut into pages.
@@ -37,38 +35,4 @@ export function batShapes(c, flights, { selected = null, offset = 0 } = {}) {
     if (b) { used[b.i] = true; paths.push({ d: 'M' + b.x + ' ' + b.y + 'C' + b.x + ' ' + (b.y - 34) + ' ' + a.x + ' ' + (a.y - 34) + ' ' + a.x + ' ' + a.y, color: '#FFFFFF', sw: 1.4, op: 0.8, dash: '3 4' }); }
   });
   return { w: W, h: H, left, bands, paths, dots, texts, hits };
-}
-
-const lanes = (sh) => sh.bands.map((b) => s('rect', { x: 0, y: b.ry, width: '100%', height: b.rh, fill: b.fill }));
-const says = (c, f, i, texts) => `Flight ${i + 1}: ${E.FLEET[f.v].name}, ${texts[i * 2 + 1].text}. Route: ${f.route.map((stop) => E.STOPS[stop][0]).join(', ') || 'none yet'}`;
-
-// Draws app.c.flights. pick(id) is called when a flight is tapped.
-// Returns { el, reveal }; reveal(id) scrolls sideways until that flight is in view. `scroll` is where to start, moved(x) reports scrolling.
-export function batChart(c, selected, pick, scroll = 0, moved = () => {}) {
-  const { flights } = c, sh = batShapes(c, flights, { selected }), size = { height: sh.h, class: 'bat' };
-  const columns = sh.hits.map((hit, i) => s('g', {
-    class: 'flight', role: 'button', tabindex: 0, 'data-flight': hit.id, 'aria-pressed': hit.id === selected, 'aria-label': says(c, flights[i], i, sh.texts),
-    onClick: () => pick(hit.id),
-    onKeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(hit.id); } }
-  }, s('rect', { x: hit.x, y: 8, width: hit.w, height: sh.h - 16, rx: 10, fill: hit.fill })));
-  const chart = s('svg', { ...size, style: { flex: `1 0 ${sh.w - NAMES}px` }, role: 'group', 'aria-label': 'Bat chart of every flight between Earth and the base' },
-    lanes(sh), sh.bands.map((b) => s('line', { x1: 0, x2: '100%', y1: b.y, y2: b.y, class: 'lane' })),
-    s('g', { transform: `translate(${-NAMES} 0)` }, columns, s('g', { class: 'ink' },
-      sh.paths.map((p) => s('path', { d: p.d, fill: 'none', stroke: p.color, 'stroke-width': p.sw, 'stroke-dasharray': p.dash, opacity: p.op, 'stroke-linecap': 'round' })),
-      sh.dots.map((d) => s('path', { d: d.d, fill: d.fill })),
-      sh.texts.map((t) => s('text', { x: t.x, y: t.y, fill: t.c, 'font-size': t.fs }, t.text)))));
-  const names = s('svg', { ...size, class: 'bat gutter', width: NAMES, 'aria-hidden': true }, lanes(sh), sh.bands.map((b) => s('text', { x: 10, y: b.y + 4, class: 'lanename' }, b.name)));
-  const el = h('div', { class: 'batwrap', onScroll: () => moved(el.scrollLeft) }, names, chart);
-  return {
-    el,
-    // Call it once the chart is on the page: before that it has no width to scroll in.
-    reveal(id) {
-      el.scrollLeft = scroll;
-      const hit = sh.hits.find((x) => x.id === id);
-      if (!hit) return;
-      const from = hit.x - NAMES, room = el.clientWidth - NAMES;
-      if (from < el.scrollLeft) el.scrollLeft = from - 8;
-      else if (from + hit.w > el.scrollLeft + room) el.scrollLeft = from + hit.w - room + 8;
-    }
-  };
 }

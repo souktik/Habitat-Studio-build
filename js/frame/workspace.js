@@ -7,11 +7,12 @@ let now = null;
 
 const seen = (el) => !!el && getComputedStyle(el).display !== 'none';
 
-// How much of each side of the view the panels cover, in pixels. A drawer covers the view on purpose, so it does not count.
+// How much of each side of the view the panels cover, in pixels. A drawer covers the view on purpose, so it does not count, but a panel that is `first` does.
 function inset() {
   const none = { left: 0, right: 0 };
-  if (!now || window.innerWidth < 1280) return none;
+  if (!now || window.innerWidth <= 860) return none;
   const { left, right } = now.panels, W = now.view.clientWidth;
+  if (window.innerWidth < 1280) return left && left.matches('.first') && seen(left) ? { left: left.offsetLeft + left.offsetWidth, right: 0 } : none;
   return { left: seen(left) ? left.offsetLeft + left.offsetWidth : 0, right: seen(right) ? W - right.offsetLeft : 0 };
 }
 
@@ -42,9 +43,9 @@ export function togglePanel(side) {
 // For a new choice on a narrow window: the inspector is a closed drawer there, so open it.
 export function showInspector() { if (window.innerWidth < 1280 && window.innerWidth > 860) { setPanel('left', false); setPanel('right', true); } }
 
-const panel = (side, { name, body, foot, of }) => h('aside', { class: `glass panel-${side}`, 'aria-label': name }, h('div', { class: 'keepscroll', 'data-of': of }, body), foot && h('div', { class: 'panelfoot' }, foot));
+const panel = (side, { name, top, body, foot, of, first }) => h('aside', { class: `glass panel-${side}${first ? ' first' : ''}`, 'aria-label': name }, top && h('div', { class: 'paneltop' }, top), h('div', { class: 'keepscroll', 'data-of': of }, body), foot && h('div', { class: 'panelfoot' }, foot));
 
-// parts: { tools: buttons of the rail (null makes a gap; leave it out for a screen without tools), left and right: { name, body, foot, of (what it is about; the list stays scrolled while this is the same) }, view: what fills the middle, over: small things on it, refit(): called when the free area changes }.
+// parts: { tools: buttons of the rail (null makes a gap; leave it out for a screen without tools), left and right: { name, body, top and foot (above and below the part that scrolls), of (what it is about; the list stays scrolled while this is the same), first (left only: the screen starts here, so it stays open on a narrow window and comes before the inspector on a phone) }, view: what fills the middle, over: small things on it, refit(): called when the free area changes }.
 // Returns { inset, fit, stop }. Call fit() once the view can be drawn, and stop() on leaving.
 export function workspace(root, { tools, left, right, view, over, refit }) {
   const panels = { left: left && panel('left', left), right: right && panel('right', right) };

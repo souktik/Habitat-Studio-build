@@ -1,17 +1,9 @@
-// Every change to the flight list, with Undo. The Launch screen only calls these; the sums are the engine's.
+// Every change to the flight list. Undo is app.undo(). The Launch screen only calls these; the sums are the engine's.
 import * as E from '../../core/engine.js';
 
 export const MOST = { flights: 80, stops: 12, tankers: 30 }; // a design file keeps no more than this
-let past = [], mine = null; // mine: the list made here last. If the flights are another list, a file was opened and Undo no longer fits.
 
-export const canUndo = (app) => past.length > 0 && app.c.flights === mine;
-
-function put(app, flights, before) {
-  past = before;
-  app.update((c) => { c.flights = flights; mine = flights; });
-}
-export const setFlights = (app, flights) => put(app, flights, [...(app.c.flights === mine ? past : []), app.c.flights].slice(-40));
-export const undo = (app) => { if (canUndo(app)) put(app, past[past.length - 1], past.slice(0, -1)); };
+export const setFlights = (app, flights) => app.update((c) => { c.flights = flights; });
 
 // change(app, id, (f) => { f.crew = 2; }) works on a copy of that flight.
 export function change(app, id, fn) {

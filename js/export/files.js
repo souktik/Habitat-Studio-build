@@ -15,7 +15,7 @@ export function makeFile(name, type, data) {
 }
 
 // A link the person can press to save the file: h('a') with the file's name in it.
-export const fileLink = ({ name, url }, props) => h('a', { class: 'ghost savelink', href: url, download: name, ...props }, 'Save ' + name);
+export const fileLink = ({ name, url }, props) => h('a', { class: 'btn savelink', href: url, download: name, ...props }, 'Save ' + name);
 
 // Starts the download at once. Returns the file, so that a screen can also show its fileLink.
 export function download(name, type, data) {

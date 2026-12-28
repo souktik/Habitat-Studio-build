@@ -2,14 +2,12 @@
 import { Ray, Vector3 } from 'three';
 import { h } from '../dom.js';
 
-// The two looks of a name: the first one, and the ice frame. The words are measured here, so css/view.css has to use the same fonts.
-const DARK = { font: '600 12px Raleway, sans-serif', big: '700 13px Raleway, sans-serif', back: 'rgba(5,8,15,.78)', words: '#C9D3D6', main: '#F6F6F6' };
-const ICE = { font: '500 12px "IBM Plex Sans", sans-serif', big: '600 13px "IBM Plex Sans", sans-serif', back: 'rgba(255,255,255,.92)', words: '#12202E', main: '#12202E' };
-const look = () => (document.documentElement.dataset.look === 'ice' ? ICE : DARK), TALL = 22, PAD = 8, GAP = 3;
+// The words are measured here, so css/view.css has to use the same fonts.
+const LOOK = { font: '500 12px "IBM Plex Sans", sans-serif', big: '600 13px "IBM Plex Sans", sans-serif', back: 'rgba(255,255,255,.92)', words: '#12202E', main: '#12202E' }, TALL = 22, PAD = 8, GAP = 3;
 let pen = null;
 function widthOf({ text, main }) {
   if (!pen) pen = document.createElement('canvas').getContext('2d');
-  pen.font = main ? look().big : look().font;
+  pen.font = main ? LOOK.big : LOOK.font;
   return Math.ceil(pen.measureText(text).width) + PAD * 2;
 }
 
@@ -51,7 +49,7 @@ export function show(layer, placed, chosen) {
 
 // The same labels on a 2D canvas that is `scale` times as large as the page.
 export function paint(ctx, placed, scale) {
-  const { font, big, back, words, main } = look();
+  const { font, big, back, words, main } = LOOK;
   ctx.save();
   ctx.scale(scale, scale);
   ctx.textAlign = 'center';

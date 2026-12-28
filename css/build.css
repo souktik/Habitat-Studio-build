@@ -27,7 +27,7 @@
 .option button span span{display:block}
 .option .muted{font-size:12px}
 .optname{font-weight:500}
-.option .dot{width:14px;height:14px;margin-top:2px;border:1.5px solid var(--edge);border-radius:50%;background:var(--solid)}
+.option .dot{flex:none;width:14px;height:14px;margin-top:2px;border:1.5px solid var(--edge);border-radius:50%;background:var(--solid)}
 .option.on .dot{border:4.5px solid var(--focus)}
 .option .tag{margin-right:8px}
 .amount .number{flex:0 0 150px}

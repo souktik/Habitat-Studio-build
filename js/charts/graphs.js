@@ -43,7 +43,7 @@ export function graphs({ c, result }) {
   ];
 }
 
-const PAD = { l: 58, r: 14, b: 40 }, PINK = '#FF8A9E';
+const PAD = { l: 46, r: 12, b: 22 };
 const now = (g, day) => `${short(g.data[day])} ${g.unit}`;
 
 // Event names stand above the graph. One that would touch another goes a row higher. 7 px a letter is a safe guess.
@@ -58,26 +58,26 @@ export function placeMarks(g, X, w) {
   });
 }
 
-function drawLarge(g, w, day) {
+// One graph at its real size, w × tall pixels, so its words keep their size. The colours are in css/mission.css; --tint is the colour of the line.
+function drawLarge(g, w, tall, day) {
   const X = (d) => PAD.l + d / g.days * (w - PAD.l - PAD.r), marks = placeMarks(g, X, w);
-  const top = 24 + 16 * Math.max(0, ...marks.map((m) => m.row)), high = Math.round(Math.max(210, Math.min(330, w * 0.42))), H = top + high + PAD.b, base = top + high;
-  const least = Math.min(0, ...g.data), most = Math.max(...g.data, g.limit, g.top || 0), step = niceStep((most - least) || 1, 4);
+  const top = 18 + 14 * Math.max(0, ...marks.map((m) => m.row)), high = Math.max(30, tall - top - PAD.b), H = top + high + PAD.b, base = top + high;
+  const least = Math.min(0, ...g.data), most = Math.max(...g.data, g.limit, g.top || 0), step = niceStep((most - least) || 1, high < 90 ? 2 : high < 200 ? 3 : 5);
   const floor = Math.floor(least / step) * step, roof = Math.max(floor + step, Math.ceil(most * 1.02 / step) * step);
   const Y = (v) => top + (roof - v) / (roof - floor) * high, at = (d, v) => `${X(d).toFixed(1)} ${Y(v).toFixed(1)}`;
   const line = 'M' + g.data.map((v, d) => at(d, v)).join('L'), right = w - PAD.r;
   const rows = Array.from({ length: Math.round((roof - floor) / step) + 1 }, (_, i) => floor + i * step);
   const dayStep = Math.max(1, niceStep(g.days, w < 480 ? 4 : 6)), dayMarks = Array.from({ length: Math.floor(g.days / dayStep) + 1 }, (_, i) => i * dayStep);
-  const cursor = s('path', { class: 'cursor' }), dot = s('circle', { r: 5, class: 'dot-now' });
-  const svg = s('svg', { viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': `${g.title}. ${g.headline}` },
+  const cursor = s('path', { class: 'cursor' }), dot = s('circle', { r: 4, class: 'dot-now' });
+  const svg = s('svg', { viewBox: `0 0 ${w} ${H}`, width: w, height: H, style: { '--tint': g.stroke }, role: 'img', 'aria-label': `${g.title}. ${g.headline}` },
     g.lost !== null && s('rect', { class: 'lost', x: X(g.lost), y: top, width: Math.max(2, right - X(g.lost)), height: high }),
-    rows.map((v) => [s('path', { class: 'gridline', d: `M${PAD.l} ${Y(v)}H${right}` }), s('text', { x: PAD.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, axisText(v))]),
-    dayMarks.map((d) => s('text', { x: X(d), y: base + 18, 'text-anchor': 'middle' }, d)),
-    s('text', { x: (PAD.l + right) / 2, y: base + 35, 'text-anchor': 'middle' }, 'day'),
-    marks.map((m) => s('g', { class: 'mark' + (m.lost ? ' end' : '') }, s('path', { d: `M${X(m.day)} ${top - 5}V${base}` }), s('text', { x: m.x, y: top - 9 - 16 * m.row, 'text-anchor': 'middle' }, m.label))),
-    s('path', { d: `${line}L${right} ${Y(floor)}L${PAD.l} ${Y(floor)}Z`, fill: g.stroke, opacity: 0.14 }),
-    s('path', { d: line, fill: 'none', stroke: g.stroke, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }),
-    s('path', { d: `M${PAD.l} ${Y(g.limit)}H${right}`, stroke: PINK, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
-    s('text', { class: 'limit', x: PAD.l + 8, y: Y(g.limit) - 6 }, g.limitText),
+    rows.map((v) => [s('path', { class: 'gridline', d: `M${PAD.l} ${Y(v)}H${right}` }), s('text', { x: PAD.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, axisText(v))]),
+    dayMarks.map((d) => s('text', { x: X(d), y: base + 16, 'text-anchor': d === g.days ? 'end' : 'middle' }, d ? d : 'Day 0')),
+    marks.map((m) => s('g', { class: 'mark' + (m.lost ? ' end' : '') }, s('path', { d: `M${X(m.day)} ${top - 3}V${base}` }), s('text', { x: m.x, y: top - 6 - 14 * m.row, 'text-anchor': 'middle' }, m.label))),
+    s('path', { class: 'area', d: `${line}L${right} ${Y(floor)}L${PAD.l} ${Y(floor)}Z` }),
+    s('path', { class: 'curve', d: line }),
+    s('path', { class: 'limitline', d: `M${PAD.l} ${Y(g.limit)}H${right}` }),
+    s('text', { class: 'limit', x: PAD.l + 6, y: Y(g.limit) + (Y(g.limit) - top < 14 ? 14 : -5) }, g.limitText),
     cursor, dot);
   const setDay = (d) => {
     cursor.setAttribute('d', `M${X(d)} ${top}V${base}`);
@@ -90,29 +90,25 @@ function drawLarge(g, w, day) {
 
 const inside = (g, day) => Math.max(0, Math.min(g.days, Math.round(day)));
 
-// A large graph in its own panel. onPick(day) runs when it is tapped. Drawn at its real size, so the words stay readable on a phone.
+// A large graph in its own panel; it fills the room it gets. onPick(day) runs when it is pressed.
 export function largeGraph(g, day, onPick) {
-  const value = h('span', { class: 'small' }), box = h('div', { class: 'draw' });
-  let at = day, width = 0, drawn = null;
-  const draw = (w) => {
-    if (w === width) return;
-    width = w;
-    drawn = drawLarge(g, w, at);
-    drawn.svg.addEventListener('click', (event) => {
-      const rect = drawn.svg.getBoundingClientRect();
-      onPick(inside(g, drawn.dayAt((event.clientX - rect.left) * (rect.width ? width / rect.width : 1))));
-    });
+  const value = h('strong', { class: 'nowvalue' }), box = h('div', { class: 'draw' });
+  let at = day, size = '', drawn = null;
+  const draw = (w, tall) => {
+    if (`${w} ${tall}` === size) return;
+    size = `${w} ${tall}`;
+    drawn = drawLarge(g, w, tall, at);
+    drawn.svg.addEventListener('click', (event) => onPick(inside(g, drawn.dayAt(event.clientX - drawn.svg.getBoundingClientRect().left))));
     box.replaceChildren(drawn.svg);
   };
-  const setDay = (d) => { at = d; drawn.setDay(d); value.textContent = `Day ${d}: ${now(g, d)}`; };
-  draw(560);
+  const setDay = (d) => { at = d; drawn.setDay(d); value.textContent = now(g, d); };
+  draw(560, 240);
   setDay(day);
-  const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(([entry]) => { const w = Math.round(entry.contentRect.width); if (w > 0) draw(w); }) : null;
+  const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(([entry]) => { const w = Math.round(entry.contentRect.width), tall = Math.round(entry.contentRect.height); if (w > 0 && tall > 0) draw(w, tall); }) : null;
   if (watch) watch.observe(box);
-  const el = h('section', { class: 'panel chart', 'aria-label': g.title },
-    h('div', { class: 'row' }, h('h2', null, g.title, ' ', h('span', { class: 'small muted' }, `(${g.unit})`)), value),
-    h('div', { class: 'row says' }, h('strong', { class: g.bad ? 'short' : 'good' }, g.headline),
-      h('span', { class: 'wrap' }, sourceTag('calculated', g.src || 'calc', g.title), g.limitSrc && sourceTag('published', g.limitSrc, 'Career limit'))),
+  const el = h('section', { class: 'chart', 'aria-label': g.title },
+    h('div', { class: 'charthead' }, h('h3', null, g.title), value),
+    h('div', { class: 'says' }, h('span', { class: g.bad ? 'warn' : 'muted', title: g.headline }, g.headline), sourceTag('calculated', g.src || 'calc', g.title), g.limitSrc && sourceTag('published', g.limitSrc, 'Career limit')),
     box);
   return { el, setDay, stop() { if (watch) watch.disconnect(); } };
 }
@@ -121,15 +117,15 @@ export function largeGraph(g, day, onPick) {
 export function smallGraph(g, day, onPick) {
   const W = 300, least = Math.min(0, ...g.data), most = Math.max(1, ...g.data, g.limit * 1.08, g.top || 0);
   const X = (d) => d / g.days * W, Y = (v) => 40 - (v - least) / (most - least) * 36;
-  const value = h('strong', { class: g.bad ? 'short' : null }), cursor = s('path', { class: 'cursor' });
-  const svg = s('svg', { viewBox: `0 0 ${W} 44`, preserveAspectRatio: 'none', role: 'img', 'aria-label': `${g.title}. ${g.headline}`, onClick: (event) => {
+  const value = h('strong', { class: g.bad ? 'warn' : null }), cursor = s('path', { class: 'cursor' });
+  const svg = s('svg', { viewBox: `0 0 ${W} 44`, preserveAspectRatio: 'none', style: { '--tint': g.stroke }, role: 'img', 'aria-label': `${g.title}. ${g.headline}`, onClick: (event) => {
     const rect = svg.getBoundingClientRect();
     onPick(inside(g, (event.clientX - rect.left) / (rect.width || W) * g.days));
   } },
     g.lost !== null && s('rect', { class: 'lost', x: X(g.lost), y: 2, width: Math.max(1, W - X(g.lost)), height: 40 }),
-    s('path', { d: `M0 ${Y(g.limit)}H${W}`, stroke: '#FFB86B', 'stroke-dasharray': '4 4' }),
-    s('path', { d: 'M' + g.data.map((v, d) => `${X(d).toFixed(1)} ${Y(v).toFixed(1)}`).join('L'), fill: 'none', stroke: g.stroke, 'stroke-width': 2 }), cursor);
+    s('path', { d: `M0 ${Y(g.limit)}H${W}`, class: 'limitline' }),
+    s('path', { class: 'curve', d: 'M' + g.data.map((v, d) => `${X(d).toFixed(1)} ${Y(v).toFixed(1)}`).join('L') }), cursor);
   const setDay = (d) => { cursor.setAttribute('d', `M${X(d)} 2V42`); value.textContent = now(g, d); };
   setDay(day);
-  return { el: h('div', { class: 'spark' }, h('div', { class: 'row small' }, h('strong', null, g.title), value), svg), setDay, stop() {} };
+  return { el: h('div', { class: 'spark' }, h('div', { class: 'charthead' }, h('span', null, g.title), value), svg), setDay, stop() {} };
 }

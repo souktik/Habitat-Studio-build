@@ -41,3 +41,12 @@ export const figures = (rows) => h('table', { class: 'figures' }, h('tbody', nul
   h('th', { scope: 'row' }, name), h('td', { class: short ? 'warn' : null }, value), h('td', null, kind && sourceTag(kind, source, name))))));
 
 export const notice = (ok, text) => h('div', { class: 'notice' + (ok ? ' fine' : '') }, icon(ok ? 'circle-check' : 'triangle-alert'), h('span', null, text));
+
+// A panel with a few faces, one at a time: list is [[id, words, element]]. top goes above the part that scrolls, body into it. All of them stay on the page, so nothing that is typed or running in one is lost. onShow(id) is called for each change.
+export function faces(name, list, now, onShow) {
+  const buttons = list.map(([id, words]) => h('button', { type: 'button', onClick: () => show(id) }, words)), body = h('div', null, list.map(([, , el]) => el));
+  const mark = (id) => list.forEach(([key, , el], i) => { el.hidden = key !== id; buttons[i].className = key === id ? 'on' : ''; buttons[i].setAttribute('aria-pressed', key === id); });
+  const show = (id) => { mark(id); if (body.parentElement) body.parentElement.scrollTop = 0; onShow(id); };
+  mark(now);
+  return { top: h('div', { class: 'choice', role: 'group', 'aria-label': name }, buttons), body, show };
+}

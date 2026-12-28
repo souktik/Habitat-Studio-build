@@ -1,11 +1,11 @@
 # Space Mission and Architecture Simulation (Beta version, created by LASAR LAB): build spec
-The name is used everywhere from stage 4 of PLAN.md on. Until then, screens without the new frame still show the old one.
+The name is used everywhere from stage 4 of PLAN.md on. Until then the pictures, PDFs and the film still show the old one.
 
 ## What it is
 A browser tool for mission designers and space architects to design a Moon or Mars surface base, test it, plan the flights and take the results away. Think "a small BIM package for space habitats", in plain language. It should feel like a CAD/BIM tool that space architects trust. Laptop first; usable at 420 px wide.
 
 ## Screens (top bar, in this order)
-1. Site: pick site, crew, stay. Orbital image, what the base must cover.
+1. Site, two views (from orbit: the real image; on the ground: 3D): pick site, crew, stay; what the base must cover.
 2. Build, six views:
    - Systems: the 12 functions with their status in a list, the base in 3D, the choices of one function in the inspector, and a short lesson the first time a part is added.
    - Site plan: add, drag, turn, resize and connect pressure shells; make them mobile; move outside items.
@@ -13,7 +13,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
    - 3D view: the whole base on its site.
    - Component library: 62 technologies as tiles, search and a menu of kinds; sizes, sources and "Add to my base" in the inspector.
    - Air and water loop: the diagram, with what is lost and what must be resupplied.
-3. Simulate: day slider, events on/off, failure test, large graphs.
+3. Simulate, two views (your base, graphs): timeline with Run, events on/off, how it ends, failure test.
 4. Share: design review, pictures, build film (MP4), PDF report, design file (save/open).
 5. Launch (plan the mission): the player builds their own bat chart (vehicle flights through Earth, orbit and surface), with templates, cargo loading, checks, PNG and PDF export. Never call this step optional.
 
@@ -27,7 +27,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - Plain words on screen. Buttons say what happens.
 
 ## Contract between files (keep it, so parts built in different chats fit)
-- A screen in the frame calls `workspace(root, { tools, left, right, view, over, refit })` and has `frame: true` in js/app.js.
+- Every screen calls `workspace(root, { tools, left, right, view, over, refit })`. Its line in STEPS in js/app.js gives its views (`tabs`) or a `hint`. Two views may share one module, which then reads app.tab.
 - app.undo(), app.redo(): every change made with app.update() or app.open().
 - js/state.js exports `app`: app.c (engine context {site,crew,days,design,off,flights}), app.name, app.note, app.screen, app.tab, app.update(mutator) (change, save to localStorage, redraw), app.go(screen, tab), app.result() (cached E.simulate(app.c)), app.on(listener).
 - Each screen module exports `render(root, app)` and may return a cleanup function. Screens never import each other.
@@ -52,13 +52,12 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - Controls 28 to 32 px with 6 px corners (44 px on touch), panels 10 px. No pill buttons, no all-caps labels, no strings joined with middle dots.
 - One icon set, Lucide (vendor/lucide, made by tools/icons.mjs). Every icon button has a name and a tooltip.
 - Hover, focus, pressed, empty, loading and error states for everything. Panels move in 150 to 200 ms; reduced motion is respected.
-- Screens that are not in the frame yet keep the first dark look (css/theme.css) until their stage.
 
 ## File map
-index.html · css/tokens.css, frame.css, controls.css, view.css, build.css (new look) · css/theme.css, launch.css (first look) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
+index.html · css/base.css, tokens.css, frame.css, controls.css, view.css, build.css, mission.css · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
 js/screens/: site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
 js/three/: viewer.js (renderer, camera, lights), world.js (terrain and sky per site), base.js (build a base from E.layout), models.js (load GLB), film.js
-js/charts/: graphs.js, batchart.js, loopchart.js · js/export/: files.js (download), report.js, film-export.js
+js/charts/: graphs.js, launchchart.js (screen), batchart.js (picture and PDF), loopchart.js · js/export/: files.js (download), report.js, film-export.js
 core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · vendor/ · reference/ · v2/ · tools/ (checks) · docs/review/ (pictures of each stage) · PLAN.md · STATE.md
 
 ## 3D models (made with Sculta, committed as files)

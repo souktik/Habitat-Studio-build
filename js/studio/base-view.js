@@ -1,4 +1,4 @@
-// The base in 3D with its tools, shared by the Systems screen and the 3D view: turn, zoom, soil, names and "Save this picture".
+// The base in 3D with its tools, shared by every screen that shows it: turn, zoom, soil, names and "Save this picture".
 import { h } from '../dom.js';
 import { iconButton } from '../frame/controls.js';
 import { download, fileName } from '../export/files.js';
@@ -29,10 +29,10 @@ function noSoil({ design }, mods) {
   return mods.some((m) => !m.mob && m.type !== 'airlock') ? null : 'No module here can carry soil cover';
 }
 
-// Returns { slot (goes into the view), said (the line at its foot), tools, refit, start(options for stage()), stop }.
+// Returns { slot (goes into the view), said (the line at its foot), tools, refit, start(options for stage()), viewer() (waits until this base is in the picture; null if this browser has no 3D), stop }.
 export function baseView(app, mods, hint) {
   const why = noSoil(app.c, mods), slot = stageBox('fill'), said = h('div', { class: 'viewnote glass', role: 'status' }, hint);
-  let shown = null, over = false;
+  let shown = null, over = false, ready = null;
   const ask = (fn) => () => { if (shown && shown.viewer) fn(shown.viewer); };
   const flip = (key, sign, name, off, act) => {
     const button = tool(sign, off || name, () => { ui[key] = !ui[key]; button.classList.toggle('on', ui[key]); button.setAttribute('aria-pressed', ui[key]); ask(act)(); }, { on: ui[key] && !off, disabled: !!off });
@@ -44,12 +44,18 @@ export function baseView(app, mods, hint) {
     tools: [...moves, null, flip('soil', 'mountain', 'Soil cover', why, (v) => v.setBase(app.c, ui.soil)), flip('names', 'tag', 'Names', null, (v) => v.setNames(ui.names)), null, save],
     // three.js is large, so it is fetched only when a 3D picture is needed.
     start(options) {
-      import('../three/stage.js').then(({ stage }) => {
+      ready = import('../three/stage.js').then(({ stage }) => {
         if (over) return;
-        shown = stage(slot, app, { view: 'studio', names: ui.names, soil: ui.soil, label: '3D picture of the base on its site', buttons: false, ...options });
+        shown = stage(slot, app, { view: 'studio', names: ui.names, soil: ui.soil, label: '3D picture of the base on its site', ...options });
         save.disabled = !shown.viewer;
         if (!shown.viewer) { said.remove(); moves.forEach((x) => { x.disabled = true; }); }
       }).catch((error) => stageFailed(slot, error));
+    },
+    async viewer() {
+      await ready;
+      if (!shown || !shown.viewer) return null;
+      if (!await shown.viewer.setBase(app.c, ui.soil)) throw new Error('The 3D picture is not ready');
+      return shown.viewer;
     },
     stop() { over = true; if (shown) shown.stop(); }
   };
