@@ -1,0 +1,73 @@
+// Part of smoke.mjs. Launch: every template, every vehicle, and each way to edit a flight; the design file must keep the mission.
+export async function launch({ page, press, app, E, fail, settle, window, sample, bases }) {
+  const all = (selector) => [...page.querySelectorAll(selector)], flights = () => app.c.flights;
+  const at = (name) => all('main button').findIndex((x) => x.textContent === name || x.getAttribute('aria-label') === name);
+  const named = (name) => (at(name) < 0 ? fail(`no button "${name}"`) : press('main button', at(name)));
+  const base = async (...want) => { app.update((c) => Object.assign(c, sample(...want))); await settle(); };
+  const agrees = (what) => {
+    const checks = E.missionChecks(app.c, flights()), said = page.querySelector('.bathead').textContent;
+    if (all('[data-flight]').length !== flights().length) fail(`${what}: the chart does not show ${flights().length} flights`);
+    if (flights().length && !said.includes(`${checks.passed} of ${checks.rows.length} checks met`)) fail(`${what}: the checks on screen are not the engine's (${said})`);
+    if (all('.checkrow').length !== checks.rows.length) fail(`${what}: a check is missing`);
+    if (/optional/i.test(page.textContent)) fail('the Launch step is called optional');
+  };
+  const tap = async (id) => { page.querySelector(`[data-flight="${id}"]`).dispatchEvent(new window.MouseEvent('click', { bubbles: true })); await settle(); };
+
+  for (const b of bases) {
+    await base(...b);
+    for (const [name, kind] of b[0] === 'mars' ? [['Starship plan', 'artemis']] : [['Artemis style', 'artemis'], ['Blue Origin cargo', 'commercial'], ['International', 'mixed']]) {
+      await named(name);
+      if (JSON.stringify(flights()) !== JSON.stringify(E.missionTemplate(app.c, kind))) fail(`${name}: not the engine's template`);
+      agrees(`${name}, ${b.join(' ')}`);
+    }
+    const kept = JSON.stringify(flights());
+    if (JSON.stringify(E.openData(JSON.parse(JSON.stringify(app.save()))).flights) !== kept) fail('the design file changes the mission');
+    await named('Blank page');
+    agrees('blank page');
+    await named('Undo last change');
+    if (JSON.stringify(flights()) !== kept) fail('Undo does not bring the template back');
+    await named('Blank page');
+    for (let i = 0; i < all('[data-vehicle]').length; i += 1) {
+      await press('[data-vehicle]', i);
+      agrees(`added ${E.FLEET[flights()[i].v].name}`);
+      if (!page.querySelector('.flightcard h2').textContent.startsWith(`Flight ${i + 1}: `)) fail('a new flight is not opened');
+    }
+  }
+
+  await base(...bases[0]);
+  await press('[data-vehicle="starship"]', 0);
+  await press('[data-vehicle="tanker"]', 0);
+  await named('Tanker launches: one fewer');
+  if (flights()[1].n !== E.FLEET.starship.need - 1) fail('the number of tankers did not change');
+  await named('Move this flight earlier');
+  if (flights()[0].v !== 'tanker') fail('Earlier did not move the flight');
+  const ship = flights()[1].id, now = () => flights().find((f) => f.id === ship);
+  await tap(ship);
+  if (page.querySelector('[data-flight][aria-pressed=true]').dataset.flight !== String(ship)) fail('a tapped flight is not marked');
+  await named('Crew on board: one more');
+  if (now().crew !== 1 || now().route.join() !== E.usualRoute('starship', true, 'pole').join()) fail('crew on board did not change the usual stops');
+  await named('Crew on board: one fewer');
+  if (now().route.join() !== E.usualRoute('starship', false, 'pole').join()) fail('without crew the usual stops do not come back');
+  await named('Remove last stop');
+  await named('+ Unload');
+  if (now().route.at(-1) !== 'unload') fail('a stop was not added');
+  await named('Fill with what is waiting');
+  const cargo = E.cargo(app.c), full = E.flightLoad(now(), cargo);
+  if (!(full > 0) || full > E.capacity('starship', 'pole') + 0.001) fail(`Fill loads ${full} t`);
+  await named('Unload all');
+  for (const q of cargo.groups) await named(`More ${q.name}`);
+  if (Object.keys(now().cargo).length !== cargo.groups.length || !page.querySelector('.figval .short')) fail('an overloaded flight is not marked');
+  await named(`Less ${cargo.groups[0].name}`);
+  if (now().cargo[cargo.groups[0].name]) fail('Less did not take the cargo off');
+  app.update((c) => { c.design = E.emptyDesign(); });
+  await settle();
+  await named('Take it off the flights');
+  if (Object.keys(now().cargo).some((name) => !E.cargo(app.c).by[name])) fail('cargo that the base no longer has is still loaded');
+  agrees('after the base changed');
+  app.update((c) => { c.site = 'mars'; c.days = 500; }); // flights planned for the Moon must still open
+  await settle();
+  agrees('Moon flights on Mars');
+  await named('Remove flight');
+  if (now()) fail('Remove flight did not remove it');
+  await base(...bases[0]);
+}

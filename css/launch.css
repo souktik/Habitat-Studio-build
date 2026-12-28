@@ -1,0 +1,36 @@
+/* Launch: the bat chart and the flight editor. Everything else comes from theme.css. */
+.batwrap{display:flex;overflow-x:auto;max-width:100%;border-radius:12px;background:var(--panel);scrollbar-width:thin;scrollbar-color:rgba(208,227,255,.35) transparent}
+.bat{display:block;background:var(--panel)}
+.bat text{font-family:Raleway,sans-serif}
+.gutter{position:sticky;left:0;z-index:1;flex:none;border-right:1px solid var(--line)} /* the lane names stay while the flights scroll */
+.lanename{fill:var(--blue);font-size:12px;font-weight:700}
+.lane{stroke:rgba(208,227,255,.25)}
+.flight{cursor:pointer;outline:0}
+.flight:hover rect{fill:rgba(208,227,255,.06)}
+.flight:focus-visible rect{stroke:#FFFFFF;stroke-width:2px}
+.bat .ink{pointer-events:none}
+.bathead h2,.flightcard h2{margin:0}
+.flightcard h2{font:700 17px/1.3 Raleway,sans-serif}
+.flightcard h2:focus{outline:0}
+.flightcard,.vehicles{scroll-margin:12px 0 80px}
+.counter>.small{flex:0 0 96px}
+.counter .val{font-size:16px}
+.cargolist{max-height:380px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(208,227,255,.35) transparent}
+.cargolist .row{gap:6px;padding:2px 0;border-bottom:1px solid var(--line)}
+.cargolist .what{flex:1 1 auto;min-width:0}
+.cargolist .here{flex:none;min-width:54px;text-align:center}
+.cargolist .none{opacity:.5}
+.checkrow{justify-content:flex-start;align-items:flex-start;padding:6px 0}
+.checkrow>.what{flex:1 1 auto}
+.facts-of h2{margin:0}
+.facts-of .fig strong{text-align:right}
+/* In one column: templates, chart, the chosen flight, the vehicles to add, the checks, then the figures. */
+@media (max-width:1080px){
+.grid.launch>.col{display:contents}
+.grid.launch>.col>*{order:5;min-width:0}
+.grid.launch .start{order:0}
+.grid.launch .batpanel{order:1}
+.grid.launch .flightcard{order:2}
+.grid.launch .vehicles{order:3}
+.grid.launch .checks{order:4}
+}
