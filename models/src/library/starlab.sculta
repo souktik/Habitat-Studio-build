@@ -1,0 +1,13 @@
+# Starlab: as wide as it is long, bare metal, one ring of large windows, a dark solar belt and a service bay with thrusters.
+R = W/2
+hull = steel(turned([(0,-2.6), (R-0.1,-2.6), (R-0.1,2.3), (R*0.88,3.0), (R*0.6,3.55), (1.1,3.78), (0,3.78)], 40))
+belt = cells(plates(R-0.02, -1.7, 1.5, 24))
+stripes = white([drum(x, R-0.02, 0.14, 40) for x in [-0.8,2.25]] + plates(R-0.03, 1.72, 0.85, 24, 0.04))
+panes = glass([cyl(r=0.46, h=0.14, segs=12, at=(0.35,0,R-0.09)) | rot(30*k+15,0,0) for k in range(12)])
+rims = dark([cyl(r=0.56, h=0.12, segs=12) | move(0.35,0,R-0.1) | rot(30*k+15,0,0) for k in range(12)])
+bay = dark([drum(-3.05, R*0.72, 0.9, 32), ringx(-3.5, R*0.6, R*0.5, 0.3, 32)])
+trusses = steel([tube([(-2.6,0,3.6), (-3.55,0,2.3)], r=0.06, segs=6) | rot(k*45,0,0) for k in range(8)])
+jets = foil([cone(0.36, 0.16, 0.5, segs=14) | rot(0,90,0) | move(-3.75,0,1.5) | rot(k*90+45,0,0) for k in range(4)])
+nose = white(port(L/2-0.14, 0.85, 0.28) + [cyl(r=0.6, h=0.3, segs=16) | rot(0,48,0) | move(3.1,0,2.75) | rot(a,0,0) for a in [90,-90]])
+bars = rails([rail(1.72,a,R+0.02,0.7) for a in [15,45,75,-15,-45,-75]])
+stand = dark(cradle(-1.8, R) + cradle(1.6, R))

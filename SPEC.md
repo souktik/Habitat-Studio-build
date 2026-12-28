@@ -12,7 +12,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
    - Site plan: add, drag, turn, resize and connect pressure shells; make them mobile; move outside items.
    - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; layout score; Arrange all.
    - 3D view: the whole base on its site.
-   - Component library: 62 technologies as tiles, search and a menu of kinds; sizes, sources and "Add to my base" in the inspector.
+   - Component library: 62 technologies as tiles, search and a menu of kinds; each tile shows its model; the model beside a person 1.8 m tall, sizes, sources and "Add to my base" in the inspector.
    - Air and water loop: the diagram, with what is lost and what must be resupplied.
 3. Simulate, two views (your base, graphs): timeline with Run, events on/off, how it ends, failure test.
 4. Share: design review, pictures, build film (MP4), PDF report, design file (save/open).
@@ -60,7 +60,7 @@ index.html · css/base.css, tokens.css, frame.css, controls.css, view.css, build
 js/screens/: start.js (landing page), site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
 js/three/: viewer.js (renderer, camera, lights), world.js (terrain and sky per site), base.js (build a base from E.layout), models.js (load GLB), film.js
 js/charts/: graphs.js, launchchart.js (screen), batchart.js (picture and PDF), loopchart.js · js/export/: files.js (download), report.js, film-export.js
-core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · vendor/ · reference/ · v2/ · tools/ (checks) · docs/review/ (pictures of each stage) · PLAN.md · STATE.md
+core/engine.js (never open) · img/ (img/library/: pictures of the library models) · models/*.glb · models/library/ (62 library models) · models/src/*.sculta · vendor/ · reference/ · v2/ · tools/ (checks) · docs/review/ (pictures of each stage) · PLAN.md · STATE.md
 
 ## 3D models (made with Sculta, committed as files)
 - Sculta runs only while building: `npm i sculta-3d` then `npx sculta eval --scene --strict --out models/x.glb --render /tmp/x.png models/src/x.sculta`. Look at the PNG before accepting. Sculta code is not shipped in the app (it is GPL-3.0-or-later).
@@ -68,6 +68,7 @@ core/engine.js (never open) · img/ · models/*.glb · models/src/*.sculta · ve
 - Shell kits (models/shell_rigid.glb, shell_inflatable.glb, shell_telescopic.glb, airlock.glb): parts named body, cap_fore, cap_aft, ring, hatch, window, leg, pad. Model at diameter 1 m and body length 1 m, axis along X, centred on the origin. The app scales body by (len, d, d), scales caps by d, and places rings, hatches, windows and legs.
 - Interior fittings: one GLB each, models/int_<id>.glb for every id in E.INTERIOR, footprint exactly w × h metres, origin at the floor centre, at most 2.1 m tall.
 - Outside items: models/out_<kind>.glb for every kind in ENGINE_API.md, real size, origin on the ground.
+- Library models: models/library/<id>.glb for all 62 ids in E.LIBRARY, 500 to 4,000 triangles, real size in metres, standing on y = 0 with the middle at 0, 0; a lying module has its length along X, the front of everything is GLB +Z. js/library/model-table.js holds family, size, tag and source; the shapes are in models/src/library/, with shared pieces in _kit.sculta. Build with tools/build-library.mjs (it checks size and triangles), then tools/library-pictures.mjs, then look at the pictures. A size that nobody has published is tagged "estimate" and says what it is based on.
 - Library parts: 500 to 4,000 triangles each. At most 1.2 million triangles on screen. The whole download is about 25 to 40 MB, never above 100 MB, and the interface works after under 5 MB. If a model is missing, draw a simple box of the right size.
 
 ## Done means

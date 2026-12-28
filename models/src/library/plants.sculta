@@ -1,0 +1,13 @@
+# Plant growth racks: one rack frame with three lit shelves of leafy crops, water below and a control strip.
+back = white([box(1.05, 0.05, 1.95, at=(0,0.4,1.0)), box(1.05, 0.82, 0.05, at=(0,0,1.975)), box(1.05, 0.82, 0.42, at=(0,0,0.25))])
+posts = steel([box(0.05, 0.05, 2.0, at=(x,y,1.0)) for x in [-0.5,0.5] for y in [-0.4,0.4]])
+trays = pale([box(0.98, 0.76, 0.08, at=(0,0,z)) for z in [0.54,1.02,1.5]])
+glow = mat([box(0.9, 0.6, 0.03, at=(0,0,z)) for z in [0.95,1.43,1.93]], "grow", color=(0.95,0.55,0.85), emissive=(0.75,0.30,0.62))
+_leaf = [cone(0.012, 0.075, 0.16, segs=6) | rot(0,38,k*72) | move(0.03*cos(k*2*pi/5),0.03*sin(k*2*pi/5),0.05) for k in range(5)]
+salad = green([_leaf | rot(0,0,i*31+j*17) | move(-0.34+i*0.34,-0.22+j*0.24,0.6) for i in range(3) for j in range(2)])
+tall = mat([cone(0.05, 0.012, 0.3, segs=6, at=(-0.4+i*0.16,-0.24+j*0.24,1.19)) for i in range(6) for j in range(3)], "leaf", color=(0.38,0.58,0.16), roughness=0.8)
+bush = green([icosphere(r=0.09, subdiv=1, at=(-0.33+i*0.33,-0.2+j*0.25,1.64)) for i in range(3) for j in range(2)])
+fruit = red([sphere(r=0.025, segs=8, rings=4, at=(-0.34+i*0.23+d,-0.29,1.62+e)) for i in range(4) for (d,e) in [(0.03,0.03),(-0.04,-0.02)]])
+panel = dark([box(0.96, 0.03, 0.12, at=(0,-0.405,0.38))])
+tank = blue([cyl(r=0.09, h=0.86, segs=16, axis="x", at=(0,-0.36,0.17))])
+screen = glass([box(0.2, 0.04, 0.08, at=(-0.3,-0.41,0.38))])

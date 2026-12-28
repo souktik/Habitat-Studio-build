@@ -1,0 +1,13 @@
+# Starship airlocks: two upright steel chambers side by side on one deck, each with an outer door and a suit window.
+R = 1.38
+def _c(x) = [revolve([(0,0.2), (R,0.2), (R,2.7), (R-0.3,3.0), (0.4,3.1), (0,3.1)], segs=36) | move(x,0,0)]
+rooms = white(_c(-1.75) + _c(1.75))
+bands = steel([pipe(R+0.03, R-0.05, 0.08, segs=36, at=(0,0,0)) | move(x,0,z) for x in [-1.75,1.75] for z in [0.32,1.45,2.62]])
+link = pale([box(1.0, 1.4, 2.1, at=(0,0.2,1.25))])
+doors = steel([box(1.05, 0.16, 1.95, at=(x,-R+0.04,1.25)) | bevel(vertical, 0.05) for x in [-1.75,1.75]])
+seals = dark([box(1.2, 0.1, 2.12, at=(x,-R+0.08,1.25)) for x in [-1.75,1.75]] + [box(0.9, 0.12, 1.9, at=(0,-0.5,1.2))])
+panes = glass([cyl(r=0.17, h=0.2, segs=16, axis="y", at=(x,-R+0.03,1.75)) for x in [-1.75,1.75]] + [cyl(r=0.17, h=0.14, segs=16, axis="y", at=(0,-0.54,1.7))])
+wheels = rails([torus(R=0.16, r=0.025, segs=16, rings=6) | rot(90,0,0) | move(x+0.0,-R-0.07,1.1) for x in [-1.75,1.75]] + [tube([(x+s*0.68,-R+0.12,0.6), (x+s*0.68,-R-0.03,0.6), (x+s*0.68,-R-0.03,1.9), (x+s*0.68,-R+0.12,1.9)], r=0.025, segs=6) for x in [-1.75,1.75] for s in [-1,1]])
+floor = dark([box(L, W, 0.12, at=(0,0,0.14))] + [box(0.3, 0.3, 0.1, at=(x,y,0.05)) for x in [-3.0,0,3.0] for y in [-1.25,1.25]])
+pipes = steel([tube([(x,1.2,0.3), (x,1.42,0.6), (x,1.42,2.4), (x*0.6,1.1,2.9)], r=0.05, segs=8) for x in [-2.0,-1.5,1.5,2.0]] + [cyl(r=0.2, h=0.9, segs=14, at=(0,1.2,0.65)), cyl(r=0.09, h=0.24, segs=10, at=(-1.75,0,3.1)), cyl(r=0.09, h=0.24, segs=10, at=(1.75,0,3.1))])
+lights = lamp([box(0.5, 0.08, 0.08, at=(x,-R+0.02,2.42)) for x in [-1.75,1.75]])

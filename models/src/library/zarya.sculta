@@ -1,0 +1,14 @@
+# Zarya: three stepped drums, a ball-shaped docking node, long fuel tanks along the hull and folded solar wings.
+R = W/2
+hull = cloth(turned([(0,-L/2+0.15), (0.75,-L/2+0.15), (0.95,-L/2+0.7), (1.45,-L/2+1.2), (1.45,-1.4), (1.6,-0.9), (1.6,3.0), (1.15,3.7), (0.9,4.2), (0,4.2)]))
+node = white(sphere(r=1.1, segs=24, rings=12, at=(5.05,0,0)))
+bands = dark([drum(x, r, 0.12, 32) for (x,r) in [(-5.2,1.5),(-1.4,1.5),(-0.85,1.65),(3.0,1.65)]])
+ports = steel(port(-L/2+0.08, 0.72) + port(L/2-0.08, 0.72, 0.16) + [cyl(r=0.6, h=0.5, segs=16, at=(5.05,0,-1.05)), cyl(r=0.45, h=0.3, segs=16, at=(5.05,0,1.15)), drum(6.1, 0.72, 0.6, 20)])
+tanks = white([tube([(-4.8,0,1.66), (-1.7,0,1.66)], r=0.21, segs=10) | rot(a,0,0) for a in [25,55,-25,-55,125,155,-125,-155]])
+caps = steel([cyl(r=0.13, h=0.1, segs=8, at=(x,0,1.8)) | rot(a,0,0) for a in [40,-40,140,-140] for x in [-4.8,-1.7]])
+wings = cells([box(3.4, 0.05, 1.5, at=(1.0,s*(1.8+k*0.09),0)) for s in [-1,1] for k in [0,1,2]])
+frames = rails([box(3.5, 0.07, 0.05, at=(1.0,s*2.015,z)) for s in [-1,1] for z in [-0.75,0,0.75]] + [box(0.05, 0.07, 1.5, at=(1.0+i*0.7,s*2.015,0)) for s in [-1,1] for i in range(-2,3)])
+bars = rails([rail(x,a,1.72,0.8) for x in [0.2,1.9] for a in [30,-30]])
+dish = steel([cone(0.1, 0.42, 0.2, segs=16, at=(4.0,0,1.5)), cyl(r=0.05, h=0.6, segs=6, at=(4.0,0,1.15))])
+hold = white([cyl(r=0.05, h=0.9, segs=6, axis="y", at=(1.0,s*1.6,0)) for s in [-1,1]] + [box(0.4, 0.5, 0.3, at=(x,0,1.62)) for x in [-0.2,2.4]])
+stand = dark(cradle(-3.3, R) + cradle(1.4, R))

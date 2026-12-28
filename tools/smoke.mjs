@@ -58,6 +58,7 @@ const { cadTools, sections } = await import(new URL('tools/smoke-cad.mjs', home)
 const { framed } = await import(new URL('tools/smoke-frame.mjs', home));
 const { landing } = await import(new URL('tools/smoke-start.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
+const { checkModels } = await import(new URL('tools/smoke-models.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
 const bases = [['pole', 4, 180, 'good'], ['equator', 2, 30, 'good'], ['mars', 8, 500, 'good'], ['pole', 4, 180, 'empty']];
@@ -210,6 +211,10 @@ try { await mission(fail); } catch (error) { fail(error); }
 // 4. The timetable of the build film.
 where = 'film';
 try { await film({ E, fail, sample, bases }); } catch (error) { fail(error); }
+
+// 5. The files of the library models.
+where = 'library models';
+try { checkModels(fail); } catch (error) { fail(error); }
 
 problems.slice(0, 20).forEach((x) => console.log('FAIL', x));
 console.log(problems.length ? `smoke: ${problems.length} problems` : `smoke: all good (${files.length} screens, ${drawn} drawings, and the whole app)`);

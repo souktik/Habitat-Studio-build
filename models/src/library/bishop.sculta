@@ -1,0 +1,11 @@
+# Bishop: a small bell jar for equipment, open rim at one end, grapple pins and payload plates on its skin.
+R = W/2
+bell = white(turned([(0,-0.78), (0.35,-0.76), (0.66,-0.64), (0.82,-0.42), (0.86,-0.1), (0.86,0.5), (0.9,0.62), (0,0.62)], 36))
+rim = steel([ringx(0.72, 0.98, 0.78, 0.22, 36), ringx(0.86, 0.92, 0.8, 0.08, 36), drum(0.74, 0.8, 0.08, 36)])
+hatch = dark([drum(0.8, 0.6, 0.06, 4) , ringx(0.82, 0.2, 0.13, 0.08, 12)])
+pads = foil([box(0.5, 0.42, 0.06, at=(0.12,0,0.9)) | rot(k*60+30,0,0) for k in range(6)])
+frames = dark([box(0.58, 0.5, 0.04, at=(0.12,0,0.88)) | rot(k*60+30,0,0) for k in range(6)])
+grips = steel([cyl(r=0.17, h=0.06, segs=16, axis="x") | move(-0.80,0,0), cyl(r=0.035, h=0.16, segs=8, axis="x") | move(-0.82,0,0)] + [box(0.05, 0.05, 0.3, at=(-0.8,0,0.12)) | rot(k*120,0,0) for k in range(3)] + [cyl(r=0.15, h=0.12, segs=14, at=(-0.45,0,0.8)) | rot(a,0,0) for a in [0,180]])
+bars = rails([rail(-0.0,k*60,1.02,0.4) for k in range(6)] + [rail(-0.42,k*60+30,0.92,0.2) for k in range(6)])
+bolts = steel([cyl(r=0.03, h=0.1, segs=6, axis="x") | move(0.6,0,0.94) | rot(k*22.5,0,0) for k in range(16)])
+stand = dark(cradle(-0.25, R) + cradle(0.6, R))

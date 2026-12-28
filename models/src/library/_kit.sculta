@@ -1,0 +1,29 @@
+# Shared pieces of the library models. tools/build-library.mjs puts this in front of every part, with L, W and H (length, width, height in metres) from js/library/model-table.js.
+# X is the length, Z is up, the front of a deck item is -Y. The build script stands every model on the ground and in the middle.
+def white(m) = m | mat("white", color=(0.87,0.88,0.90), roughness=0.55) | smooth(35)
+def cloth(m) = m | mat("cloth", color=(0.80,0.79,0.75), roughness=0.95) | smooth(50)
+def pale(m) = m | mat("pale", color=(0.66,0.69,0.73), roughness=0.6) | smooth(35)
+def dark(m) = m | mat("dark", color=(0.13,0.14,0.17), metallic=0.3, roughness=0.6) | smooth(35)
+def steel(m) = m | mat("steel", color=(0.52,0.55,0.60), metallic=0.75, roughness=0.38) | smooth(35)
+def foil(m) = m | mat("foil", color=(0.86,0.58,0.20), metallic=0.45, roughness=0.38) | smooth(20)
+def glass(m) = m | mat("glass", color=(0.10,0.22,0.36), metallic=0.4, roughness=0.12) | smooth(35)
+def cells(m) = m | mat("cells", color=(0.06,0.11,0.30), metallic=0.35, roughness=0.3)
+def rails(m) = m | mat("rails", color=(0.92,0.66,0.10), roughness=0.5) | smooth(50)
+def blue(m) = m | mat("blue", color=(0.12,0.33,0.68), roughness=0.55) | smooth(35)
+def red(m) = m | mat("red", color=(0.70,0.10,0.10), roughness=0.55) | smooth(35)
+def green(m) = m | mat("green", color=(0.13,0.45,0.20), roughness=0.6) | smooth(35)
+def soil(m) = m | mat("soil", color=(0.42,0.41,0.40), roughness=1) | smooth(30)
+def lamp(m) = m | mat("lamp", color=(1,0.90,0.62), emissive=(0.9,0.72,0.35)) | smooth(35)
+def ringx(x, ro, ri, w, n=32) = pipe(ro, ri, w, segs=n) | rot(0,90,0) | move(x,0,0)
+def drum(x, r, w, n=32) = cyl(r=r, h=w, segs=n, axis="x") | move(x,0,0)
+def turned(p, n=32) = revolve(p, segs=n) | rot(0,90,0)
+def plates(r, x, w, n, t=0.05) = [box(w, 2*r*sin(pi/n)*0.94, t, at=(x,0,r*cos(pi/n))) | rot(k*360/n,0,0) for k in range(n)]
+def rail(x, a, r, s=0.8) = tube([(x-s/2,0,r-0.1), (x-s/2,0,r-0.02), (x+s/2,0,r-0.02), (x+s/2,0,r-0.1)], r=0.02, segs=6) | rot(a,0,0)
+def port(x, r, w=0.14) = [ringx(x, r, r*0.8, w, 20), drum(x, r*0.82, w*0.5, 20), drum(x, r*0.32, w*0.9, 10)]
+def cradle(x, r) = [box(0.34, r*1.5, 0.1, at=(x,0,-r-0.3)), tube([(x,-r*0.68,-r-0.3), (x,-r*0.62,-r*0.7)], r=0.07, segs=6), tube([(x,r*0.68,-r-0.3), (x,r*0.62,-r*0.7)], r=0.07, segs=6), box(0.2, r*0.5, 0.36, at=(x,0,-r-0.1))]
+def wheel(r, w, n=10) = [extrude2d([(r*q*cos(2*pi*(k+f)/n), r*q*sin(2*pi*(k+f)/n)) for k in range(n) for (f,q) in [(0,0.95),(0.12,1),(0.38,1),(0.5,0.95)]], -w/2, w/2, plane="xz") | cut(cyl(r=r*0.76, h=w*2, segs=16, axis="y")), cyl(r=r*0.75, h=w*0.3, segs=16, axis="y"), cyl(r=r*0.24, h=w*0.9, segs=8, axis="y")]
+def rack(x, w=1.05) = extrude2d([(-0.40,0.02), (0.18,0.02), (0.375,0.4), (0.375,1.55), (0.24,2.0), (-0.40,2.0)], x-w/2+0.01, x+w/2-0.01, plane="yz")
+def rackrim(x, w=1.05) = [box(0.06, 0.06, 2.0, at=(x-w/2+0.03,-0.4,1.0)), box(0.06, 0.06, 2.0, at=(x+w/2-0.03,-0.4,1.0)), box(w, 0.06, 0.07, at=(x,-0.4,1.965)), box(w, 0.06, 0.07, at=(x,-0.4,0.035))]
+def sheetx(x0, x1, z0, z1, y=0, t=0.03) = box(x1-x0, t, z1-z0, at=((x0+x1)/2, y, (z0+z1)/2))
+def lines(x0, x1, z0, z1, nx, nz, y=0, t=0.05) = [box(0.03, t, z1-z0, at=(x0+(x1-x0)*i/nx, y, (z0+z1)/2)) for i in range(nx+1)] + [box(x1-x0, t, 0.03, at=((x0+x1)/2, y, z0+(z1-z0)*i/nz)) for i in range(nz+1)]
+def lattice(x, y, z0, z1, s, n, r=0.03) = [tube([(x+a*s,y+b*s,z0), (x+a*s,y+b*s,z1)], r=r, segs=6) for (a,b) in [(-1,-1),(1,-1),(1,1),(-1,1)]] + [tube([(x+(-s if i%2==0 else s),y-s,z0+(z1-z0)*i/n), (x+(s if i%2==0 else -s),y-s,z0+(z1-z0)*(i+1)/n)], r=r*0.7, segs=6) for i in range(n)] + [tube([(x+(-s if i%2==0 else s),y+s,z0+(z1-z0)*i/n), (x+(s if i%2==0 else -s),y+s,z0+(z1-z0)*(i+1)/n)], r=r*0.7, segs=6) for i in range(n)]

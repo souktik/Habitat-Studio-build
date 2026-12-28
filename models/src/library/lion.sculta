@@ -1,0 +1,9 @@
+# ISS lithium-ion battery: a flat box with a finned base, a white cover, two connector plates and spacewalk handles.
+base = steel([box(L-0.06, W-0.06, 0.05, at=(0,0,0.025))] + [box(0.02, W-0.08, 0.09, at=(-0.45+i*0.09,0,0.075)) for i in range(11)])
+case = white([box(L-0.06, W-0.06, 0.34, at=(0,0,0.29)) | bevel(outer_rim, 0.02)])
+lid = pale([box(0.42, 0.8, 0.02, at=(x,0,0.468)) for x in [-0.24,0.24]])
+bolts = steel([cyl(r=0.012, h=0.03, segs=8, at=(sx*0.24+x,y,0.478)) for sx in [-1,1] for x in [-0.18,0.18] for y in [-0.37,-0.12,0.12,0.37]] + [cyl(r=0.035, h=0.05, segs=14, at=(0,y,0.485)) for y in [-0.25,0.25]])
+bars = rails([tube([(-0.35,s*(W/2-0.06),0.4), (-0.35,s*(W/2-0.02),0.43), (0.35,s*(W/2-0.02),0.43), (0.35,s*(W/2-0.06),0.4)], r=0.017, segs=8) for s in [-1,1]] + [tube([(s*0.44,-0.2,0.45), (s*0.44,-0.2,H-0.015), (s*0.44,0.2,H-0.015), (s*0.44,0.2,0.45)], r=0.015, segs=8) for s in [-1,1]])
+plugs = dark([cyl(r=0.05, h=0.04, segs=16, axis="x", at=(L/2-0.02,y,0.3)) for y in [-0.3,-0.15]] + [cyl(r=0.035, h=0.04, segs=16, axis="x", at=(L/2-0.02,y,0.3)) for y in [0.05,0.18]] + [box(0.02, 0.62, 0.18, at=(L/2-0.03,-0.06,0.3))])
+rest = foil([box(0.02, 0.8, 0.2, at=(-L/2+0.025,0,0.29))])
+stripes = blue([box(0.4, 0.012, 0.03, at=(0.2,-W/2+0.027,0.2)), box(0.2, 0.012, 0.09, at=(-0.3,-W/2+0.027,0.3))])

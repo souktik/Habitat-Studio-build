@@ -1,0 +1,13 @@
+# B330: a long smooth fabric capsule between two propulsion ends, wrapped in radiator panels, with folded wings at both ends.
+R = W/2
+hull = white(turned([(0,-4.6), (1.5,-4.6), (2.5,-4.35), (3.1,-3.6), (R,-2.6), (R,2.6), (3.1,3.6), (2.5,4.35), (1.5,4.6), (0,4.6)], 40))
+rings_ = cloth([drum(x, R+0.01, 0.1, 36) for x in [-2.6,-1.3,0,1.3,2.6]])
+wrap = pale([box(1.15, 1.1, 0.05, at=(x,0,R-0.03)) | rot(a,0,0) for x in [-1.95,-0.65,0.65,1.95] for a in [36,58,-36,-58]])
+ends = foil([drum(-5.2, 1.25, 1.3, 28), drum(5.2, 1.25, 1.3, 28)])
+caps = steel([drum(s*5.9, 1.3, 0.16, 28) for s in [-1,1]] + port(-L/2+0.45, 0.8, 0.9) + port(L/2-0.45, 0.8, 0.9))
+jets = dark([cone(0.05, 0.17, 0.3, segs=10) | rot(0,s*90,0) | move(s*6.05,0,1.12) | rot(k*90+45,0,0) for s in [-1,1] for k in range(4)])
+wings = cells([box(1.0, 0.42, 1.9, at=(s*5.2,q*1.6,0)) for s in [-1,1] for q in [-1,1]])
+folds = rails([box(1.04, 0.03, 1.94, at=(s*5.2,q*(1.45+i*0.1),0)) for s in [-1,1] for q in [-1,1] for i in range(4)])
+panes = glass([cyl(r=0.32, h=0.1, segs=16, axis="y", at=(x,s*(R-0.04),0)) for x in [-1.3,1.3] for s in [-1,1]])
+bars = rails([rail(x,a,R+0.03,0.9) for x in [-1.95,0.65] for a in [8,-8]])
+stand = dark(cradle(-2.4, R) + cradle(2.4, R))

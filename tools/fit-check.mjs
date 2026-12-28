@@ -17,7 +17,7 @@ const SCREENS = {
   'build/studio-plan': [...BASE, ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
   'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
   'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]']],
-  'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]']],
+  'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]'], ['tall', '[data-part=hls]', '.parttile.on[data-part=hls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
   'site/orbit': [['equator', '.option:nth-child(2) button', '.option.on:nth-child(2)']],
   'site/ground': [['mars', '.option:nth-child(3) button', '.option.on:nth-child(3)']],

@@ -7,7 +7,7 @@
 - [x] 3. Site, Simulate, Share, Launch in the frame.
 - [x] 4. Landing page, the new name everywhere, follow invites.
 - [x] 5. CAD tools.
-- [ ] 6. Library models, thumbnails and contact sheet.
+- [x] 6. Library models, thumbnails and contact sheet.
 - [ ] 7. Placing library parts in the base and saving them.
 - [ ] 8. Better scene models, textures, lighting, soil cover, loading.
 - [ ] 9. Final check of every screen, size and export. List what is still untested.
@@ -21,7 +21,7 @@
 ## Stage 2: Build screens
 - Systems: the 12 functions with status in the tree, choices in the inspector, base in the view. Interior: floor plan and 3D side by side, both fully visible; "Arrange all" on an empty deck.
 - Library: compact tiles (picture, name, maker, status, mass, volume, power); search and a category menu instead of the 18 filter buttons; details in the inspector. Loop: the diagram fits the view.
-- Done. The tiles still show the simple line drawings; pictures of the models come with stage 6.
+- Done. The tiles got pictures of the models in stage 6.
 ## Stage 3: Site, Simulate, Share, Launch
 - Each in the frame without scrolling. Launch: the whole bat chart fits; repeated tanker launches share one column. css/theme.css and css/launch.css are gone.
 - Done. Site also has a view on the ground, Simulate has a timeline with a band for every event, Share opens each thing to take away in the inspector, Launch draws the chart to the size of the view.
@@ -34,5 +34,7 @@
 ## Stage 6 and 7: library parts
 - 62 models of 500 to 4,000 triangles from one data table and a build script, sizes from E.LIBRARY or a real source, else tagged "estimate". Contact sheet beside a 1.8 m person.
 - Modules and airlocks as now; air, water, tank, food, plant and spacesuit parts on a deck; landers parked; all others outside. Positions kept in the design file. core/engine.js may change only to place and save parts; no sum may change.
+- Stage 6 is done: js/library/model-table.js is the one table, tools/build-library.mjs builds, tools/library-pictures.mjs draws tiles, inspector pictures and the contact sheet (docs/review/stage-6/contact-sheet.jpg).
+- For stage 7: a model file is at its usual size, stands on the ground and has its front at +Z; js/three/models.js does not load models/library/ yet.
 ## Stage 8: scene
 - 34 models at 5 to 8 times the detail, UVs, scripted textures, reflections, soft shadows, ambient occlusion, soil as a berm that follows the hull. At most 1.2 million triangles; download 25 to 40 MB, interface after under 5 MB; progress bar, versioned cache, "Detail: high / light".

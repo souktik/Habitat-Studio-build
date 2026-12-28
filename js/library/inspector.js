@@ -1,10 +1,11 @@
-// The inspector of the component library: drawing, sizes to change, figures with their sources, and "Add to my base".
+// The inspector of the component library: picture, sizes to change, figures with their sources, and "Add to my base".
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
 import { icon } from '../icon.js';
 import { button, figures, head, iconButton, notice, part as section } from '../frame/controls.js';
 import * as lib from './parts.js';
-import { drawing } from './tiles.js';
+import { modelRows } from './model-table.js';
+import { besidePerson } from './pictures.js';
 
 const { params, size } = E.LIBRARY;
 
@@ -27,11 +28,12 @@ export function partPanel(app, part, have, said, { change, add }) {
     foot: !lib.isLander(part) && button('Add to my base', () => { if (!stop) add(); }, { main: true, sign: 'plus', 'aria-disabled': !!stop }), // not `disabled`, so the keyboard keeps its place
     body: [head(lib.nameOf(part), h('span', null, lib.plain(part.maker), '. ', h('span', { class: lib.LOOK[part.status] }, part.status))),
       (said || stop) && h('div', { class: 'part', role: 'status' }, said ? notice(true, said) : notice(false, stop)),
-      drawing(part, true),
+      besidePerson(part),
+      section('Size of the model', figures(modelRows(part, lib.nameOf(part)))),
       mine.length > 0 && section('In your base', mine.map((x) => h('div', { class: 'line mine' }, h('span', null, x.name), h('span', { class: 'muted' }, x.mass ? E.format.tonnes(x.mass) : 'mass not published'), iconButton('trash-2', `Remove ${x.name}`, () => lib.removePart(app, x), { tip: 'left' })))),
       sizes.length > 0 && section('Sizes', sizes.map((p) => sizeRow(part, p, change)), lib.isChanged(part) && button('Back to the usual sizes', () => change(null), { sign: 'rotate-ccw' })),
       section('Figures', rows(part, size(part, lib.valuesOf(part)).out)),
       section('What adding it does', lines.map((x) => h('p', { class: 'muted' }, x)), fn && button(`Open ${E.FUNCTIONS.find((f) => f.id === fn).name} under Systems`, () => { app.fn = fn; app.go('build', 'systems'); })),
-      section('Facts', rows(part, part.facts), part.src ? h('p', null, 'Source: ', h('a', { href: part.src, target: '_blank', rel: 'noopener noreferrer' }, part.srcName || part.src)) : h('p', { class: 'muted' }, 'A part of the training game, so it has no source.'))]
+      section('Facts', rows(part, part.facts.filter(([, value]) => value !== 'assumed for drawing')), part.src ? h('p', null, 'Source: ', h('a', { href: part.src, target: '_blank', rel: 'noopener noreferrer' }, part.srcName || part.src)) : h('p', { class: 'muted' }, 'A part of the training game, so it has no source.'))]
   };
 }

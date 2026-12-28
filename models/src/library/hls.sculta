@@ -1,0 +1,16 @@
+# Starship HLS cargo: a 9 m white tower with a pointed nose, thrusters high on its body, a belt of cells and an outside lift.
+R = 4.5
+body = white([cyl(r=R, h=36.2, segs=40, at=(0,0,21.0))])
+nose = white(revolve([(0,39.0), (R,39.0), (R*0.985,41.5), (R*0.93,44.0), (R*0.8,46.8), (R*0.58,49.2), (R*0.3,51.0), (0.6,51.75), (0,H)], segs=40))
+seams = steel([cyl(r=R+0.03, h=0.12, segs=40, at=(0,0,z)) for z in [4.5,8.1,11.7,15.3,18.9,22.5,26.1]])
+belt = cells([box(1.1, 0.08, 2.6, at=(0,-R+0.0,36.6)) | rot(0,0,k*15) for k in range(24)])
+skirt = dark([cyl(r=R*0.97, h=0.8, segs=40, at=(0,0,2.8))])
+panes = glass([box(0.9, 0.12, 1.6, at=(0,-R+0.12,42.2)) | rot(0,0,k*24-48) for k in range(5)] + [box(0.9, 0.12, 1.2, at=(0,-R*0.965,31.5)) | rot(0,0,k*30-15) for k in range(2)])
+doors = pale([box(3.0, 0.2, 3.6, at=(0,-R+0.02,33.0)), box(2.4, 0.2, 2.6, at=(0,-R+0.02,28.6)) | rot(0,0,180)])
+jets = dark([box(0.8, 0.14, 0.5, at=(0,-R+0.0,29.2)) | rot(0,0,k*30+15) for k in range(12)])
+track = steel([box(0.16, 0.2, 29.0, at=(x,-R-0.06,17.0)) for x in [-1.5,1.5]] + [box(3.4, 0.5, 0.3, at=(0,-R-0.1,31.3))])
+lift = rails([box(2.8, 1.2, 0.16, at=(0,-R-0.75,6.0)), box(0.1, 1.2, 1.1, at=(-1.35,-R-0.75,6.5)), box(0.1, 1.2, 1.1, at=(1.35,-R-0.75,6.5)), box(2.8, 0.08, 0.1, at=(0,-R-1.3,7.05))])
+ropes = steel([cyl(r=0.05, h=25, segs=6, at=(x,-R-0.7,18.8)) for x in [-1.3,1.3]])
+engines = steel([cone(0.65, 0.3, 1.5, segs=16, at=(1.1*cos(a),1.1*sin(a),1.9)) for k in range(3) for a in [k*2*pi/3]] + [cone(1.15, 0.4, 1.9, segs=18, at=(2.8*cos(a),2.8*sin(a),1.75)) for k in range(3) for a in [k*2*pi/3+pi/3]])
+legs = pale([extrude2d([(4.2,7.0), (4.9,4.6), (5.75,0.5), (5.2,0.5), (4.2,3.0)], -0.35, 0.35, plane="xz") | rot(0,0,k*60+30) for k in range(6)])
+feet = dark([cyl(r=0.75, h=0.5, segs=16, at=(5.45,0,0.25)) | rot(0,0,k*60+30) for k in range(6)])

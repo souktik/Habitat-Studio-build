@@ -1,0 +1,9 @@
+# Training gas tank: a tall plain cylinder on three legs with a gauge, unlike the wrapped spheres that fly.
+tank = green(revolve([(0,0.22), (0.18,0.24), (0.29,0.32), (0.33,0.44), (0.33,1.24), (0.29,1.36), (0.18,1.44), (0.06,1.46), (0,1.46)], segs=36))
+bands = white([pipe(0.337, 0.31, 0.12, segs=36) | move(0,0,z) for z in [0.62,1.06]])
+seams = steel([pipe(0.335, 0.31, 0.025, segs=36) | move(0,0,z) for z in [0.45,1.24]])
+legs = steel([tube([(0.27*cos(a),0.27*sin(a),0.5), (0.335*cos(a),0.335*sin(a),0.03)], r=0.025, segs=8) for k in range(3) for a in [k*2*pi/3+pi/2]] + [cyl(r=0.06, h=0.03, segs=14, at=(0.33*cos(a)*0.9,0.33*sin(a)*0.9,0.015)) for k in range(3) for a in [k*2*pi/3+pi/2]] + [torus(R=0.3, r=0.012, segs=24, rings=6, at=(0,0,0.16))])
+top = steel([cyl(r=0.05, h=0.12, segs=14, at=(0,0,1.5)), cyl(r=0.025, h=0.3, segs=10, axis="x", at=(0.02,0,1.52)), cyl(r=0.02, h=0.12, segs=8, axis="y", at=(-0.13,-0.05,1.52))])
+wheel_ = red([torus(R=0.07, r=0.013, segs=20, rings=6, at=(0,0,H-0.013)), box(0.13, 0.015, 0.012, at=(0,0,H-0.015)), box(0.015, 0.13, 0.012, at=(0,0,H-0.015))])
+gauge = white([cyl(r=0.06, h=0.03, segs=20, axis="y", at=(-0.13,-0.12,1.52))])
+glass_ = dark([pipe(0.066, 0.05, 0.036, segs=20) | rot(90,0,0) | move(-0.13,-0.12,1.52), box(0.006, 0.034, 0.04, at=(-0.12,-0.12,1.53))])

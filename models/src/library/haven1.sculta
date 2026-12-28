@@ -1,0 +1,13 @@
+# Haven-1: one smooth white drum, a large round dome window, flush solar strips, a docking port and thruster pods.
+R = W/2
+hull = white(turned([(0,-L/2+0.5), (1.2,-L/2+0.5), (R*0.9,-L/2+0.9), (R,-L/2+1.5), (R,L/2-2.2), (R*0.93,L/2-1.5), (R*0.72,L/2-0.8), (0.8,L/2-0.35), (0,L/2-0.35)], 40))
+seams = dark([drum(x, R+0.005, 0.05, 40) for x in [-3.55,-1.0,1.6,2.85]])
+strips = cells([box(2.3, 0.62, 0.05, at=(x,0,R*0.997)) | rot(a,0,0) for x in [-2.27,0.3] for a in [0,20,40,60,-20,-40,-60]])
+frames = steel([box(2.3, 0.03, 0.07, at=(x,0,R*0.999)) | rot(a,0,0) for x in [-2.27,0.3] for a in [10,30,50,-10,-30,-50]])
+dome = glass(sphere(r=0.62, segs=20, rings=8) | scale(1,0.4,1) | move(2.2,-R+0.16,-0.1))
+rim = steel(torus(R=0.64, r=0.07, segs=24, rings=6) | rot(90,0,0) | move(2.2,-R+0.1,-0.1))
+door = steel(port(L/2-0.2, 0.75, 0.4) + [ringx(L/2-0.45, 0.95, 0.7, 0.2, 24)])
+pods = dark([box(0.7, 0.5, 0.35, at=(-L/2+1.0,0,R-0.22)) | rot(a,0,0) for a in [45,135,-45,-135]] + [cone(0.2, 0.09, 0.32, segs=12) | rot(0,90,0) | move(-L/2+0.45,0,R-0.25) | rot(a,0,0) for a in [45,135,-45,-135]])
+tail = steel([ringx(-L/2+0.25, 1.15, 0.95, 0.5, 32), drum(-L/2+0.4, 1.0, 0.2, 32)])
+bars = steel([rail(x,a,R+0.0,0.6) for x in [-3,3.0] for a in [90,-90]])
+stand = dark(cradle(-2.6, R) + cradle(1.9, R))

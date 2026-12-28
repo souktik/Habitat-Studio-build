@@ -1,0 +1,13 @@
+# Astrobotic VSAT: a four-wheeled rover the size of a van that raises one roll-out blanket on a tall mast.
+Z = 1.75
+body = foil([box(2.7, 1.5, 0.8, at=(0,0,1.0)) | bevel(vertical, 0.12)])
+deck = white([box(2.5, 1.35, 0.06, at=(0,0,1.43)), box(0.9, 0.9, 0.5, at=(0,0,1.62))])
+wheels = dark([wheel(0.45, 0.3, 12) | move(x,y,0.45) for x in [-1.25,1.25] for y in [-1.05,1.05]])
+arms = steel([tube([(x*0.8,y*0.7,0.9), (x,y*0.98,0.46)], r=0.07, segs=8) for x in [-1.25,1.25] for y in [-1.05,1.05]])
+mast = steel([cyl(r=0.13, h=8.6, segs=14, at=(0,0.16,Z+4.2)), cyl(r=0.18, h=2.6, segs=14, at=(0,0.16,Z+1.2)), cyl(r=0.05, h=L-0.1, segs=8, axis="x", at=(0,0,H-0.05)), cyl(r=0.14, h=L-0.2, segs=16, axis="x", at=(0,0,8.8)), box(0.4, 0.5, 0.4, at=(0,0.05,8.8))])
+blanket = cells(sheetx(-1.62, 1.62, 9.0, H-0.1, 0, 0.03))
+grid = pale([box(0.03, 0.045, H-9.1, at=(-1.62+i*0.81,0,(H+8.9)/2)) for i in range(5)])
+rows = pale([box(3.24, 0.055, 0.03, at=(0,0,9.0+(H-9.1)*i/16)) for i in range(17)])
+booms = foil([cyl(r=0.06, h=H-8.8, segs=10, at=(s*1.72,0,(H+8.8)/2)) for s in [-1,1]])
+eye = glass([box(0.12, 0.3, 0.14, at=(1.35,0,1.2)), cyl(r=0.1, h=0.06, segs=12, axis="x", at=(1.36,-0.5,1.1)), cyl(r=0.1, h=0.06, segs=12, axis="x", at=(1.36,0.5,1.1))])
+jacks = rails([cyl(r=0.05, h=0.9, segs=8, at=(x,y,0.5)) for x in [-0.55,0.55] for y in [-0.85,0.85]] + [cyl(r=0.16, h=0.05, segs=12, at=(x,y,0.025)) for x in [-0.55,0.55] for y in [-0.85,0.85]])

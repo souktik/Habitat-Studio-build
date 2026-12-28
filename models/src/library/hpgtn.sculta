@@ -1,0 +1,10 @@
+# The same tank for nitrogen: the sphere sits low in a round trunnion cradle, half under its white blanket, with a grey band.
+C = 0.62
+ball = mat(sphere(r=0.481, segs=32, rings=16, at=(0,0,C)), "wrap", color=(0.17,0.16,0.15), roughness=0.5) | smooth(40)
+blanket = cloth(sphere(r=0.505, segs=28, rings=14, at=(0,0,C)) | cut(box(1.4, 1.4, 1.0, at=(0,0,C-0.42))))
+band = pale(pipe(0.52, 0.47, 0.08, segs=32) | move(0,0,C+0.06))
+ring = steel([torus(R=0.56, r=0.035, segs=32, rings=8, at=(0,0,C-0.08)), pipe(0.62, 0.52, 0.05, segs=32) | move(0,0,0.025)])
+legs = steel([tube([(0.56*cos(a),0.56*sin(a),C-0.08), (0.57*cos(a+d),0.57*sin(a+d),0.04)], r=0.022, segs=6) for k in range(6) for a in [k*pi/3] for d in [-0.35,0.35]])
+pins = dark([cyl(r=0.05, h=0.12, segs=12, axis="y", at=(0,s*(W/2-0.06),C-0.08)) for s in [-1,1]] + [box(0.2, 0.05, 0.5, at=(0,s*(W/2-0.06),0.28)) for s in [-1,1]])
+valve = steel([cyl(r=0.08, h=0.1, segs=14, at=(0,0,H-0.12)), cyl(r=0.028, h=0.2, segs=8, axis="x", at=(0,0,H-0.05)), torus(R=0.045, r=0.012, segs=12, rings=6, at=(0,0,H-0.012))])
+plate = blue(box(0.3, 0.02, 0.12, at=(0,-0.5,C-0.2)))

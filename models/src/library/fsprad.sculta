@@ -1,0 +1,12 @@
+# Reactor radiator: two tall ribbed wings that fold out from one central pump mast, with hoses to the reactor.
+Z = 1.2
+mast = steel(lattice(0, 0, 0.5, H-0.1, 0.3, 10, 0.05))
+wings = white([box(6.9, 0.07, H-Z-0.4, at=(s*4.0,0,(H+Z)/2)) for s in [-1,1]])
+ribs = pale([box(0.1, 0.16, H-Z-0.3, at=(s*(0.62+i*0.75),0,(H+Z)/2)) for s in [-1,1] for i in range(10)])
+heads = foil([cyl(r=0.16, h=7.0, segs=14, axis="x", at=(s*4.0,0,z)) for s in [-1,1] for z in [Z,H-0.18]])
+seams = steel([box(6.9, 0.12, 0.05, at=(s*4.0,0,Z+(H-Z)*i/5)) for s in [-1,1] for i in range(1,5)])
+braces = steel([tube([(s*0.4,0.1,0.8), (s*7.3,0.12,Z+0.1)], r=0.05, segs=6) for s in [-1,1]] + [tube([(s*0.3,0.3,H-1.2), (s*6.0,0.12,H-0.3)], r=0.04, segs=6) for s in [-1,1]])
+legs = dark([tube([(x,0,Z), (x,s*2.1,0.08)], r=0.08, segs=8) for x in [-6.6,-3.4,3.4,6.6] for s in [-1,1]] + [cyl(r=0.24, h=0.08, segs=14, at=(x,s*2.1,0.04)) for x in [-6.6,-3.4,3.4,6.6] for s in [-1,1]])
+pump = blue([box(1.5, 1.4, 0.9, at=(0,0,0.55)) | bevel(vertical, 0.08)])
+hoses = red([tube([(-0.35,-0.7,0.6), (-0.5,-1.0,0.35), (-0.9,-W/2+0.12,0.1)], r=0.1, segs=8)]) 
+back = blue([tube([(0.35,-0.7,0.6), (0.5,-1.0,0.35), (0.9,-W/2+0.12,0.1)], r=0.1, segs=8)])

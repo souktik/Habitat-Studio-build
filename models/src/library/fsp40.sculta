@@ -1,0 +1,11 @@
+# Fission unit, 40 kW: a box-truss sled with the reactor at one end, folding outriggers and one very tall accordion radiator.
+sled = steel(lattice(0,0,-2.3,2.3,0.62,6,0.05)) | rot(0,90,0) | move(0,0,1.42)
+core = dark([cyl(r=0.42, h=0.9, segs=20, axis="x", at=(-1.75,0,1.4)), cyl(r=0.56, h=0.34, segs=20, axis="x", at=(-1.15,0,1.4))])
+shield = pale([cone(0.5, 0.6, 0.5, segs=20) | rot(0,90,0) | move(-0.7,0,1.4)])
+engines = foil([cyl(r=0.13, h=0.75, segs=12, axis="y", at=(-0.2+i*0.32,s*0.42,1.4)) for i in range(4) for s in [-1,1]])
+pumps = white([box(0.7, 0.55, 0.9, at=(1.75,s*0.32,1.4)) for s in [-1,1]])
+feet = dark([box(0.4, 0.4, 0.08, at=(x,s*0.6,0.04)) for x in [-2.0,2.0] for s in [-1,1]] + [cyl(r=0.07, h=0.75, segs=8, at=(x,s*0.6,0.45)) for x in [-2.0,2.0] for s in [-1,1]] + [tube([(0.3,s*0.62,0.85), (0.3,s*1.4,0.1)], r=0.07, segs=8) for s in [-1,1]] + [cyl(r=0.2, h=0.08, segs=14, at=(0.3,s*1.4,0.04)) for s in [-1,1]])
+panels = white([box(4.1, 0.06, 1.2, at=(0.1,0.07*(1 if i%2==0 else -1),2.75+i*1.24)) for i in range(12)])
+tubes = pale([box(0.05, 0.26, H-2.2, at=(0.1-1.95+j*0.65,0,(H+2.1)/2)) for j in range(7)])
+hinges = steel([cyl(r=0.05, h=4.1, segs=8, axis="x", at=(0.1,0,2.13+i*1.24)) for i in range(13)])
+trefoil = rails([box(0.5, 0.03, 0.5, at=(-1.7,-0.7,1.42))])
