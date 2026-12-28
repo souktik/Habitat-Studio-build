@@ -55,6 +55,12 @@ export function dailyWater(c) {
   return Math.max(0, water[0] - water[1]);
 }
 
+// Water used up over the whole stay (kg), with no breakdowns.
+export function stayWater(c) {
+  const { water } = E.simulate(quiet(strong(c))).series;
+  return Math.max(0, water[0] - water[c.days]);
+}
+
 // Steady dose in a normal day (mSv).
 export const steadyDose = (c) => E.simulate(quiet(c)).dose / c.days;
 

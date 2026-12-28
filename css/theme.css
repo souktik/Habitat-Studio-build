@@ -272,3 +272,23 @@ input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var
 .link.start{align-self:flex-start;padding:0;text-align:left}
 .srclink{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-size:13px}
 @media (max-width:980px){.cards{max-height:60vh}}
+/* Build > Air and water loop */
+.grid.loopgrid{grid-template-columns:minmax(0,1fr) 340px}
+.loopwrap{overflow-x:auto}
+.loop{display:block;width:100%;min-width:620px;max-height:max(390px,calc(100vh - 410px))}
+.loop .flow.slow{animation-duration:2.4s}
+.loop .amount{fill:var(--text);font-size:12.5px;font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.loopbox{cursor:pointer;outline:0}
+.loopbox rect{fill:var(--panel2);stroke-width:2.5px}
+.loopbox:hover rect{fill:#18233A}
+.loopbox.on rect{fill:#22304C;stroke-width:4px}
+.loopbox:focus-visible rect{stroke:#FFFFFF;stroke-width:4px}
+.loopbox .boxname{font-size:14px;font-weight:700}
+.loopbox .boxline{fill:var(--muted);font-size:12px}
+.looppanel{display:flex;flex-direction:column;gap:6px}
+.loopsays{flex:none;min-height:92px;padding:4px 12px 8px;border:1px solid var(--edge);border-radius:12px;background:var(--panel2);scroll-margin:12px 0 80px}
+.loopsays .row{min-height:44px}
+.loopsays p{margin:0}
+.slidehint{display:none}
+@media (max-width:1080px){.grid.loopgrid{grid-template-columns:minmax(0,1fr)}.loop{max-height:none}.loopsays{order:2}}
+@media (max-width:700px){.slidehint{display:inline}}

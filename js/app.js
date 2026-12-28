@@ -18,7 +18,7 @@ const STEPS = [
     { id: 'studio-interior', name: 'Interior', group: 'Design studio', load: () => import('./screens/studio-interior.js') },
     { id: 'studio-view', name: '3D view', group: 'Design studio', load: () => import('./screens/studio-view.js') },
     { id: 'library', name: 'Component library', load: () => import('./screens/library.js') },
-    { id: 'loop', name: 'Air and water loop' }
+    { id: 'loop', name: 'Air and water loop', load: () => import('./screens/loop.js') }
   ] },
   { id: 'simulate', name: 'Simulate', title: 'Will your crew make it home?', hint: 'Press Run, or drag the day. Switch events off to test one thing at a time.', load: () => import('./screens/simulate.js') },
   { id: 'share', name: 'Share', title: 'Share your build' },
