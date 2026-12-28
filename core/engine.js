@@ -309,6 +309,8 @@ status(id, site, N, D, b, R) {
   const word = { none: 'None', rigid: 'Rigid', inflatable: 'Inflatable', telescopic: 'Telescoping', stored: 'Tanks', regen: 'Regen racks', r93: '93%', r98: '98%', salad: 'Salad', half: 'Half diet', full: 'Full diet', airlock: 'Airlock', suitport: 'Suitport', kit: 'Basic kit', hard: 'Full kit', first: 'First aid', bay: 'Medical bay', earth: 'Antenna', relay: 'With relay' };
   if (id === 'shell') { const each = b.shell === 'none' ? 0 : b.design ? Math.round(this.modSpec(N, b).per) : b.hv; return pick(b.shell !== 'none', each >= 28.5, b.shell === 'none' ? '' : word[b.shell] + ' · ' + each + ' m³ each'); }
   if (id === 'rad') return pick(b.shelter || b.cover > 0, b.cover >= 7 || (b.shelter && b.comms !== 'none'), (b.shelter ? 'Shelter' : '') + (b.shelter && b.cover ? ' + ' : '') + (b.cover ? b.cover + ' cm soil' : ''));
+  // Enough cooling, but no blankets: heat still leaks in by day and out in the dark. Only the word changes, not the simulation.
+  if (id === 'heat' && b.area > 0 && !b.mli && p.Q <= p.cap && !fails) return { sum: b.area + ' m²', k: 'part', label: '! Partly covered', why: 'no insulation blankets', color: '#FFB86B' };
   if (id === 'heat') return pick(b.area > 0, p.Q <= p.cap, b.area ? b.area + ' m²' + (b.mli ? ' · insulated' : '') : '');
   if (id === 'power') return pick(b.masts || b.fission || b.batt, p.supply >= p.total - 0.001, b.masts || b.fission || b.batt ? p.supply.toFixed(0) + ' kW · ' + this.fmt(p.E) + ' kWh' : '');
   if (id === 'air') return pick(b.air !== 'none', b.air === 'stored' ? b.airDays >= D + 30 : b.airDays >= 30, b.air === 'none' ? '' : word[b.air] + ' · ' + b.airDays + ' d');

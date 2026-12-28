@@ -25,8 +25,8 @@ function gauges(app) {
 // Everything that is wrong with the base: { text, fn } where fn is the function to open under Systems.
 export function warnings(app) {
   const { exits, warnings: plan } = check(app.c), result = app.result();
-  const lacking = E.FUNCTIONS.map((f) => ({ f, state: E.status(f.id, app.c, result).k })).filter(({ state }) => state === 'miss' || state === 'short');
-  return [...lacking.map(({ f, state }) => ({ text: `${f.name}: ${state === 'miss' ? 'missing' : 'not enough'}`, fn: f.id })), ...(exits.ok || app.c.design.shell === 'none' ? [] : [{ text: exits.text }]), ...plan.map((text) => ({ text }))];
+  const lacking = E.FUNCTIONS.map((f) => ({ f, ...E.status(f.id, app.c, result) })).filter(({ k }) => ['miss', 'short', 'part'].includes(k));
+  return [...lacking.map(({ f, k, why }) => ({ text: `${f.name}${k === 'part' ? '.' : ':'} ${{ miss: 'missing', short: 'not enough', part: `Partly covered: ${why}` }[k]}`, fn: f.id })), ...(exits.ok || app.c.design.shell === 'none' ? [] : [{ text: exits.text }]), ...plan.map((text) => ({ text }))];
 }
 
 function cell(g) {

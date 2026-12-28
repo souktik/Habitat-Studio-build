@@ -42,12 +42,13 @@ export function reportBlocks(app, cover) {
 
   const known = E.FUNCTIONS.map((f) => {
     const now = E.status(f.id, c, result);
-    return { name: f.name, color: f.color, sum: now.sum.replaceAll(' · ', ', ') || (now.k === 'opt' ? 'Not used' : 'Nothing chosen'), state: now.label, look: { ok: 'good', short: 'bad', miss: 'bad' }[now.k] || '', t: mass.by[f.id] || 0 };
+    return { name: f.name, color: f.color, sum: now.sum.replaceAll(' · ', ', ') || (now.k === 'opt' ? 'Not used' : 'Nothing chosen'), state: now.label, why: now.why && `Partly covered: ${now.why}`, look: { ok: 'good', short: 'bad', miss: 'bad', part: 'bad' }[now.k] || '', t: mass.by[f.id] || 0 };
   });
   const table = systemsTable(known, mass.total);
   head('Systems and mass', table.h);
   show(table);
   add('note', `Status and mass are ${calc}.`);
+  known.filter((x) => x.why).forEach((x) => add('text', `${x.name}. ${x.why}.`));
   const parts = libraryLines(c, tag);
   if (parts.length) {
     head('Equipment from the component library');

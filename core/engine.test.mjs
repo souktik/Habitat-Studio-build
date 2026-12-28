@@ -57,6 +57,13 @@ for (const site of ['pole', 'mars']) for (const first of ['sls', 'china', 'stars
 }
 check(E.missionTemplate(heavy, 'artemis').reduce((sum, f) => sum + (f.v === 'sls' ? 0 : f.crew), 0) === 4, 'the crew lander of a plan keeps its crew');
 check(['starship', 'bm2', 'sls'].map((v) => E.tankersNeeded(v, 'pole')).join() === '10,3,0' && E.tankersNeeded('starship', 'mars') === 12, 'tankers needed');
+// Heat without insulation blankets is only partly covered, and nothing else changes.
+for (const site of ['pole', 'equator', 'mars']) {
+  const at = (patch) => { const c = { site, crew: 4, days: 180, design: { ...E.presets(site, 4, 180).good, ...patch } }; return E.status('heat', c, E.simulate(c)); };
+  check(at({ area: 800 }).k === 'ok' && at({ area: 10 }).k === 'short' && at({ area: 0, mli: false }).k === 'miss' && at({ area: 10, mli: false }).k === 'short', `heat status on ${site}`);
+  const bare = at({ area: 800, mli: false });
+  check(bare.k === 'part' && bare.why === 'no insulation blankets', `heat without blankets on ${site}: ${bare.k}`);
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');

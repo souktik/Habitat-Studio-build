@@ -19,7 +19,7 @@ export function sourceList() {
 
 // The systems the base has: { name, line }, with every figure and its tag in the line.
 export function figureLines(c, result, tag) {
-  return E.FUNCTIONS.filter(({ id }) => ['ok', 'short'].includes(E.status(id, c, result).k)).map(({ id, name }) => ({ name,
+  return E.FUNCTIONS.filter(({ id }) => ['ok', 'short', 'part'].includes(E.status(id, c, result).k)).map(({ id, name }) => ({ name,
     line: choices(id, c, result).figures.map((f) => `${f.text}: ${f.value}, ${tag(KINDS[f.tag[0]], f.tag[1])}`).join('; ') + '.' }));
 }
 
