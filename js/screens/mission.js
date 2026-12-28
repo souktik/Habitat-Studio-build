@@ -31,15 +31,10 @@ function start(app, kind) {
 
 function addList(app) {
   const { site, flights } = app.c, mars = site === 'mars', full = flights.length >= edit.MOST.flights;
-  const add = (v) => {
-    const next = E.addFlight(app.c, app.c.flights, v);
-    choose(next[next.length - 1].id);
-    showInspector();
-    edit.setFlights(app, next);
-  };
+  const add = (v) => edit.add(app, v, choose); // the list stays open, for the next one
   const about = (key, v) => (v.tank ? `Refuels ${E.FLEET[v.tank].name}` : [E.capacity(key, site) > 0 && tonnes(E.capacity(key, site)) + ' cargo', v.crew > 0 && `${mars ? app.c.crew : v.crew} crew`].filter(Boolean).join(', '));
   return part('Add a flight', full && notice(false, `A mission holds ${edit.MOST.flights} flights at most.`),
-    h('div', { class: 'leaves' }, Object.entries(E.FLEET).filter(([key]) => !mars || key === 'starship' || key === 'tanker').map(([key, v]) => h('button', { type: 'button', class: 'leaf two', 'data-vehicle': key, disabled: full, 'aria-label': `Add ${v.name}. ${about(key, v)}`, onClick: () => add(key) },
+    h('div', { class: 'leaves' }, Object.entries(E.FLEET).filter(([key]) => !mars || key === 'starship' || key === 'tanker').map(([key, v]) => h('button', { type: 'button', class: 'leaf two', 'data-vehicle': key, disabled: !edit.hasRoom(app.c, key), 'aria-label': `Add ${v.name}. ${about(key, v)}`, title: E.tankersNeeded(key, site) ? `Comes with the ${E.tankersNeeded(key, site)} tanker launches it needs, less the spare ones` : null, onClick: () => add(key) },
       h('span', { class: 'swatch', style: { background: v.color } }), h('span', { class: 'leafname' }, h('span', null, v.name), h('span', { class: 'muted' }, about(key, v))), icon('plus', 14)))));
 }
 
@@ -62,7 +57,7 @@ function summary(app, checks, toChecks) {
 
 export function render(root, app) {
   const { c } = app, f = c.flights.find((x) => x.id === ui.sel) || null, cargo = E.cargo(c), checks = E.missionChecks(c, c.flights), tidy = edit.withoutLeftovers(c.flights, cargo), [stuck, ...more] = E.stranded(c);
-  const chart = launchChart(c, f && f.id, (id) => { choose(id); showInspector(); redraw(app); });
+  const chart = launchChart(c, f && f.id, (id) => { choose(id); showInspector(); redraw(app); }, (id, to) => { choose(id); edit.moveTo(app, id, to); });
   const card = flightPanel(app, f, cargo, choose);
   const inspector = faces('Inspector', [['flight', 'Flight', card], ['vehicle', 'Vehicle', vehicleFacts(f ? E.FLEET[f.v].info : 'starship', c)], ['checks', 'Checks', checksFace(app, checks)], ['files', 'Files', h('div', null, head('Mission downloads'), missionPanel(app).el)]], ui.face, (id) => { ui.face = id; });
   const empty = !c.flights.length && h('div', { class: 'glass empty' }, h('h2', null, 'Plan the first flight'), h('p', { class: 'muted' }, 'Each flight is a line from Earth to the surface. Start from a plan and change it, or add vehicles one by one from the list.'),

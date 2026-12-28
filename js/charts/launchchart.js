@@ -2,6 +2,8 @@
 // Tankers stand in a narrow column before the ship they refuel, and tanker flights that follow each other share one column.
 import * as E from '../../core/engine.js';
 import { h, s } from '../dom.js';
+import { spots } from '../launch/order.js';
+import { dragFlights } from './dragflights.js';
 
 const MOST = 190, SLIM = 0.55, TOP = 8, LEAST = 340; // px: widest column; share of it for tankers; free space above; lowest chart
 const FLAT = 82, UPRIGHT = 30; // px of a full column that names lying flat or standing upright need; below that only numbers fit
@@ -32,7 +34,8 @@ const mark = (stop, r, x, y) => s('path', { class: 'stop ' + stop, d: DOTS[stop]
 
 // What the marks mean, for under the chart.
 export const legend = () => h('ul', { class: 'legend' }, [['refuel', 'Refuel'], ['dock', 'Dock'], ['land', 'Land'], ['unload', 'Unload']].map(([stop, name]) => h('li', null, s('svg', { width: 14, height: 14, viewBox: '-7 -7 14 14', 'aria-hidden': true }, mark(stop, 5, 0, stop === 'unload' ? 7 : 0)), name)),
-  h('li', null, s('svg', { width: 22, height: 14, 'aria-hidden': true }, s('path', { class: 'route tank', d: 'M0 7H22' })), 'Tankers'));
+  h('li', null, s('svg', { width: 22, height: 14, 'aria-hidden': true }, s('path', { class: 'route tank', d: 'M0 7H22' })), 'Tankers'),
+  h('li', { class: 'howto' }, h('span', { class: 'plainly' }, 'Drag a flight to move it. A lander takes its tankers along.'), h('span', { class: 'byhand' }, 'Hold a flight, then drag it. A lander takes its tankers along.')));
 
 function drawChart(c, selected, pick, W, H) {
   const { flights } = c, cargo = E.cargo(c), columns = columnsOf(flights), G = W < 560 ? 76 : 96, units = columns.reduce((all, x) => all + (x.tank ? SLIM : 1), 0) || 1;
@@ -67,7 +70,7 @@ function drawChart(c, selected, pick, W, H) {
       return s('g', { class: 'flight', role: 'button', tabindex: 0, 'data-flight': q.id, 'aria-pressed': q.id === selected, 'aria-label': full, onClick: () => pick(q.id),
         onKeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(q.id); } } }, s('title', null, full), s('rect', { x: left + 1 + slice * k, y: 3, width: Math.max(1, slice), height: H - 6, rx: Math.min(6, slice / 2) }));
     });
-    return { buttons, ink: s('g', { class: 'ink' + (on ? ' on' : ''), style: { '--tint': v.color } }, s('path', { class: 'route' + (tank ? ' tank' : ''), d }), stops, words) };
+    return { buttons, ink: s('g', { class: 'ink' + (on ? ' on' : ''), 'data-of': here.map((q) => q.f.id).join(' '), style: { '--tint': v.color } }, s('path', { class: 'route' + (tank ? ' tank' : ''), d }), stops, words) };
   });
   // Join each Orion docking to the lander waiting in orbit for it, as batShapes does.
   const used = {}, joins = docks.filter((a) => a.v === 'sls').map((a) => {
@@ -82,15 +85,17 @@ function drawChart(c, selected, pick, W, H) {
     joins, drawn.map((x) => x.ink));
 }
 
-// Returns { el, focus(), stop }. The chart is drawn again whenever its box changes size, so its words keep theirs.
-export function launchChart(c, selected, pick) {
-  const el = h('div', { class: 'chartbox' });
+// move(id, to) puts a flight at another place; without it the flights cannot be dragged. Returns { el, focus(), stop }. The chart is drawn again whenever its box changes size, so its words keep theirs.
+export function launchChart(c, selected, pick, move) {
+  const el = h('div', { class: 'chartbox' }), drag = move && dragFlights(el, (id) => spots(c.flights, c.site, id), move);
   let size = '';
   const draw = (w, tall) => {
     const W = Math.max(w, 60 + c.flights.length * 26 * (w < 560 ? 1 : 0)), H = Math.max(LEAST, tall); // on a phone it may scroll sideways
     if (size === `${W} ${H}`) return;
     size = `${W} ${H}`;
     const held = el.contains(document.activeElement);
+    if (drag) drag.cancel();
+    el.classList.toggle('scrolls', W > w);
     el.replaceChildren(drawChart(c, selected, pick, W, H));
     if (held) focus();
   };
@@ -98,5 +103,5 @@ export function launchChart(c, selected, pick) {
   draw(760, 440);
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect; if (width > 0 && height > 0) draw(Math.round(width), Math.round(height)); }) : null;
   if (watch) watch.observe(el);
-  return { el, focus, stop() { if (watch) watch.disconnect(); } };
+  return { el, focus, stop() { if (watch) watch.disconnect(); if (drag) drag.stop(); } };
 }

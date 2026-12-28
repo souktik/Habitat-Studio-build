@@ -1498,6 +1498,8 @@ Object.assign(Component.prototype, {
     return { groups: groups, by: by, g: g, total: groups.reduce((a, q) => a + q.t, 0) };
   },
   load(f, list) { return Object.keys(f.cargo || {}).reduce((t, k) => { const q = list.by[k]; return t + (q ? q.units.slice(0, f.cargo[k]).reduce((a, b) => a + b, 0) : 0); }, 0); },
+  // Tanker launches one flight of this vehicle needs before it leaves Earth orbit.
+  needOf(key, mars) { const v = FLEET[key]; return v.need ? (mars ? 12 : v.need) : 0; },
   capOf(key, mars) { const v = FLEET[key]; return mars && v.marsCap ? v.marsCap : v.cap || 0; },
   waiting(flights, list) {
     const used = {};
@@ -1511,7 +1513,7 @@ Object.assign(Component.prototype, {
   addFlight(key) {
     const flights = this.mission2().flights.slice(), mars = this.isMars(), v = FLEET[key];
     const crewed = key === 'sls' || key === 'china'; // the others carry cargo until someone puts a crew on board
-    const f = { id: this.newId(flights), v: key, route: this.usualRoute(key, crewed, mars), cargo: {}, crew: crewed ? Math.min(v.crew, this.mission().N) : 0, n: v.tank ? (mars ? 12 : FLEET[v.tank].need) : 1 };
+    const f = { id: this.newId(flights), v: key, route: this.usualRoute(key, crewed, mars), cargo: {}, crew: crewed ? Math.min(v.crew, this.mission().N) : 0, n: v.tank ? this.needOf(v.tank, mars) : 1 };
     flights.push(f);
     this.setFlights(flights, { fsel: f.id });
   },
@@ -1568,7 +1570,7 @@ Object.assign(Component.prototype, {
       const v = FLEET[key], f = { id: 0, v: key, route: this.usualRoute(key, false, mars), cargo: {}, crew: 0, n: 1 };
       this.fill(f, left, list, mars, c, first);
       if (!Object.keys(f.cargo).length) return false;
-      if (v.need) add(key === 'bm2' ? 'gtank' : 'tanker', false, { n: mars ? 12 : v.need });
+      if (v.need) add(key === 'bm2' ? 'gtank' : 'tanker', false, { n: this.needOf(key, mars) });
       f.id = flights.length + 1; flights.push(f);
       return true;
     };
@@ -1611,7 +1613,7 @@ Object.assign(Component.prototype, {
       const v = FLEET[f.v];
       if (v.tank) { pool[v.tank] += f.n; return; }
       if (v.need && (f.route.indexOf('orbit') >= 0)) {
-        const need = mars ? 12 : v.need;
+        const need = this.needOf(f.v, mars);
         if (f.route.indexOf('refuel') < 0 || pool[f.v] < need) dry.push('flight ' + (i + 1) + ' needs ' + need + ' tanker launches before it (' + (f.route.indexOf('refuel') < 0 ? 'and a Refuel step' : pool[f.v] + ' waiting') + ')');
         pool[f.v] = Math.max(0, pool[f.v] - need);
       }
@@ -1710,6 +1712,7 @@ export const editableLayout = (c) => {
 // Mission (bat chart).
 export const nextStops = (flight, site) => S.nextStops(flight, site === 'mars');
 export const usualRoute = (vehicle, crewed, site) => S.usualRoute(vehicle, crewed, site === 'mars');
+export const tankersNeeded = (vehicle, site) => S.needOf(vehicle, site === 'mars');
 export const capacity = (vehicle, site) => S.capOf(vehicle, site === 'mars');
 export const cargo = (c) => S.cargoList(cur(c));
 export const flightLoad = (flight, cargoList) => S.load(flight, cargoList);

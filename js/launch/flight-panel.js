@@ -4,6 +4,7 @@ import { h } from '../dom.js';
 import { button, head, iconButton, notice, number, part } from '../frame/controls.js';
 import { sourceTag } from '../source.js';
 import * as edit from './flights.js';
+import { next as nextPlace, spots, without } from './order.js';
 
 const { tonnes } = E.format;
 // A thin bar that fills up. Its limit is its right end.
@@ -34,20 +35,21 @@ export function flightPanel(app, f, cargo, choose) {
   const at = c.flights.indexOf(f), v = E.FLEET[f.v], next = E.nextStops(f, c.site), most = edit.mostCrew(c, f.v), long = f.route.length >= edit.MOST.stops, usual = E.usualRoute(f.v, f.crew > 0, c.site);
   const route = (fn) => () => edit.change(app, f.id, (x) => { x.route = fn(x.route); });
   const remove = () => {
-    const beside = c.flights[at - 1] || c.flights[at + 1];
+    const left = without(c.flights, c.site, f.id), beside = c.flights.slice(0, at).filter((x) => left.some((y) => y.id === x.id)).pop() || left[0];
     choose(beside ? beside.id : null);
-    edit.setFlights(app, c.flights.filter((x) => x.id !== f.id));
+    edit.remove(app, f.id);
   };
+  const which = spots(c.flights, c.site, f.id).group.length > 1 ? 'this flight and its tankers' : 'this flight', step = (by, sign, name) => { const to = nextPlace(c.flights, c.site, f.id, by); return iconButton(sign, name, () => edit.moveTo(app, f.id, to), { disabled: to === null }); };
   const title = head(`Flight ${at + 1}: ${v.name}`, `${at + 1} of ${c.flights.length} in the plan`);
   title.querySelector('h2').tabIndex = -1;
   return h('div', { class: 'flightcard', style: { '--tint': v.color } }, title,
-    h('div', { class: 'btns flightacts' }, iconButton('arrow-left', 'Move this flight earlier', () => edit.move(app, f.id, -1), { disabled: at === 0 }), iconButton('arrow-right', 'Move this flight later', () => edit.move(app, f.id, 1), { disabled: at === c.flights.length - 1 }), h('span', { class: 'push' }),
+    h('div', { class: 'btns flightacts' }, step(-1, 'arrow-left', `Move ${which} earlier`), step(1, 'arrow-right', `Move ${which} later`), h('span', { class: 'push' }),
       button('Remove flight', remove, { class: 'btn danger', sign: 'trash-2' })),
     part('Stops', h('ol', { class: 'stops' }, f.route.length ? f.route.map((x) => h('li', null, E.STOPS[x][0])) : h('li', { class: 'muted' }, 'None yet, still on the ground')),
       h('div', { class: 'btns' }, !long && next.map((x) => button(E.STOPS[x][0], route((r) => [...r, x]), { sign: 'plus', 'aria-label': `Add stop: ${E.STOPS[x][0]}` })),
         f.route.length > 0 && button('Remove last stop', route((r) => r.slice(0, -1)), { class: 'btn plain' }), f.route.join() !== usual.join() && button('Usual stops', route(() => usual), { class: 'btn plain' })),
       long && next.length > 0 && notice(false, `A flight holds ${edit.MOST.stops} stops at most.`)),
-    v.tank && part('Tankers', h('div', { class: 'sizes' }, number('Launches', f.n, { step: 1, low: 1, high: edit.MOST.tankers, whole: true, unit: '' }, (n) => edit.change(app, f.id, (x) => { x.n = n; })), h('div', { class: 'said' }, h('span', { class: 'muted' }, `Needed for one ${E.FLEET[v.tank].name}: ${E.FLEET[v.tank].need}`), sourceTag('estimate', 'est', 'Tanker launches needed')))),
+    v.tank && part('Tankers', h('div', { class: 'sizes' }, number('Launches', f.n, { step: 1, low: 1, high: edit.MOST.tankers, whole: true, unit: '' }, (n) => edit.change(app, f.id, (x) => { x.n = n; })), h('div', { class: 'said' }, h('span', { class: 'muted' }, `Needed for one ${E.FLEET[v.tank].name}: ${E.tankersNeeded(v.tank, c.site)}`), sourceTag('estimate', 'est', 'Tanker launches needed')))),
     v.crew > 0 && part('Crew', number('On board', Math.min(f.crew, most), { step: 1, low: 0, high: most, whole: true, unit: `of ${most}` }, (n) => edit.setCrew(app, f.id, n))),
     !v.tank && E.capacity(f.v, c.site) > 0 && cargoPart(app, f, cargo));
 }

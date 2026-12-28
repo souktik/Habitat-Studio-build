@@ -56,6 +56,7 @@ for (const site of ['pole', 'mars']) for (const first of ['sls', 'china', 'stars
   check(first === 'starship' || flights[0].crew === (first === 'sls' ? 4 : 2), `${first} keeps its crew`);
 }
 check(E.missionTemplate(heavy, 'artemis').reduce((sum, f) => sum + (f.v === 'sls' ? 0 : f.crew), 0) === 4, 'the crew lander of a plan keeps its crew');
+check(['starship', 'bm2', 'sls'].map((v) => E.tankersNeeded(v, 'pole')).join() === '10,3,0' && E.tankersNeeded('starship', 'mars') === 12, 'tankers needed');
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');

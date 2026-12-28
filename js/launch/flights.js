@@ -1,5 +1,6 @@
 // Every change to the flight list. Undo is app.undo(). The Launch screen only calls these; the sums are the engine's.
 import * as E from '../../core/engine.js';
+import * as order from './order.js';
 
 export const MOST = { flights: 80, stops: 12, tankers: 30 }; // a design file keeps no more than this
 
@@ -15,13 +16,25 @@ export function change(app, id, fn) {
   }));
 }
 
-// Moves a flight one place earlier (-1) or later (1).
-export function move(app, id, by) {
-  const flights = [...app.c.flights], at = flights.findIndex((f) => f.id === id), to = at + by;
-  if (at < 0 || to < 0 || to >= flights.length) return;
-  [flights[at], flights[to]] = [flights[to], flights[at]];
+// The flights that come with a new vehicle: a lander brings the tankers it still needs.
+const comesWith = (c, v) => { const n = order.missingFor(c.flights, c.site, v); return n > 0 ? { v: order.tankerFor(v), n } : null; };
+export const hasRoom = (c, v) => c.flights.length + (comesWith(c, v) ? 2 : 1) <= MOST.flights;
+
+// Adds a flight at the end, and right before it the tankers it needs beyond the spare ones. before(id) is told the new id before the screen is drawn again.
+export function add(app, v, before) {
+  const { c } = app, more = comesWith(c, v);
+  let { flights } = c;
+  if (!hasRoom(c, v)) return;
+  if (more) flights = E.addFlight(c, flights, more.v).map((f, k, all) => (k === all.length - 1 ? { ...f, n: more.n } : f));
+  flights = E.addFlight(c, flights, v);
+  before(flights[flights.length - 1].id);
   setFlights(app, flights);
 }
+
+export const remove = (app, id) => setFlights(app, order.without(app.c.flights, app.c.site, id));
+
+// Moves a flight and its tankers to a place among the other flights.
+export const moveTo = (app, id, to) => setFlights(app, order.put(app.c.flights, app.c.site, id, to));
 
 export const mostCrew = (c, v) => (c.site === 'mars' ? c.crew : Math.min(E.FLEET[v].crew || 0, c.crew));
 
