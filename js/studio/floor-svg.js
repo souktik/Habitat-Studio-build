@@ -1,6 +1,8 @@
 // The floor plan of one deck: its items seen from above, and moving them by mouse, touch or keys.
 import * as E from '../../core/engine.js';
 import { s, clear } from '../dom.js';
+import { cad } from './cad.js';
+import { ruler, spotsOf } from './ruler.js';
 import { keepInside, mostFor, problems, stretch } from './rooms.js';
 import { snap } from './shapes.js';
 import { rectOf, sizeOf } from './sizes.js';
@@ -20,14 +22,19 @@ export function textSize(words, w, h, least = 7.5) {
 
 // deck: { mod, dk, floor, items (on this deck) }. ui.sel is the chosen item.
 // on.moving(id, x, y) is called all the time while an item is dragged. A resize also gives its size. on.tap(id or null), on.move(id, x, y), on.resize(id, wide, deep, [x, y]), on.turn(id) and on.remove(id) report what the person did.
+// on.measuring: a press sets a point instead; on.marked() is called for each one.
 // Returns { el, fit, focus }. Call fit() once el is on the page, and again when its size changes.
 export function floorPlan(app, deck, ui, on) {
   const { floor, items } = deck, all = E.layout(app.c).items;
   const things = new Map(); // id → { item, x, y, nodes, ring }
   let u = 0.02, drag = null, ground = null, grips = null;
   const el = s('svg', { class: 'plan site floor', role: 'group', 'aria-label': 'Floor plan of this deck seen from above. Choose an item with Enter, move it with the arrow keys, resize it with Shift and the arrow keys, turn it with R, remove it with Delete.',
+    onPointerleave: () => { if (on.measuring) tape.leave(); },
     onPointerdown: down, onPointermove: move, onPointerup: up, onPointercancel: cancel, onLostpointercapture: cancel, onKeydown: key,
     onTouchstart: (event) => { if (idOf(event) || gripOf(event)) event.preventDefault(); } }); // a finger on an item moves it, not the page
+
+  const place = (event) => { const box = el.getBoundingClientRect(); return [(event.clientX - box.left - box.width / 2) * u, (box.top + box.height / 2 - event.clientY) * u]; };
+  const tape = ruler('floor', { point: place, u: () => u, step: () => cad.snap && 0.1, spots: () => [...spotsOf({ x: 0, y: 0, w: floor.L, h: floor.W, round: floor.round }), ...items.flatMap((i) => spotsOf(rectOf(i)))] }, () => on.marked());
 
   function idOf(event) { const hit = event.target.closest('[data-key]'); return hit && hit.getAttribute('data-key'); }
 
@@ -73,7 +80,7 @@ export function floorPlan(app, deck, ui, on) {
   function handles() {
     const thing = things.get(ui.sel);
     clear(grips);
-    if (!thing) return;
+    if (!thing || on.measuring) return;
     const { w, h } = rectOf(thing.item), long = [w / u, h / u], mark = (size, attrs) => s('rect', { x: -size * u / 2, y: -size * u / 2, width: size * u, height: size * u, ...attrs });
     grips.setAttribute('transform', `translate(${n(thing.x)} ${n(-thing.y)})`);
     grips.append(...GRIPS.map(([gx, gy], k) => (gx && gy) || (gx ? long[1] : long[0]) >= SIDE ? s('g', { 'data-grip': k, class: 'grip', style: { cursor: gx && gy ? (gx === gy ? 'nesw-resize' : 'nwse-resize') : gx ? 'ew-resize' : 'ns-resize' },
@@ -105,14 +112,16 @@ export function floorPlan(app, deck, ui, on) {
       put(thing, item.x, item.y);
     });
     el.setAttribute('viewBox', [-width * u / 2, -height * u / 2, width * u, height * u].map(n).join(' '));
-    clear(el).append(...background(), pads, tops, rings, grips);
+    clear(el).append(...background(), pads, tops, rings, grips, tape.layer);
+    el.classList.toggle('measuring', !!on.measuring);
+    tape.draw();
     judge();
     handles();
   }
 
   function down(event) {
     if (drag || !event.isPrimary || event.button > 0) return;
-    const grip = gripOf(event), thing = things.get(grip ? ui.sel : idOf(event));
+    const grip = gripOf(event), thing = !on.measuring && things.get(grip ? ui.sel : idOf(event));
     ground = thing ? null : [event.clientX, event.clientY];
     if (!thing) return;
     el.setPointerCapture(event.pointerId);
@@ -120,6 +129,7 @@ export function floorPlan(app, deck, ui, on) {
   }
 
   function move(event) {
+    if (on.measuring && event.pointerType !== 'touch') { tape.hover(event); return; }
     if (!drag || event.pointerId !== drag.id) return;
     const dx = event.clientX - drag.from[0], dy = event.clientY - drag.from[1], { thing } = drag;
     if (!drag.moved && Math.hypot(dx, dy) < drag.slack) return; // a tap that trembles is still a tap
@@ -143,7 +153,7 @@ export function floorPlan(app, deck, ui, on) {
 
   function up(event) {
     if (!drag) {
-      if (ground && event.isPrimary && Math.hypot(event.clientX - ground[0], event.clientY - ground[1]) < 9) on.tap(null);
+      if (ground && event.isPrimary && Math.hypot(event.clientX - ground[0], event.clientY - ground[1]) < 9) { if (on.measuring) tape.press(event); else on.tap(null); }
       ground = null;
       return;
     }
@@ -175,7 +185,7 @@ export function floorPlan(app, deck, ui, on) {
       const { w, h } = rectOf(thing.item), most = [mostFor(floor, true, h), mostFor(floor, false, w)];
       on.resize(id, Math.min(most[0], w + by[0] * STEP), Math.min(most[1], h + by[1] * STEP));
     } else if (by) on.move(id, thing.x + by[0] * STEP, thing.y + by[1] * STEP);
-    else if (event.key === 'Enter' || event.key === ' ') on.tap(id);
+    else if (event.key === 'Enter' || event.key === ' ') { if (on.measuring) tape.add([thing.x, thing.y]); else on.tap(id); }
     else if (event.key === 'r' || event.key === 'R') on.turn(id);
     else if (event.key === 'Delete' || event.key === 'Backspace') on.remove(id);
     else return;

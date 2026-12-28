@@ -5,6 +5,7 @@ import { box, model } from './models.js';
 import { PAINT, connector, mesh, steps, suit } from './parts.js';
 import { KIT, axisHeight, insideHull, shell, topOf } from './shell.js';
 import { heap } from './cover.js';
+import { insides } from './section.js';
 import { WORLD, makeWorld } from './world.js';
 
 const RAD = Math.PI / 180;
@@ -108,7 +109,7 @@ export function buildBase(c, soil, ground) {
   const { plan, outside } = parts(c), { mods, hatches } = plan, { design, site } = c, group = new Group(), labels = [], solids = [], used = mods.length ? mods : outside;
   const middle = (key) => (used.length ? (Math.min(...used.map((m) => m[key])) + Math.max(...used.map((m) => m[key]))) / 2 : 0), cx = middle('x'), cy = middle('y');
   const thick = soil && hasSoil(c) ? design.cover : 0;
-  const label = (x, height, y, text, main, key) => labels.push({ at: new Vector3(x - cx, height, cy - y), text, main, key });
+  const label = (x, height, y, text, main, key, of = key) => labels.push({ at: new Vector3(x - cx, height, cy - y), text, main, key, of }); // of: the part it goes away with
   let far = 14, crew = null;
 
   mods.forEach((m, i) => {
@@ -129,8 +130,8 @@ export function buildBase(c, soil, ground) {
       place.add(node);
       place.updateMatrixWorld(true);
       const spot = node.localToWorld(new Vector3(0, H + 0.4, long * 0.7));
-      if (!bare) label(spot.x, spot.y, -spot.z, design.exit === 'suitport' ? 'Suitport' : 'Airlock');
-      if (!crew) crew = [[4.1, 1.6, 0.4, 2.7], [6, 2.4, 0, -2.2]].map(([x, out, swing, turn]) => ({ at: node.localToWorld(new Vector3(x, 0, long + out)), swing, turn, way: [node.localToWorld(new Vector3(0, H - 1.1, 0)), node.localToWorld(new Vector3(0, 0, long + 2.8))] }));
+      if (!bare) label(spot.x, spot.y, -spot.z, design.exit === 'suitport' ? 'Suitport' : 'Airlock', false, undefined, m.id);
+      if (!crew) crew = [[4.1, 1.6, 0.4, 2.7], [6, 2.4, 0, -2.2]].map(([x, out, swing, turn]) => ({ of: m.id, at: node.localToWorld(new Vector3(x, 0, long + out)), swing, turn, way: [node.localToWorld(new Vector3(0, H - 1.1, 0)), node.localToWorld(new Vector3(0, 0, long + 2.8))] }));
     }
     group.add(place);
     const long = (upright ? m.d : m.len) * 0.42, wide = m.d * 0.42, low = H - m.d * 0.42; // a bit smaller than the hull
@@ -139,11 +140,11 @@ export function buildBase(c, soil, ground) {
     far = Math.max(far, Math.hypot(m.x - cx, m.y - cy) + Math.max(m.len, m.d) / 2 + 3);
   });
   plan.links.forEach((link, k) => addLink(group, plan, link, k));
-  (crew || []).forEach(({ at, swing, turn, way }) => { // two people outside, so the size of everything is clear
+  (crew || []).forEach(({ of, at, swing, turn, way }) => { // two people outside, so the size of everything is clear
     const person = suit(swing);
     person.position.set(at.x, 0, at.z);
     person.rotation.y = turn;
-    Object.assign(person.userData, { fn: 'exit', step: 'crew', way }); // way: how they walk out
+    Object.assign(person.userData, { fn: 'exit', step: 'crew', way, of }); // way: how they walk out
     group.add(person);
   });
   outside.forEach((e) => {
@@ -161,7 +162,7 @@ export function buildBase(c, soil, ground) {
 }
 
 // What the viewer needs to show the whole base (see viewer.js, set).
-export const basePicture = (c, soil) => ({ of: 'base', place: c.site, makeWorld: (renderer) => makeWorld(c.site, renderer), models: needed(c), looks: looks(c, soil), build: (ground) => buildBase(c, soil, ground) });
+export const basePicture = (c, soil) => ({ of: 'base', place: c.site, makeWorld: (renderer) => makeWorld(c.site, renderer), models: needed(c), looks: looks(c, soil), inside: () => insides(c), build: (ground) => buildBase(c, soil, ground) });
 
 // Frees what was made for this picture only. Models and paints are shared, so they stay.
 export function dispose(group) {

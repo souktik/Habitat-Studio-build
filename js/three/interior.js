@@ -117,10 +117,10 @@ function nameGroups(things, labels) {
   });
 }
 
-// light: for a light screen. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting, and resizes it if there is a size; false if it is not on this deck.
-export function buildDeck({ floor, items }, light) {
-  const group = new Group(), labels = [], things = new Map(), spot = standAt(floor, items);
-  group.add(room(floor, light ? PAINT.light : PAINT));
+// light: for a light screen. bare: only the fittings, for the section cut. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting, and resizes it if there is a size; false if it is not on this deck.
+export function buildDeck({ floor, items, bare }, light) {
+  const group = new Group(), labels = [], things = new Map(), spot = !bare && standAt(floor, items);
+  if (!bare) group.add(room(floor, light ? PAINT.light : PAINT));
   items.forEach((item) => {
     const thing = { t: item.t, r: item.r, ...fitting(item) };
     thing.node.userData.key = item.id;

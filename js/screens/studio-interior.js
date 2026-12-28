@@ -5,8 +5,9 @@ import { button, choice, select } from '../frame/controls.js';
 import { showInspector, workspace } from '../frame/workspace.js';
 import { download, fileName } from '../export/files.js';
 import { stageBox, stageFailed } from '../stage-box.js';
-import { moveTools, saveTool, tool } from '../studio/base-view.js';
-import { moduleName, redraw } from '../studio/chosen.js';
+import { moveKeys, moveTools, saveTool, tool } from '../studio/base-view.js';
+import { ON_DECK, addMark, cad, measured } from '../studio/cad.js';
+import { chosen, letGo, moduleName, redraw, take } from '../studio/chosen.js';
 import { deckInspector } from '../studio/deck-inspector.js';
 import { floorPlan } from '../studio/floor-svg.js';
 import * as rooms from '../studio/rooms.js';
@@ -65,14 +66,15 @@ export function render(root, app) {
   };
   let shown = null, over = false;
   const ask = (fn) => () => { if (shown && shown.viewer) fn(shown.viewer); }, hold = (id) => { ui.focus = id; }; // from the plan, so the keyboard stays on the item
-  const plan = floor.decks > 0 && floorPlan(app, deck, ui, { moving: (id, x, y, size) => ask((v) => v.move(id, x, y, size))(), tap: (id) => { hold(id); act.tap(id); }, remove: act.remove, move: (id, x, y) => { hold(id); act.move(id, x, y); }, turn: (id) => { hold(id); act.turn(id); }, resize: (id, ...size) => { hold(id); act.resize(id, ...size); } });
-  const words = floor.round ? 'Drag to move. Choose an item and drag a corner to resize it. The circle in the middle must stay clear.' : `Drag to move. Choose an item and drag a corner to resize it. Squares are 0.5 m.${floor.W >= 3 ? ' Keep the shaded walkway clear.' : ''}`, note = h('p', { class: 'muted', role: 'status' }, words);
+  const measuring = chosen.tool === 'measure', tell = (name) => { note.textContent = measured(cad.marks[name], ON_DECK); };
+  const plan = floor.decks > 0 && floorPlan(app, deck, ui, { measuring, marked: () => tell('floor'), moving: (id, x, y, size) => ask((v) => v.move(id, x, y, size))(), tap: (id) => { hold(id); act.tap(id); }, remove: act.remove, move: (id, x, y) => { hold(id); act.move(id, x, y); }, turn: (id) => { hold(id); act.turn(id); }, resize: (id, ...size) => { hold(id); act.resize(id, ...size); } });
+  const words = measuring ? measured([], ON_DECK) : floor.round ? 'Drag to move. Choose an item and drag a corner to resize it. The circle in the middle must stay clear.' : `Drag to move. Choose an item and drag a corner to resize it. Squares are 0.5 m.${floor.W >= 3 ? ' Keep the shaded walkway clear.' : ''}`, note = h('p', { class: 'muted', role: 'status' }, words);
   const picture = stageBox('fill'), moves = moveTools(ask, 'Show the whole deck'), save = saveTool(app, ask, `${mod.id} deck ${dk + 1}`, (text) => { note.textContent = text; });
   const schedule = tool('download', 'Save the room schedule', () => download(fileName(app, ' schedule.csv'), 'text/csv;charset=utf-8', '\ufeff' + scheduleCsv(app.c)));
   const view = h('div', { class: 'board' }, bar(app, layout, deck, act.show),
     plan ? h('div', { class: 'panes' }, h('section', { class: 'pane', 'aria-label': 'Floor plan' }, plan.el, !deck.items.length && emptyDeck(app)), h('section', { class: 'pane', id: 'deck-3d', 'aria-label': '3D picture of this deck' }, picture))
       : h('div', { class: 'panes' }, h('p', { class: 'nothing muted' }, 'This module is an airlock. Nothing else is fitted inside it.')), plan && note);
-  const space = workspace(root, { tools: plan ? [...moves, null, save, schedule] : [schedule], right: deckInspector(app, deck, sel, { all: items, wrong, lost, note: ui.note }, act), view, refit: () => { if (plan) plan.fit(); ask((v) => v.refit())(); } });
+  const space = workspace(root, { tools: plan ? [...moves, null, tool('ruler', 'Measure', () => take(app, 'measure'), { on: measuring, 'data-does': 'measure' }), null, save, schedule] : [schedule], right: deckInspector(app, deck, sel, { all: items, wrong, lost, note: ui.note }, act), view, refit: () => { if (plan) plan.fit(); ask((v) => v.refit())(); } });
   space.fit();
   if (!plan) return space.stop;
   if (ui.focus) plan.focus(ui.focus);
@@ -80,9 +82,10 @@ export function render(root, app) {
   // three.js is large, so the floor plan does not wait for it.
   import('../three/stage.js').then(({ stage }) => {
     if (over) return;
-    shown = stage(picture, app, { view: `deck ${mod.id} ${dk}`, deck, names: true, small: window.innerWidth <= 860, chosen: ui.sel, onPick: act.tap, label: `3D picture of ${mod.id}, deck ${dk + 1}, with its roof off` });
+    shown = stage(picture, app, { view: `deck ${mod.id} ${dk}`, deck, names: true, small: window.innerWidth <= 860, chosen: ui.sel, ruler: 'deck', ...(measuring ? { onPoint: (point) => { addMark('deck', point); tell('deck'); } } : { onPick: act.tap }), label: `3D picture of ${mod.id}, deck ${dk + 1}, with its roof off` });
     save.disabled = !shown.viewer;
     if (!shown.viewer) moves.forEach((x) => { x.disabled = true; });
   }).catch((error) => stageFailed(picture, error));
-  return () => { over = true; space.stop(); if (shown) shown.stop(); };
+  const keys = moveKeys(ask, { measure: () => take(app, 'measure'), ...(sel ? { remove: () => act.remove(sel.id), turn: () => act.turn(sel.id) } : {}), escape: () => { if (measuring) letGo(app, cad.marks.floor.length ? 'floor' : 'deck'); else if (sel) act.tap(null); } });
+  return () => { over = true; keys(); space.stop(); if (shown) shown.stop(); };
 }

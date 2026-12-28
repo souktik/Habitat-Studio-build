@@ -2,6 +2,7 @@
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
 import { button, choice, figures, head, iconButton, line, notice, number, part, select, toggle } from '../frame/controls.js';
+import { stepNow } from './cad.js';
 import { check, noLander } from './checks.js';
 import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, moduleName, removeChosen, thingOf } from './chosen.js';
 import * as edit from './edit.js';
@@ -14,7 +15,7 @@ const headOf = (app, name, under) => head(name, under, chosen.key && (() => choo
 
 function placeOf(app, key, { x, y }) {
   const to = (nx, ny) => edit.moveTo(app, key, nx, ny);
-  return [number('East', x, { step: 0.5, unit: 'm', low: -FAR, high: FAR }, (v) => to(v, y)), number('North', y, { step: 0.5, unit: 'm', low: -FAR, high: FAR }, (v) => to(x, v))];
+  return [number('East', +x.toFixed(2), { step: stepNow(), unit: 'm', low: -FAR, high: FAR }, (v) => to(v, y)), number('North', +y.toFixed(2), { step: stepNow(), unit: 'm', low: -FAR, high: FAR }, (v) => to(x, v))];
 }
 
 function moduleBody(app, m, { mods, links }) {

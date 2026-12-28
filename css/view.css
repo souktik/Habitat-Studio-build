@@ -35,3 +35,46 @@
 .empty h2{font:600 20px/26px "IBM Plex Sans",sans-serif}
 .empty .btns{margin-top:4px}
 @media (max-width:860px){.viewnote{position:static;transform:none;max-width:none;padding:6px 12px;width:auto}.empty{top:31vh}}
+
+/* CAD tools: measuring, the section bar, the buttons in the lines of the tree, and the list of shortcuts. */
+.view>.plan.site{cursor:grab}
+.view>.plan.moving{cursor:grabbing}
+.view>.plan.zoomed{touch-action:none}
+@media (min-width:861px){.view>.plan.site{touch-action:none}}
+.plan.site.measuring,.plan.site.measuring [data-key],.plan.site.measuring .joint{cursor:crosshair}
+.ruler{pointer-events:none}
+.names .ruler{position:absolute;left:0;top:0}
+.ruler path{fill:none;stroke:var(--focus);stroke-width:2px;vector-effect:non-scaling-stroke}
+.ruler .under{stroke:#fff;stroke-width:4.5px}
+.ruler rect{fill:var(--focus)}
+.ruler .end{fill:#fff;stroke:var(--focus);stroke-width:2px;vector-effect:non-scaling-stroke}
+.ruler .caught{fill:none;stroke:var(--focus);stroke-width:2px;vector-effect:non-scaling-stroke}
+.ruler text{fill:#fff;font-family:"IBM Plex Sans",sans-serif;font-weight:600;text-anchor:middle}
+.sectionbar{align-self:center;display:flex;align-items:center;gap:8px;max-width:100%;padding:6px 8px}
+.sectionbar .choice{flex:none}
+.sectionbar .choice button{padding:0 10px}
+.sectionbar input{flex:1 1 180px;min-width:80px;accent-color:var(--focus)}
+.sectionbar output{flex:0 0 84px;text-align:right;font-weight:500;white-space:nowrap}
+
+.branch li{position:relative;border-radius:var(--r-ctl)}
+.leafacts{position:absolute;right:4px;top:1px;display:none;gap:2px}
+.leafbtn{display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:none;color:var(--muted)}
+.leafbtn:hover:not(:disabled){background:var(--down);color:var(--text)}
+.leafbtn:disabled{cursor:default}
+.branch li:is(:hover,:focus-within,.on,.off) .leafacts{display:flex}
+.branch li:is(:hover,:focus-within,.on,.off) .size{visibility:hidden}
+.branch li.off:not(:hover,:focus-within,.on) .leafbtn:not([data-hide]){display:none}
+.off .leaf :is(.icon,.leafname){opacity:.6}
+@media (pointer:coarse){.leafbtn{width:44px;height:44px}.leafacts{top:0}}
+
+kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--edge);border-radius:4px;background:var(--well);color:var(--text);font:500 12px/18px "IBM Plex Sans",sans-serif;text-align:center;white-space:nowrap}
+.popitem kbd{margin-left:auto}
+.poplist .choice{margin:6px 6px 2px}
+.popover:has(.keysheet){width:min(720px,calc(100vw - 16px));max-width:none}
+.keysheet{columns:2;column-gap:28px;padding:0 12px 12px}
+.keysheet section{break-inside:avoid;margin-bottom:12px}
+.keysheet h3{padding-bottom:2px;border-bottom:1px solid var(--line);font:600 13px/22px "IBM Plex Sans",sans-serif}
+.keysheet dl{margin:0}
+.keysheet dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 0}
+.keysheet dd{flex:none;margin:0}
+@media (max-width:640px){.keysheet{columns:1}.sectionbar{flex-wrap:wrap}}

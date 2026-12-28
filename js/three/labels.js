@@ -17,10 +17,10 @@ function widthOf({ text, main }) {
 // solids: the modules, as { inverse (matrix), box }. The name of something behind a module is left out.
 export function place(labels, camera, width, height, keepOut = [], solids = [], crowded = false) {
   const spot = new Vector3(), taken = [...keepOut], out = [];
-  const eyes = solids.map(({ inverse }) => camera.position.clone().applyMatrix4(inverse)), hit = new Vector3();
-  const hidden = ({ at, main }) => !main && solids.some(({ inverse, box }, i) => {
-    const way = at.clone().applyMatrix4(inverse).sub(eyes[i]), far = way.length();
-    return new Ray(eyes[i], way.normalize()).intersectBox(box, hit) !== null && hit.distanceTo(eyes[i]) < far - 0.5;
+  const hit = new Vector3(), back = camera.isOrthographicCamera && camera.getWorldDirection(new Vector3()).multiplyScalar(-500); // parallel rays: each name is seen from its own place
+  const hidden = ({ at, main }) => !main && solids.some(({ inverse, box }) => {
+    const eye = (back ? at.clone().add(back) : camera.position.clone()).applyMatrix4(inverse), way = at.clone().applyMatrix4(inverse).sub(eye), far = way.length();
+    return new Ray(eye, way.normalize()).intersectBox(box, hit) !== null && hit.distanceTo(eye) < far - 0.5;
   });
   const seen = labels.filter((label) => !hidden(label)).map((label) => { spot.copy(label.at).project(camera); return { ...label, px: (spot.x + 1) / 2 * width, py: (1 - spot.y) / 2 * height, z: spot.z }; })
     .filter((l) => l.z < 1 && l.z > -1 && l.px > 0 && l.px < width && l.py > 0 && l.py < height + TALL)

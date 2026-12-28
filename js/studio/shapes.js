@@ -24,7 +24,7 @@ export const crosses = (p, q) => [p, q].every((poly) => [0, 1].every((i) => {
 export function equipment(e) {
   const k = SIZE[e.kind] || SIZE.crate, w = e.kind === 'radiator' ? e.n * 3.6 : e.kind === 'crop' ? e.n : k[0], h = k[1], x = 0, y = 0;
   const round = e.kind === 'fission' || e.kind === 'comms' || e.kind === 'lander';
-  return { w, h, fill: k[2], d: round ? 'M' + n(x - w / 2) + ' ' + n(y) + 'a' + n(w / 2) + ' ' + n(w / 2) + ' 0 1 0 ' + n(w) + ' 0a' + n(w / 2) + ' ' + n(w / 2) + ' 0 1 0 ' + n(-w) + ' 0Z'
+  return { w, h, round, fill: k[2], d: round ? 'M' + n(x - w / 2) + ' ' + n(y) + 'a' + n(w / 2) + ' ' + n(w / 2) + ' 0 1 0 ' + n(w) + ' 0a' + n(w / 2) + ' ' + n(w / 2) + ' 0 1 0 ' + n(-w) + ' 0Z'
         : e.kind === 'mast' ? 'M' + n(x) + ' ' + n(y - h / 2) + 'L' + n(x + w / 2) + ' ' + n(y) + 'L' + n(x) + ' ' + n(y + h / 2) + 'L' + n(x - w / 2) + ' ' + n(y) + 'Z'
           : 'M' + n(x - w / 2) + ' ' + n(y - h / 2) + 'h' + n(w) + 'v' + n(h) + 'h' + n(-w) + 'Z' };
 }
