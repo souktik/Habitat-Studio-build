@@ -130,6 +130,31 @@ async function library(page, press) {
   if (page.querySelector('.lcard .good')) fail('a removed part is still marked on its card');
 }
 
+// Air and water loop: every kind of air, water and local supply; every box says two lines, and every figure has a tag.
+async function loop(page, press) {
+  const airs = [{ air: 'none' }, { air: 'stored' }, ...['none', 'sabatier', 'bosch'].map((reduce) => ({ air: 'regen', capture: 'sieve', reduce })), { air: 'regen', capture: 'amine', reduce: 'sabatier' }];
+  for (const air of airs) for (const rec of ['none', 'r93', 'r98']) for (const more of [{}, { ice: true, o2isru: true }, { crop: 'full' }]) {
+    app.update((c) => { Object.assign(c, sample(...bases[0])); Object.assign(c.design, air, { rec, ...more }); });
+    await settle();
+    const about = JSON.stringify({ ...air, rec, ...more }), boxes = page.querySelectorAll('[data-box]').length;
+    if (boxes !== 9) fail(`${about}: ${boxes} boxes, not 9`);
+    for (let i = 0; i < boxes; i += 1) {
+      const box = page.querySelectorAll('[data-box]')[i];
+      box.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      const lines = [...page.querySelectorAll('.loopsays p')].map((x) => x.textContent);
+      if (lines.length !== 2 || lines.some((x) => !x || x.length > 100) || /\s(of|gives back|catch|needs|makes)\s*[.:]|  /.test(lines.join('|'))) fail(`${about}: ${box.dataset.box} says "${lines.join(' / ')}"`);
+      if (!box.classList.contains('on')) fail(`${about}: a tapped box is not marked`);
+    }
+    look(page.querySelector('main'));
+    if (page.querySelectorAll('aside .fig').length !== page.querySelectorAll('aside .fig .tag').length) fail(`${about}: a figure has no tag`);
+    for (const x of E.lifeSupportLoop(app.c, app.result()).out) if (!page.querySelector('aside').textContent.includes(x.v)) fail(`${about}: "${x.k}" is missing`);
+  }
+  await press('.loopsays .link', 0);
+  if (app.tab !== 'systems') fail('the link does not open Systems');
+  app.update((c) => Object.assign(c, sample(...bases[0])));
+  await settle();
+}
+
 // Simulate: run to the end, switch every event, tap a graph, and see a base that fails.
 async function simulate(page, press) {
   const slider = () => page.querySelector('main input[type=range]'), named = (name) => [...page.querySelectorAll('main button')].findIndex((x) => x.textContent === name);
@@ -231,6 +256,7 @@ try {
         if (page.querySelector('[data-item]')) await interior(page, press);
       }
       if (page.querySelector('[data-part]')) await library(page, press);
+      if (page.querySelector('[data-box]')) await loop(page, press);
     }
   }
 } catch (error) { fail(error); }
