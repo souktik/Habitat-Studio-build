@@ -1,5 +1,6 @@
 // The timetable of the build film: its scenes, when every part goes up, and the words. Only engine questions, no drawing.
 import * as E from '../../core/engine.js';
+import { fittings } from '../library/units.js';
 
 export const SECONDS = 40, FPS = 30, FRAMES = SECONDS * FPS;
 // How long each scene lasts next to the others. A base without soil, for example, skips that scene and the rest share its time.
@@ -18,8 +19,8 @@ function sceneOf(key) {
 }
 
 // The deck to look into: the one with the most things in it. In a lying module the top deck comes first: the round hull is too narrow lower down. If nothing is placed yet, the engine's own arrangement is shown.
-function deckToShow(c, { mods, items }) {
-  const own = items.length > 0, all = own ? items : E.autoArrange(c).items;
+function deckToShow(c, { mods }) {
+  const { own, items: all } = fittings(c);
   let best = null;
   const better = (a, b) => (a.items.length > 0) - (b.items.length > 0) || a.top - b.top || a.items.length - b.items.length;
   mods.forEach((mod) => {
@@ -44,8 +45,8 @@ export function filmPlan(c, name) {
   if (!mods.length) return null;
   const steps = E.buildSteps(c), known = new Set(steps.map((s) => s.key)), groups = { modules: [], joins: [], gear: [], soil: [] };
   steps.forEach((s) => { const id = sceneOf(s.key); if (id) groups[id].push(s); });
-  // The rover has no build step of its own: it drives into place last. The lander has its own scene.
-  const extra = E.outsideItems(c).map((e) => e.key).filter((key) => key !== 'lander' && !known.has(key));
+  // Library parts that stand on a deck have a step, but do not come down outside. The rover has no build step of its own: it drives into place last. The lander has its own scene.
+  const outside = new Set(E.outsideItems(c).map((e) => e.step || e.key)), extra = [...outside].filter((key) => key !== 'lander' && !known.has(key));
   const deck = deckToShow(c, plan), kinds = [...new Set(links.map(([, , t]) => t))];
   const joined = [links.length && many(links.length, kinds.length === 1 ? E.CONNECTORS[kinds[0]][0].toLowerCase() : 'connector'), hatches.length && (hatches.length === 1 ? '1 way out' : `${hatches.length} ways out`)].filter(Boolean).join(', ');
   const place = deck.mod.id + (deck.floor.decks > 1 ? `, deck ${deck.dk + 1} of ${deck.floor.decks}` : '');
@@ -66,7 +67,7 @@ export function filmPlan(c, name) {
   ids.forEach((id) => {
     const from = Math.round(at / whole * FRAMES) / FPS;
     at += SHARE[id];
-    const to = Math.round(at / whole * FRAMES) / FPS, keys = groups[id] ? groups[id].map((s) => s.key).concat(id === 'gear' ? extra : []) : [], when = spread(keys.length, to - from);
+    const to = Math.round(at / whole * FRAMES) / FPS, keys = groups[id] ? groups[id].map((s) => s.key).filter((key) => !/^kit\d/.test(key) || outside.has(key)).concat(id === 'gear' ? extra : []) : [], when = spread(keys.length, to - from);
     scenes.push({ id, from, to, title: words[id][0], line: words[id][1] });
     keys.forEach((key, i) => { if (!parts[key]) parts[key] = { from: from + when.at(i), takes: when.takes }; });
     if (id === 'landing') parts.lander = { from, takes: (to - from) * 0.78 };

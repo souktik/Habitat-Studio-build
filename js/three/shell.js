@@ -1,11 +1,27 @@
 // One pressure module, put together from its shell kit (SPEC, "3D models"). Stands on the ground at the origin, long side along X.
 import { Group, Quaternion, Vector3 } from 'three';
-import { box, part } from './models.js';
+import { MODELS } from '../library/model-table.js';
+import { axisOf, box, model, part } from './models.js';
 import { PAINT, reach, strut, undercarriage } from './parts.js';
 
 export const KIT = { rigid: 'shell_rigid', inflatable: 'shell_inflatable', telescopic: 'shell_telescopic', airlock: 'airlock' };
 const kitOf = (m) => KIT[m.type] || KIT.rigid;
-const lift = (m) => m.lift || (m.mob ? 1.35 : 0.75); // free height under the hull, from v2. The chamber on the side of a module hangs higher.
+
+// The model of a module from the component library, or null: { axis (height of its middle line), make(bare) (bare: without its own stand) }. One that is made to stand upright has no model for lying down.
+const isUpright = (m) => !!MODELS[m.part].size[2] && m.type !== 'airlock';
+function own(m) {
+  if (!m.part || !MODELS[m.part] || (isUpright(m) && m.o !== 'standing')) return null;
+  const name = 'library/' + m.part, axis = axisOf(name), [w, h, tall] = MODELS[m.part].size;
+  if (!axis) return null;
+  const scale = isUpright(m) ? [m.d / w, m.len / tall, m.d / h] : [m.len / w, m.d / h, m.d / h];
+  return { axis: axis * scale[1], make(bare) { const node = model(name, bare); node.scale.set(...scale); return node; } };
+}
+// Free height under the hull, from v2. The chamber on the side of a module hangs higher; a library module lies on its own stand.
+function lift(m) {
+  if (m.lift || m.mob || m.o === 'standing') return m.lift || (m.mob ? 1.35 : 0.75);
+  const mine = own(m);
+  return mine ? mine.axis - m.d / 2 : 0.75;
+}
 
 // Height of the axis of a lying module. Connectors use it for standing modules too.
 export const axisHeight = (m) => m.d / 2 + lift(m);
@@ -84,6 +100,12 @@ function lying(m, keepClear) {
   return out;
 }
 
+// Four legs under a module on its end.
+function standOn(out, m) {
+  const z0 = foot(m), r = m.d / 2, { aft } = lengths(m);
+  legs(out, m, [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [new Vector3(c * r * 0.94, z0 + aft * 0.9 + 0.2, s * r * 0.94), new Vector3(c * (r + 1), 0.06, s * (r + 1))]; }));
+}
+
 function standing(m) {
   const out = new Group(), inner = hull(m), z0 = foot(m), r = m.d / 2, { aft, body } = lengths(m), kit = kitOf(m), door = Math.min(m.d, 4.5), size = Math.min(m.d, 4.2);
   inner.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), new Vector3(0, 1, 0)));
@@ -97,11 +119,33 @@ function standing(m) {
     [0.8, 2.3, 3.98, 5.5].forEach((a) => put(out, kit, 'window', [Math.cos(a) * radius(y), y, Math.sin(a) * radius(y)], [size, size, size], [0, Math.PI / 2 - a, 0]));
   }
   if (m.mob) out.add(undercarriage(m.d, m.d, z0));
-  else legs(out, m, [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [new Vector3(c * r * 0.94, z0 + aft * 0.9 + 0.2, s * r * 0.94), new Vector3(c * (r + 1), 0.06, s * (r + 1))]; }));
+  else standOn(out, m);
+  return out;
+}
+
+// A library module as it is: on its own stand, on wheels, or on its end on the legs of the kit.
+function ownShell(m) {
+  const mine = own(m), out = new Group();
+  if (!mine) return null;
+  const asBuilt = !m.mob && (m.o !== 'standing' || isUpright(m)), node = mine.make(!asBuilt), { axis } = mine;
+  out.add(node);
+  if (asBuilt) return out;
+  if (m.o === 'standing' && !isUpright(m)) {
+    const turn = new Group();
+    node.position.y = -axis;
+    turn.add(node);
+    turn.quaternion.setFromUnitVectors(new Vector3(1, 0, 0), new Vector3(0, 1, 0));
+    turn.position.y = foot(m) + m.len / 2;
+    out.add(turn);
+    if (!m.mob) standOn(out, m);
+  } else node.position.y = isUpright(m) ? foot(m) - 0.2 : axisHeight(m) - axis;
+  if (m.mob) out.add(undercarriage(m.o === 'standing' ? m.d : m.len, m.d, m.o === 'standing' ? foot(m) : axisHeight(m) - m.d / 2));
   return out;
 }
 
 export function shell(m, keepClear = 0) {
+  const mine = m.part && ownShell(m);
+  if (mine) return mine;
   if (!part(kitOf(m), 'body')) { // no kit: a plain box of the right size
     const long = m.o === 'standing' ? m.d : m.len, out = box(long, topOf(m) - lift(m), m.d, '#DEE2E9');
     out.position.y = lift(m);

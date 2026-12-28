@@ -8,7 +8,7 @@
 - [x] 4. Landing page, the new name everywhere, follow invites.
 - [x] 5. CAD tools.
 - [x] 6. Library models, thumbnails and contact sheet.
-- [ ] 7. Placing library parts in the base and saving them.
+- [x] 7. Placing library parts in the base and saving them.
 - [ ] 8. Better scene models, textures, lighting, soil cover, loading.
 - [ ] 9. Final check of every screen, size and export. List what is still untested.
 
@@ -35,6 +35,6 @@
 - 62 models of 500 to 4,000 triangles from one data table and a build script, sizes from E.LIBRARY or a real source, else tagged "estimate". Contact sheet beside a 1.8 m person.
 - Modules and airlocks as now; air, water, tank, food, plant and spacesuit parts on a deck; landers parked; all others outside. Positions kept in the design file. core/engine.js may change only to place and save parts; no sum may change.
 - Stage 6 is done: js/library/model-table.js is the one table, tools/build-library.mjs builds, tools/library-pictures.mjs draws tiles, inspector pictures and the contact sheet (docs/review/stage-6/contact-sheet.jpg).
-- For stage 7: a model file is at its usual size, stands on the ground and has its front at +Z; js/three/models.js does not load models/library/ yet.
+- Stage 7 is done: every library part has a place of its own (`at` in design.design.kit), shows its model on the plan, on the deck, in 3D, in the section and in the build film, and can be chosen, moved, turned, hidden and deleted. Landers are parked one each and add no mass.
 ## Stage 8: scene
 - 34 models at 5 to 8 times the detail, UVs, scripted textures, reflections, soft shadows, ambient occlusion, soil as a berm that follows the hull. At most 1.2 million triangles; download 25 to 40 MB, interface after under 5 MB; progress bar, versioned cache, "Detail: high / light".

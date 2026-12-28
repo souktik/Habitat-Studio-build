@@ -10,13 +10,13 @@ const own = (item) => item.w > 0 && item.h > 0;
 const usual = (item) => E.INTERIOR[item.t];
 
 export const sizeOf = (item) => { const { w, h } = own(item) ? item : usual(item); return { w, h }; };
-export const isUsual = (item) => !own(item) || (item.w === usual(item).w && item.h === usual(item).h);
+export const isUsual = (item) => !!item.part || !own(item) || (item.w === usual(item).w && item.h === usual(item).h);
 export const sameSize = (a, b) => { const p = sizeOf(a), q = sizeOf(b); return p.w === q.w && p.h === q.h; };
 
 // The size and place on the floor, after turning.
 export function rectOf(item) {
   const { w, h } = sizeOf(item);
-  return { ...E.itemRect(item), w: item.r ? h : w, h: item.r ? w : h };
+  return { x: item.x, y: item.y, w: item.r ? h : w, h: item.r ? w : h };
 }
 
 // Sets a size given as it lies on the floor, so a turned item swaps the two.
@@ -36,7 +36,8 @@ function lend(sizes, ask) {
     before.forEach((kind, id) => { if (kind) E.INTERIOR[id] = kind; else delete E.INTERIOR[id]; });
   }
 }
-const alone = (item, ask) => (own(item) ? lend(new Map([[item.t, sizeOf(item)]]), ask) : ask());
+// Library parts always have their own size.
+export const alone = (item, ask) => (own(item) ? lend(new Map([[item.t, sizeOf(item)]]), ask) : ask());
 
 export const fits = (floor, item) => alone(item, () => E.fitsFloor(floor, item));
 export const blocks = (floor, item) => alone(item, () => E.inWalkway(floor, item));

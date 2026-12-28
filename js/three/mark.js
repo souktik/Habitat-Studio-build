@@ -10,8 +10,9 @@ export function mark(part, scale = 1) {
   const measure = (x) => {
     if (x.userData.step === 'cover') return;
     if (x.isMesh) {
-      if (!x.geometry.boundingBox) x.geometry.computeBoundingBox();
-      box.union(one.copy(x.geometry.boundingBox).applyMatrix4(new Matrix4().multiplyMatrices(back, x.matrixWorld)));
+      const of = x.isInstancedMesh ? x : x.geometry; // a bank of batteries has one box round all of them
+      if (!of.boundingBox) of.computeBoundingBox();
+      box.union(one.copy(of.boundingBox).applyMatrix4(new Matrix4().multiplyMatrices(back, x.matrixWorld)));
     }
     x.children.forEach(measure);
   };

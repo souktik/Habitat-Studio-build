@@ -1,6 +1,7 @@
 // What is wrong with the site plan, in plain words. The engine judges exits, landers and room; this file adds what only a drawing shows.
 import * as E from '../../core/engine.js';
-import { gapBetween, overlaps } from './shapes.js';
+import { nameOf, find, onDecks } from '../library/units.js';
+import { corners, crosses, equipment, gapBetween, overlaps } from './shapes.js';
 
 const LONG = 12, ROOM = 28.5; // metres of connector; m³ for each person, as on the Systems screen
 
@@ -12,11 +13,19 @@ function exitsText(c, mods) {
 
 export const noLander = (mods, spec) => mods.filter((m, i) => !spec.all[i].fits.length).map((m) => m.id);
 
+// Library parts that stand in a module, or on no deck.
+function partWarnings(c, layout) {
+  const lost = onDecks(layout).lost.length, called = (e) => nameOf(find(e.part));
+  const hit = E.outsideItems(c).filter((e) => e.part).filter((e) => { const { w, h } = equipment(e), mine = corners({ o: 'lying', x: e.x, y: e.y, a: e.a, len: w, d: h }); return layout.mods.some((m) => crosses(mine, corners(m, 0.05))); });
+  return [hit.length && `${[...new Set(hit.map(called))].join(', ')} ${hit.length === 1 ? 'stands' : 'stand'} in a module. Move ${hit.length === 1 ? 'it' : 'them'} away.`,
+    lost && `${lost} library ${lost === 1 ? 'part stands' : 'parts stand'} on no deck yet. Place ${lost === 1 ? 'it' : 'them'} under Interior.`].filter(Boolean);
+}
+
 const names = (list, one, many) => `${list.join(', ')} ${list.length === 1 ? one : many}`;
 
 // Returns { exits: { ok, text }, warnings: [text] }.
 export function check(c) {
-  const { mods, links } = E.layout(c), spec = E.moduleSpec(c), { mobile, cover } = c.design, warnings = [];
+  const layout = E.layout(c), { mods, links } = layout, spec = E.moduleSpec(c), { mobile, cover } = c.design, warnings = layout.kit.length ? partWarnings(c, layout) : [];
   if (!mods.length) return { exits: exitsText(c, mods), warnings };
   const heavy = noLander(mods, spec), hit = [...overlaps(mods)];
   const loose = mods.filter((m, i) => mods.length > 1 && !links.some(([a, b]) => a === i || b === i)).map((m) => m.id);

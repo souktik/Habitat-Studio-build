@@ -2,6 +2,7 @@
 import * as E from '../../core/engine.js';
 import { s, clear } from '../dom.js';
 import { cad } from './cad.js';
+import { kindOf, standing } from '../library/units.js';
 import { ruler, spotsOf } from './ruler.js';
 import { keepInside, mostFor, problems, stretch } from './rooms.js';
 import { snap } from './shapes.js';
@@ -25,7 +26,7 @@ export function textSize(words, w, h, least = 7.5) {
 // on.measuring: a press sets a point instead; on.marked() is called for each one.
 // Returns { el, fit, focus }. Call fit() once el is on the page, and again when its size changes.
 export function floorPlan(app, deck, ui, on) {
-  const { floor, items } = deck, all = E.layout(app.c).items;
+  const { floor, items } = deck, all = standing(E.layout(app.c));
   const things = new Map(); // id → { item, x, y, nodes, ring }
   let u = 0.02, drag = null, ground = null, grips = null;
   const el = s('svg', { class: 'plan site floor', role: 'group', 'aria-label': 'Floor plan of this deck seen from above. Choose an item with Enter, move it with the arrow keys, resize it with Shift and the arrow keys, turn it with R, remove it with Delete.',
@@ -63,7 +64,7 @@ export function floorPlan(app, deck, ui, on) {
   }
 
   function itemShape(item) {
-    const kind = E.INTERIOR[item.t], { w, h } = rectOf(item), shelter = item.t === 'shelter', words = shortName(kind.name);
+    const kind = kindOf(item), { w, h } = rectOf(item), shelter = item.t === 'shelter', words = kind.short || shortName(kind.name);
     const box = (grow, attrs) => s('rect', { x: n(-w / 2 - grow), y: n(-h / 2 - grow), width: n(w + 2 * grow), height: n(h + 2 * grow), rx: 0.08, ...attrs });
     const turned = !shelter && h > w * 1.3, size = shelter ? textSize(words, w / u, 20, READ) : textSize(words, (turned ? h : w) / u, (turned ? w : h) / u, READ);
     // Berths stand inside the shelter, so its name goes on the side that faces the walkway.
@@ -80,7 +81,7 @@ export function floorPlan(app, deck, ui, on) {
   function handles() {
     const thing = things.get(ui.sel);
     clear(grips);
-    if (!thing || on.measuring) return;
+    if (!thing || on.measuring || thing.item.part) return; // a library part has the size that it has
     const { w, h } = rectOf(thing.item), long = [w / u, h / u], mark = (size, attrs) => s('rect', { x: -size * u / 2, y: -size * u / 2, width: size * u, height: size * u, ...attrs });
     grips.setAttribute('transform', `translate(${n(thing.x)} ${n(-thing.y)})`);
     grips.append(...GRIPS.map(([gx, gy], k) => (gx && gy) || (gx ? long[1] : long[0]) >= SIDE ? s('g', { 'data-grip': k, class: 'grip', style: { cursor: gx && gy ? (gx === gy ? 'nesw-resize' : 'nwse-resize') : gx ? 'ew-resize' : 'ns-resize' },
@@ -182,6 +183,7 @@ export function floorPlan(app, deck, ui, on) {
     const thing = things.get(idOf(event)), by = ARROWS[event.key], id = thing && thing.item.id;
     if (!thing || drag || event.ctrlKey || event.metaKey || event.altKey) return;
     if (by && event.shiftKey) {
+      if (thing.item.part) return;
       const { w, h } = rectOf(thing.item), most = [mostFor(floor, true, h), mostFor(floor, false, w)];
       on.resize(id, Math.min(most[0], w + by[0] * STEP), Math.min(most[1], h + by[1] * STEP));
     } else if (by) on.move(id, thing.x + by[0] * STEP, thing.y + by[1] * STEP);

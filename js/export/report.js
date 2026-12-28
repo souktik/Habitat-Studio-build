@@ -1,4 +1,5 @@
 // The PDF report of the base. Page logic from v2 (reference/v2-src/ui_report.js); E.makePdf writes the pages.
+import { kindOf, onDecks, standing } from '../library/units.js';
 import * as E from '../../core/engine.js';
 import { NAME, SIGNED } from '../brand.js';
 import { reviewLimit } from '../source.js';
@@ -100,8 +101,8 @@ export function reportBlocks(app, cover) {
 }
 
 // The floor plan of every deck: one across the page if something stands on it, empty ones in pairs.
-function decks(c, { mods, items }, { add, show, head }) {
-  const wrong = problems(c), rows = [];
+function decks(c, layout, { add, show, head }) {
+  const { mods, items: own } = layout, items = standing(layout), wrong = problems(c), rows = [];
   mods.forEach((m) => {
     const floor = E.floorOf(m);
     for (let dk = 0; dk < floor.decks; dk += 1) {
@@ -111,16 +112,17 @@ function decks(c, { mods, items }, { add, show, head }) {
     }
   });
   rows.forEach((row, i) => {
-    const plan = deckPlans(c, row), here = row[0].items, names = here.map((x) => E.INTERIOR[x.t].name);
+    const plan = deckPlans(c, row), here = row[0].items, names = here.map((x) => kindOf(x).name);
     if (!i) head('Floor plans (squares are 1 m)', plan.h + 40);
     show(plan);
     if (here.length) add('text', `On this deck: ${[...new Set(names)].map((x) => { const many = names.filter((y) => y === x).length; return (many > 1 ? `${many} × ` : '') + x; }).join(', ')}.`);
-    const bad = here.filter((x) => wrong.has(x.id)).map((x) => `${E.INTERIOR[x.t].name} ${wrong.get(x.id)}`);
+    const bad = here.filter((x) => wrong.has(x.id)).map((x) => `${kindOf(x).name} ${wrong.get(x.id)}`);
     if (bad.length) add('text', `Outlined in red: ${bad.join('; ')}.`);
   });
-  if (!items.length) add('note', 'To fill the decks, press Arrange all in Build > Interior.');
-  const lost = lostItems({ mods, items }).length;
+  if (!own.length) add('note', 'To fill the decks, press Arrange all in Build > Interior.');
+  const lost = lostItems({ mods, items: own }).length, unplaced = onDecks(layout).lost.length;
   if (lost) add('text', `${lost} ${lost === 1 ? 'item stands' : 'items stand'} on a deck that is no longer there.`);
+  if (unplaced) add('text', `${unplaced} library ${unplaced === 1 ? 'part stands' : 'parts stand'} on no deck yet.`);
 }
 
 // The 3D picture for the cover, as it stands on the screen; at this size its names can be read on paper. viewer: the 3D viewer that shows this base.

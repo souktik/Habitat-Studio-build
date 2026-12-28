@@ -69,6 +69,7 @@ export function removeModule(app, id) {
     layout.mods = layout.mods.filter((m) => m.id !== id);
     layout.links = layout.links.filter((l) => l.a !== id && l.b !== id);
     layout.items = layout.items.filter((i) => i.m !== id);
+    layout.kit.forEach((k) => { if (k.at) k.at = k.at.map((at) => (at && at.m === id ? null : at)); }); // library parts on its decks stay in the base, without a place
     return layout.mods.length ? {} : { shell: 'none' };
   });
 }

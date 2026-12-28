@@ -1086,6 +1086,7 @@ const INT_OF = {};
 INTS.forEach((x) => { INT_OF[x[0]] = { id: x[0], name: x[1], w: x[2], h: x[3], color: x[4], rgb: [1, 3, 5].map((i) => parseInt(x[4].slice(i, i + 2), 16)) }; });
 const KITFN = { air: 'air', water: 'water', o2: 'air', n2: 'shell', wtank: 'water', food: 'food', solar: 'power', battery: 'power', radiator: 'heat', fission: 'power', suit: 'exit', rover: 'isru', isru: 'isru' };
 const CORE_MASS = Component.prototype.masses;
+const KITDECK = ['air', 'o2', 'n2', 'water', 'wtank', 'food', 'suit']; // library equipment that stands on a deck; the rest stands outside
 const libOf = (id) => LIB.TECH.find((t) => t.id === id);
 // True only for a key the table itself holds, never one inherited from Object.
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -1211,8 +1212,19 @@ Object.assign(Component.prototype, {
       if (v.qty !== undefined) v.qty = k.n;
       if (v.count !== undefined) v.count = k.n;
       const r = LIB.solve(t, v);
-      return { id: k.id, n: k.n, part: t, mass: r.mass || 0, known: r.mass !== null && r.mass !== undefined, kw: r.kw || 0, fn: KITFN[t.cats[0]] || 'shell' };
+      return { id: k.id, n: k.n, part: t, mass: r.mass || 0, known: r.mass !== null && r.mass !== undefined, kw: r.kw || 0, fn: KITFN[t.cats[0]] || 'shell', counted: v.qty !== undefined || v.count !== undefined, count: Math.max(1, Math.round(r.count || 1)), at: k.at };
     }).filter(Boolean);
+  },
+  // Every single piece of the library equipment and its place. at: [x, y, angle] outside, { m, dk, x, y, r } on a deck, or nothing.
+  // whole: the base counts the set once, so its pieces come and go together. each: how many stand together as one bank. step: its line in buildSteps.
+  kitUnits(kit) {
+    let spare = 0;
+    return this.kitList(kit).reduce((out, k) => {
+      const c = k.part.cats[0], each = !k.counted && k.count > 12 ? k.count : 1, units = k.counted ? k.n : each > 1 ? 1 : k.count;
+      const step = c !== 'lander' && ['air', 'water', 'o2', 'n2', 'suit'].indexOf(c) < 0 ? 'kit' + spare++ : null;
+      for (let i = 0; i < units; i++) out.push({ key: 'lib-' + k.id + '-' + i, id: k.id, name: k.part.name, i: i, units: units, each: each, whole: !k.counted, deck: KITDECK.indexOf(c) >= 0, step: step, at: (Array.isArray(k.at) && k.at[i]) || null });
+      return out;
+    }, []);
   },
 
   masses(site, N, D, b) {
@@ -1373,11 +1385,11 @@ Object.assign(Component.prototype, {
     if (b.exit !== 'none') add('rover', 'rover', x1 + 9, y1 - 1, 'Rover', 1, 3);
     if (g.mods.length) add('lander', 'lander', x1 + 17, y1 + 15, 'Cargo lander', 1, 5.6);
     let spare = 0;
-    this.kitList(g.kit).forEach((k) => {
-      const c = k.part.cats[0];
-      if (['air', 'water', 'o2', 'n2', 'suit'].indexOf(c) >= 0) return;
-      add('kit' + (spare), c === 'rover' ? 'rover' : c === 'solar' ? 'mast' : c === 'radiator' ? 'radiator' : c === 'battery' ? 'battery' : c === 'isru' ? 'isru' : c === 'fission' ? 'fission' : 'crate', cx - 12 + spare * 8, y0 - 24, k.part.name, c === 'radiator' ? 3 : c === 'battery' ? 3 : 1, 4);
-      spare++;
+    this.kitUnits(g.kit).forEach((u) => {
+      if (u.deck) return;
+      const p = u.at || [+(cx - 12 + spare * 8).toFixed(1), +(y0 - 24).toFixed(1), 0];
+      out.push({ key: u.key, kind: 'library', part: u.id, step: u.step || 'lib-' + u.id, x: p[0], y: p[1], a: p[2] || 0, label: u.i ? '' : u.name + (u.units * u.each > 1 ? ' × ' + u.units * u.each : ''), n: u.each, i: u.i, units: u.units, each: u.each, whole: u.whole, top: 4 });
+      if (!u.at) spare++;
     });
     return out;
   },
@@ -1402,7 +1414,7 @@ Object.assign(Component.prototype, {
     if (b.comms !== 'none') add('comms', 'Antenna pointed at Earth', 1, 4);
     if (b.crop !== 'none') add('crop', 'Greenhouse inflated and planted', 4, 8);
     if (b.o2isru || b.ice) add('isru', 'Resource plant started', 6, 16);
-    ext.filter((e) => e.key.indexOf('kit') === 0).forEach((e) => add(e.key, e.label + ' set out', 2, 6));
+    this.kitUnits(g.kit).filter((u) => u.step && !u.i).forEach((u) => add(u.step, u.name + ' set out', 2, 6));
     if (b.cover && !b.mobile && g.mods.some((m) => !m.mob)) add('cover', 'Soil pushed over the roof, ' + b.cover + ' cm', Math.max(5, Math.round(b.cover / 2)), 10);
     if (g.items.length) add('fit', 'Inside: rooms and racks fitted out', 6, 0);
     return out;
@@ -1439,7 +1451,11 @@ Object.assign(Component.prototype, {
     const list = (a, n) => (Array.isArray(a) ? a.slice(0, n) : []);
     const links = list(v.links, 80).filter((l) => l && has(seen, l.a) && has(seen, l.b) && l.a !== l.b).map((l) => ({ a: l.a, b: l.b, t: has(CONNS, l.t) ? l.t : 'tunnel' }));
     const items = list(v.items, 500).filter((i) => i && has(INT_OF, i.t) && has(seen, i.m)).map((i, k) => ({ id: 'F' + k, t: i.t, m: i.m, dk: Math.round(num(i.dk, 0, 7, 0)), x: num(i.x, -20, 20, 0), y: num(i.y, -20, 20, 0), r: i.r ? 1 : 0 }));
-    const kit = list(v.kit, 80).filter((k) => k && libOf(k.id)).map((k) => ({ id: k.id, n: Math.round(num(k.n, 1, 40, 1)) }));
+    const place = (id, p) => {
+      if (KITDECK.indexOf(libOf(id).cats[0]) < 0) return Array.isArray(p) ? [num(p[0], -300, 300, 0), num(p[1], -300, 300, 0), num(p[2], -360, 360, 0)] : null;
+      return p && has(seen, p.m) ? { m: p.m, dk: Math.round(num(p.dk, 0, 7, 0)), x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: p.r ? 1 : 0 } : null;
+    };
+    const kit = list(v.kit, 80).filter((k) => k && libOf(k.id)).map((k) => Object.assign({ id: k.id, n: Math.round(num(k.n, 1, 40, 1)) }, Array.isArray(k.at) ? { at: k.at.slice(0, 40).map((p) => place(k.id, p)) } : {}));
     const pos = {};
     Object.keys(v.pos || {}).slice(0, 120).forEach((key) => { const p = v.pos[key]; if (/^[a-z]+\d{0,2}$/.test(key) && Array.isArray(p)) pos[key] = [num(p[0], -300, 300, 0), num(p[1], -300, 300, 0)]; });
     return { v: 1, sync: has(SHELLS, v.sync) ? v.sync : 'rigid', mods: mods, links: links, items: items, kit: kit, pos: pos, seq: Math.round(num(v.seq, 100, 100000, 100)) };
@@ -1650,6 +1666,8 @@ export const moduleSpec = (c) => S.modSpec(c.crew, c.design);
 export const oneModule = (m) => S.modOne(m);
 export const exits = (c) => S.egress(c.crew, c.design);
 export const outsideItems = (c) => { use(c); return S.externals(c.crew, c.design, c.site); };
+// Every piece of the library equipment in a kit list: [{key,id,name,i,units,each,whole,deck,step,at}].
+export const libraryUnits = (kit) => S.kitUnits(kit);
 export const interiorNeeds = (c) => S.needs(c.crew, c.design, S.layoutBase(c.crew, c.design));
 export const autoArrange = (c) => S.autoArrange(c.crew, c.design);
 export const layoutScore = (c) => S.layoutScore(c.crew, c.design);

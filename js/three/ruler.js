@@ -1,5 +1,5 @@
 // The measuring tool in 3D: which point of the picture is meant, and the line between two points, on the page and in a saved picture.
-import { Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { Matrix4, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { s, clear } from '../dom.js';
 import { cad, lengthOf } from '../studio/cad.js';
 
@@ -23,9 +23,10 @@ export function pointAt(group, camera, size, press, cutAway) {
   let at = hit ? hit.point.clone() : ray.intersectPlane(FLOOR, ground), caught = false, least = NEAR;
   if (!at) return null;
   if (hit && hit.face) {
-    const { position } = hit.object.geometry.attributes;
+    const { position } = hit.object.geometry.attributes, one = new Matrix4();
+    if (hit.object.isInstancedMesh) hit.object.getMatrixAt(hit.instanceId, one);
     [hit.face.a, hit.face.b, hit.face.c].forEach((i) => {
-      const corner = new Vector3().fromBufferAttribute(position, i).applyMatrix4(hit.object.matrixWorld), [x, y] = toScreen(corner, camera, size.width, size.height), far = Math.hypot(x - press[0], y - press[1]);
+      const corner = new Vector3().fromBufferAttribute(position, i).applyMatrix4(one).applyMatrix4(hit.object.matrixWorld), [x, y] = toScreen(corner, camera, size.width, size.height), far = Math.hypot(x - press[0], y - press[1]);
       if (far < least && !cutAway(corner)) { least = far; at = corner; caught = true; }
     });
   }

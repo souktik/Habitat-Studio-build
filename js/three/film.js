@@ -5,6 +5,7 @@ import { boxes, fit, glide } from './film-camera.js';
 import { dust, flame } from './film-effects.js';
 import { filmPlan } from './film-plan.js';
 import { buildDeck } from './interior.js';
+import { modelOf } from '../library/units.js';
 import { load } from './models.js';
 import { axisHeight } from './shell.js';
 import { makeWorld } from './world.js';
@@ -135,7 +136,7 @@ function route(scenes, { all, mods, land, deck }, turn) {
 export async function makeFilm(c, name) {
   const plan = filmPlan(c, name), view = plan && surface();
   if (!view) return null;
-  await load([...needed(c), ...plan.deck.items.map((i) => 'int_' + i.t)]);
+  await load([...needed(c), ...plan.deck.items.map(modelOf)]);
   const { renderer, worlds } = view, world = worlds.get(c.site) || worlds.set(c.site, makeWorld(c.site, renderer)).get(c.site), { scenes, parts, deck } = plan;
   const scene = new Scene(), camera = new PerspectiveCamera(FOV, WIDE, 0.5, 5000), { group, reach } = buildBase(c, true, world.soil), when = (id) => scenes.find((s) => s.id === id);
   Object.assign(scene, { environment: world.environment, fog: world.fog });

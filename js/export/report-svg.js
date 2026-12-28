@@ -1,5 +1,6 @@
 // The drawings in the PDF report, as SVG text on white paper: key numbers, the systems and mass table, site plan, floor plans and graphs.
 // One unit is one point on the page. Nothing here needs a browser, so tools/smoke-report.mjs can test it in node.
+import { kindOf } from '../library/units.js';
 import * as E from '../../core/engine.js';
 import { axisText, niceStep, placeMarks } from '../charts/graphs.js';
 import { shortName, textSize } from '../studio/floor-svg.js';
@@ -76,14 +77,14 @@ export function siteDrawing(c) {
   return drawing(H, el('svg', { viewBox: [x, y, w, h].map(n).join(' '), width: WIDE, height: H },
     el('rect', { x: n(x), y: n(y), width: n(w), height: n(h), fill: PALE }), el('path', { d: grid, stroke: '#DDE2EB', 'stroke-width': n(0.6 * u), fill: 'none' }),
     links.map(([a, b, t]) => el('path', { d: `M${mods[a].x} ${-mods[a].y}L${mods[b].x} ${-mods[b].y}`, stroke: JOINT[t] || JOINT.tunnel, 'stroke-width': 1.6 })),
-    outside.map((e) => el('path', { d: equipment(e).d, transform: `translate(${n(e.x)} ${n(-e.y)})`, fill: equipment(e).fill, stroke: SOFT, 'stroke-width': n(0.5 * u) })),
+    outside.map((e) => el('path', { d: equipment(e).d, transform: `translate(${n(e.x)} ${n(-e.y)})${e.a ? ` rotate(${n(-e.a)})` : ''}`, fill: equipment(e).fill, stroke: SOFT, 'stroke-width': n(0.5 * u) })),
     mods.map((m, i) => {
       const L = footLength(m);
       return el('g', { transform: `translate(${n(m.x)} ${n(-m.y)}) rotate(${n(-m.a)})` }, m.mob && wheels(m).map((q) => el('rect', { x: q.x, y: q.y, width: 1.4, height: 0.7, rx: 0.3, fill: '#5A647C' })),
         el('rect', { x: n(-L / 2), y: n(-m.d / 2), width: n(L), height: n(m.d), rx: cornerRadius(m), fill: TINT[m.type] || TINT.rigid, stroke: hit.has(m.id) ? BAD : INK, 'stroke-width': n((hit.has(m.id) ? 2 : 0.9) * u) }),
         hatches.includes(i) && el('rect', { x: n(L / 2 - 0.25), y: -0.9, width: 0.7, height: 1.8, fill: '#D9533B' }));
     }),
-    outside.map((e) => e.label && name(e, equipment(e).h / 2 + 9 * u, 7.5, e.label, { fill: SOFT })), mods.map((m) => name(m, 3.5 * u, 10, m.id, BOLD))));
+    outside.map((e) => e.label && name(e, (equipment(e).far || [0, equipment(e).h])[1] / 2 + 9 * u, 7.5, e.label, { fill: SOFT })), mods.map((m) => name(m, 3.5 * u, 10, m.id, BOLD))));
 }
 
 function floorPlan({ floor, items }, wrong, room, tall) {
@@ -95,7 +96,7 @@ function floorPlan({ floor, items }, wrong, room, tall) {
     : [el('rect', { x: n(-L / 2), y: n(-W / 2), width: n(L), height: n(W), rx: 0.2, fill: PALE, stroke: INK, 'stroke-width': n(1.2 * u) }), W >= 3 && el('rect', { x: n(-L / 2), y: -0.4, width: n(L), height: 0.8, fill: '#DCE6F5' }), el('path', { d: grid, stroke: '#DDE2EB', 'stroke-width': thin })];
   // The shelter goes below the berths it covers.
   const things = [...items].sort((a, b) => (b.t === 'shelter') - (a.t === 'shelter')).map((item) => {
-    const kind = E.INTERIOR[item.t], { w, h } = rectOf(item), shelter = item.t === 'shelter', words = shortName(kind.name), bad = wrong.has(item.id), turned = !shelter && h > w * 1.3;
+    const kind = kindOf(item), { w, h } = rectOf(item), shelter = item.t === 'shelter', words = kind.short || shortName(kind.name), bad = wrong.has(item.id), turned = !shelter && h > w * 1.3;
     const size = Math.min(9.5, shelter ? textSize(words, w * k, 20) : textSize(words, (turned ? h : w) * k, (turned ? w : h) * k));
     const at = shelter ? (item.y > 0 ? h / 2 - 0.32 * size * u - 3 * u : -h / 2 + 0.95 * size * u + 3 * u) : 0.35 * size * u;
     return el('g', { transform: `translate(${n(item.x)} ${n(-item.y)})` },

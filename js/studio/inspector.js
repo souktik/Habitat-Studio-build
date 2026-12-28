@@ -4,9 +4,11 @@ import { h } from '../dom.js';
 import { button, choice, figures, head, iconButton, line, notice, number, part, select, toggle } from '../frame/controls.js';
 import { stepNow } from './cad.js';
 import { check, noLander } from './checks.js';
-import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, moduleName, removeChosen, thingOf } from './chosen.js';
+import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, moduleName, redraw, removeChosen, showOnDeck, thingOf } from './chosen.js';
 import * as edit from './edit.js';
 import { gapBetween } from './shapes.js';
+import { unitName } from '../library/units.js';
+import { outsideBody, unitBody, unitFoot } from './unit-panel.js';
 
 const FAR = 300; // metres, as in edit.js
 const kinds = () => Object.keys(E.CONNECTORS).map((t) => [t, jointName(t)]);
@@ -49,7 +51,7 @@ function linkBody(app, l, { mods }) {
 function itemBody(app, e) {
   const { fn } = thingOf(e), name = fn && E.FUNCTIONS.find((f) => f.id === fn).name;
   return [part('Place', placeOf(app, e.key, e)),
-    part('Amount', h('p', { class: 'muted' }, name ? `How much of it there is follows from your choices under Systems, ${name}.` : e.kind === 'lander' ? 'Landers are chosen on the Launch screen. This one shows the size and a safe place.' : 'Added from the component library.'),
+    part('Amount', h('p', { class: 'muted' }, name ? `How much of it there is follows from your choices under Systems, ${name}.` : e.kind === 'lander' ? 'Landers are chosen on the Launch screen. This one shows the size and a safe place.' : ''),
       name && button(`Open ${name}`, () => { app.fn = fn; app.go('build', 'systems'); }))];
 }
 
@@ -62,16 +64,19 @@ function baseBody(app, all) {
       ['Pressurised volume', E.format.number(Math.round(spec.PV)) + ' m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + ' m³', 'calculated', 'bvad'],
       ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Fits no lander', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
     part('Layout', toggle('Whole base on wheels', mobile, () => edit.setMobile(app, !mobile)),
-      layout.auto ? h('p', { class: 'muted' }, 'Arranged automatically. Move anything to make it your own.') : button('Back to automatic layout', () => { chosen.key = null; edit.backToAutomatic(app); }, { sign: 'rotate-ccw' }))
+      layout.auto ? h('p', { class: 'muted' }, 'Arranged automatically. Move anything to make it your own.') : button('Back to automatic layout', () => { chosen.key = null; edit.backToAutomatic(app); }, { sign: 'rotate-ccw', title: 'Also takes away the items inside and the library parts. Undo brings them back.' }))
   ];
 }
 
 // The panel for workspace(): { name, body, foot }.
 export function inspector(app, all) {
-  const { mod, link, item } = current(all), full = all.mods.length >= edit.MOST, name = 'Inspector';
+  const { mod, link, item, unit } = current(all), full = all.mods.length >= edit.MOST, name = 'Inspector';
   const remove = button('Delete', () => removeChosen(app), { sign: 'trash-2', class: 'btn danger' });
   if (mod) return { name, of: mod.id, body: [headOf(app, mod.id, moduleName(mod) + (mod.type === 'airlock' || mod.name ? '' : ' module')), moduleBody(app, mod, all)], foot: [button('Duplicate', () => addModule(app, mod.type, mod), { sign: 'copy', disabled: full }), remove] };
   if (link) return { name, of: link.key, body: [headOf(app, `${link.a} to ${link.b}`, jointName(link.t)), linkBody(app, link, all)], foot: remove };
+  const foot = (u, turn) => unitFoot(app, u, { turn, added: (fresh) => { if (fresh) { chosen.key = fresh.key; redraw(app); } }, done: () => { chosen.key = null; } });
+  if (item && item.part) return { name, of: item.key, body: [headOf(app, thingOf(item).name, 'Library part, outside'), outsideBody(app, item)], foot: foot({ ...item, id: item.part }) };
+  if (unit) return { name, of: unit.key, body: [headOf(app, unitName(unit), 'Library part, inside'), unitBody(app, unit, (...at) => showOnDeck(app, ...at))], foot: foot(unit) };
   if (item) return { name, of: item.key, body: [headOf(app, thingOf(item).name, 'Outside equipment'), itemBody(app, item)] };
   return { name, body: [headOf(app, 'Base', all.mods.length ? `${count(all.mods.length, 'module')}, ${count(all.links.length, 'connector')}, ${count(all.outside.length, 'item')} outside` : 'Nothing built yet'), baseBody(app, all)] };
 }

@@ -113,9 +113,8 @@ export function buildScreens({ app, E, fail, settle, window, sample, bases }) {
       const before = E.mass(app.c).total, more = [...page.querySelectorAll('[data-step-by=more]')].findIndex((x) => !x.disabled && (part.kind === 'airlock' || !/How many/.test(x.getAttribute('aria-label'))));
       if (more >= 0) await press('[data-step-by=more]', more);
       if (E.mass(app.c).total !== before) fail(`${part.name}: a new size changed the base before it was added`);
-      if (/lander/.test(part.kind)) { if (page.querySelector('.panelfoot')) fail(`${part.name}: a lander can be added`); continue; }
       await press('.panelfoot .main', 0);
-      if (!(E.mass(app.c).total > before)) fail(`${part.name}: adding it did not add mass`);
+      if (/lander/.test(part.kind) ? E.mass(app.c).total !== before : !(E.mass(app.c).total > before)) fail(`${part.name}: adding it ${/lander/.test(part.kind) ? 'changed the' : 'did not add'} mass`);
       if (!page.querySelector('.parttile.on .inbase') || !page.querySelector('.notice.fine')) fail(`${part.name}: nothing says that it is in the base`);
       added += 1;
     }

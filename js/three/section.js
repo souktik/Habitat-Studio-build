@@ -1,6 +1,7 @@
 // The section cut through the base in 3D: a flat cut, the cut edges as strong lines, and the decks and fittings that then come into sight.
 import * as E from '../../core/engine.js';
 import { BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Vector3, Vector4 } from 'three';
+import { fittings, modelOf } from '../library/units.js';
 import { buildDeck } from './interior.js';
 import { allReady, load } from './models.js';
 import { mesh } from './parts.js';
@@ -11,8 +12,8 @@ INK.userData.keep = DECK.userData.keep = true;
 
 // What stands inside the modules. Without items of your own it is the engine's arrangement, as in the build film.
 export function insides(c) {
-  const { mods, items: own } = E.layout(c), items = own.length ? own : E.autoArrange(c).items;
-  return { key: JSON.stringify([mods, items]), items, models: [...new Set(items.map((i) => 'int_' + i.t))] };
+  const { mods } = E.layout(c), { items } = fittings(c);
+  return { key: JSON.stringify([mods, items]), items, models: [...new Set(items.map(modelOf))] };
 }
 
 // Height of a deck's floor above the ground, as in the build film (from v2).

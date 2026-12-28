@@ -1,5 +1,6 @@
 // The one state object. Screens read app.c and change it only through app.update().
 import * as E from '../core/engine.js';
+import { settle } from './library/place.js';
 import { restoreSizes } from './studio/sizes.js';
 
 const KEY = 'lasar-habitat-studio'; // the old name of the app, never shown: with another key, designs saved before the new name would be lost
@@ -47,6 +48,7 @@ function take(file, off) {
   const { site, crew, days, design, name, note, flights } = got;
   restoreSizes(file, design);
   app.c = { site, crew, days, design, off: off && typeof off === 'object' ? { ...off } : {}, flights: flights || [] };
+  settle(app.c);
   app.name = name || '';
   app.note = note || '';
   cached = null;

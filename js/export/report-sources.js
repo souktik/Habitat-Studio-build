@@ -1,6 +1,6 @@
 // Where the figures of the PDF report come from: a number for each source, and the figures behind each system with their tags.
 import * as E from '../../core/engine.js';
-import { inBase, sourceOf, valuesOf } from '../library/parts.js';
+import { inBase, isLander, sourceOf, valuesOf } from '../library/parts.js';
 import { choices } from '../systems/choices.js';
 
 const KINDS = { P: 'published', M: 'maker claim', R: 'reported', E: 'estimate', K: 'calculated' };
@@ -27,6 +27,6 @@ export function figureLines(c, result, tag) {
 export function libraryLines(c, tag) {
   return inBase(c).map((item) => {
     const part = E.LIBRARY.tech.find((t) => t.id === item.id), row = E.LIBRARY.size(part, valuesOf(part)).out.find(([label]) => /^Mass/.test(label)), kind = row ? row[2] : 'estimate';
-    return `${item.name} (${part.maker}, ${part.status.toLowerCase()}): ${item.mass > 0 ? `${E.format.tonnes(item.mass)}, ${tag(kind, sourceOf(part, kind))}` : 'mass not published'}.`;
+    return `${item.name} (${part.maker}, ${part.status.toLowerCase()}): ${item.mass > 0 ? `${E.format.tonnes(item.mass)}, ${tag(kind, sourceOf(part, kind))}` : isLander(part) ? 'parked on the site, adds no mass' : 'mass not published'}.`;
   });
 }

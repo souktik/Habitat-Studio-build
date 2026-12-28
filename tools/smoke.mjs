@@ -1,6 +1,7 @@
 // Draws every built screen with the sample base and fails on any error. Run from the habitat folder:
 //   npm install --no-save jsdom      (once; for testing only, never shipped)
 //   node tools/smoke.mjs
+import { placing } from './smoke-place.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { inspect } from 'node:util';
@@ -134,6 +135,10 @@ try {
     if (E.layout(c).mods.length && base[3] !== 'empty' && !c.design.mobile && looks(c, true) === looks(c, false)) fail('the soil switch changes nothing');
   }
 } catch (error) { fail(error); }
+
+// Library parts: where they stand, moving them, and the design file.
+where = 'library parts in the base';
+try { await placing({ app, E, fail, sample, bases }); } catch (error) { fail(error); }
 
 where = '3D section';
 try { await sections({ E, fail, sample, bases }); } catch (error) { fail(error); }
