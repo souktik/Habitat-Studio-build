@@ -71,6 +71,7 @@
 [data-look=ice] .tag{min-width:0;min-height:20px;padding:0;border:0;border-radius:3px;color:var(--focus);font-size:12px;font-weight:400}
 [data-look=ice] .tag:hover{text-decoration:underline}
 [data-look=ice] .tag::after{inset:-3px 0}
+@media (pointer:coarse){[data-look=ice] .tag{min-height:32px}[data-look=ice] .tag::after{inset:-6px 0}.appname.home{min-height:44px}}
 [data-look=ice] .warn{color:var(--warn)}
 .notice{display:flex;gap:8px;padding:6px 8px;border-radius:var(--r-ctl);background:var(--warn-fill);color:var(--warn)}
 .notice .icon{margin-top:1px}

@@ -53,6 +53,7 @@ const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemi
 function inspect(strict) {
   const wrong = [], W = window.innerWidth, H = window.innerHeight, page = document.documentElement;
   if (page.scrollWidth > W) wrong.push(`the page scrolls sideways (${page.scrollWidth} px)`);
+  document.querySelectorAll('.panel-left,.panel-right').forEach((panel) => { if (!strict && !panel.checkVisibility()) wrong.push(`the panel "${panel.getAttribute('aria-label')}" cannot be seen or opened`); }); // a phone has no buttons for drawers
   if (!strict) return wrong;
   if (page.scrollHeight > H) wrong.push(`the page scrolls (${page.scrollHeight} px)`);
   const frame = document.getElementById('app');

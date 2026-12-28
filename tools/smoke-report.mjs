@@ -37,7 +37,7 @@ export async function report(fail, folder) {
     const words = blocks.map((b) => (b.img ? b.img.svg || '' : b.s)).join('\n'), bad = words.match(/.{0,40}(undefined|NaN|\[object |Infinity).{0,40}/);
     if (bad) say('bad text: ' + bad[0]);
     for (const part of ['Design review', 'Systems and mass', 'Layout score', 'day by day', 'Failure test', 'Sources', ...(E.layout(app.c).mods.length ? ['Site plan', 'Floor plans'] : [])]) if (!heads.includes(part)) say(`"${part}" is missing`);
-    const plans = blocks.filter((b) => b.img && b.img.svg).map((b) => (b.img.svg.match(/M\d+(, deck \d of \d)? · /g) || []).length).reduce((a, b) => a + b, 0), decks = E.layout(app.c).mods.reduce((sum, m) => sum + E.floorOf(m).decks, 0);
+    const plans = blocks.filter((b) => b.img && b.img.svg).map((b) => (b.img.svg.match(/M\d+(, deck \d of \d)?, \d+\.\d × /g) || []).length).reduce((a, b) => a + b, 0), decks = E.layout(app.c).mods.reduce((sum, m) => sum + E.floorOf(m).decks, 0);
     if (plans !== decks) say(`${plans} floor plans for ${decks} decks`);
     const pdf = await reportPdf(app, cover, placeholder), text = Array.from(pdf, (x) => String.fromCharCode(x)).join('');
     const lines = [...text.matchAll(/^BT .* Td \((.*)\) Tj ET$/gm)].map((m) => m[1]), sent = blocks.filter((b) => b.s).map((b) => b.s).join('');

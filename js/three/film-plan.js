@@ -53,11 +53,11 @@ export function filmPlan(c, name) {
   const words = {
     site: [name || 'My habitat', `${E.SITES[c.site].name}, crew of ${c.crew}, ${c.days} days`],
     landing: ['Cargo lands', `${E.format.tonnes(E.mass(c).total)} to land for the whole base`],
-    modules: [mods.length > 1 ? 'The modules are set down' : 'The module is set down', `${many(mods.length, 'module')} · ${work(groups.modules)}`],
-    joins: [links.length ? 'Connectors join the modules' : 'A way outside is fitted', `${joined} · ${work(groups.joins)}`],
+    modules: [mods.length > 1 ? 'The modules are set down' : 'The module is set down', `${many(mods.length, 'module')}: ${work(groups.modules)}`],
+    joins: [links.length ? 'Connectors join the modules' : 'A way outside is fitted', `${joined}: ${work(groups.joins)}`],
     gear: ['The outside gear goes up', capital(work(groups.gear))],
-    soil: ['Soil covers the roof', `${c.design.cover} cm of soil against radiation · ${work(groups.soil)}`],
-    inside: ['A look inside', place + (deck.own ? '' : deck.items.length ? ' · a suggested layout' : ' · not fitted out yet')],
+    soil: ['Soil covers the roof', `${c.design.cover} cm of soil against radiation, ${work(groups.soil)}`],
+    inside: ['A look inside', place + (deck.own ? '' : deck.items.length ? ', a suggested layout' : ', not fitted out yet')],
     end: ['', '']
   };
   const ids = Object.keys(SHARE).filter((id) => !groups[id] || groups[id].length || (id === 'gear' && extra.length)), whole = ids.reduce((all, id) => all + SHARE[id], 0);

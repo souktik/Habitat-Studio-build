@@ -9,7 +9,7 @@ import { snap } from './shapes.js';
 import { rectOf, sizeOf } from './sizes.js';
 
 const STEP = 0.1, TOUCH = 44, EDGE = 0.4, READ = 10; // metres in one move; pixels a finger needs; metres kept free around the floor; the smallest words in pixels
-const GRIP = 9, HOLD = matchMedia('(pointer:coarse)').matches ? 34 : 18, SIDE = 64; // pixels: a handle, the area that takes hold of it, and the shortest side with a handle in its middle
+const GRIP = 9, HOLD = globalThis.matchMedia && matchMedia('(pointer:coarse)').matches ? 34 : 18, SIDE = 64; // pixels: a handle, the area that takes hold of it, and the shortest side with a handle in its middle matchMedia is missing in node, where the reports load this too.
 const GRIPS = [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]; // which sides a handle moves: along, across
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 const n = (v) => +v.toFixed(3);

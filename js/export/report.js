@@ -38,11 +38,11 @@ export function reportBlocks(app, cover) {
 
   const review = sizes.review(c, result);
   head(`Design review: ${review.filter((r) => r.ok).length} of ${review.length} met`);
-  review.forEach((r) => { const limit = reviewLimit(r.name, c.days); add('text', `${r.ok ? 'MET' : 'MISSED'} · ${r.name}: ${r.detail}${/[.!?]$/.test(r.detail) ? '' : '.'}${limit ? ` Limit: ${tag(...limit)}.` : ''}`); });
+  review.forEach((r) => { const limit = reviewLimit(r.name, c.days); add('text', `${r.ok ? 'Met' : 'Missed'}. ${r.name}: ${r.detail}${/[.!?]$/.test(r.detail) ? '' : '.'}${limit ? ` Limit: ${tag(...limit)}.` : ''}`); });
 
   const known = E.FUNCTIONS.map((f) => {
     const now = E.status(f.id, c, result);
-    return { name: f.name, color: f.color, sum: now.sum || (now.k === 'opt' ? 'Not used' : 'Nothing chosen'), state: now.label, look: { ok: 'good', short: 'bad', miss: 'bad' }[now.k] || '', t: mass.by[f.id] || 0 };
+    return { name: f.name, color: f.color, sum: now.sum.replaceAll(' · ', ', ') || (now.k === 'opt' ? 'Not used' : 'Nothing chosen'), state: now.label, look: { ok: 'good', short: 'bad', miss: 'bad' }[now.k] || '', t: mass.by[f.id] || 0 };
   });
   const table = systemsTable(known, mass.total);
   head('Systems and mass', table.h);
@@ -73,7 +73,7 @@ export function reportBlocks(app, cover) {
   const score = sizes.layoutScore(c);
   head(`Layout score: ${score.score} of 100`, 14 * score.rows.length);
   if (!none && !items.length) add('text', 'Nothing has been placed inside yet.');
-  score.rows.forEach((r) => add('text', `${r.pts} of ${r.max} points · ${r.text}`, 10));
+  score.rows.forEach((r) => add('text', `${r.pts} of ${r.max} points: ${r.text}`, 10));
   add('note', `The score is ${calc}.`);
 
   const days = graphPage(graphs({ c, result }));
@@ -85,7 +85,7 @@ export function reportBlocks(app, cover) {
   head(`Failure test: ${test.passed} of ${test.rows.length} survived`);
   add('note', `Takes one thing away at a time and flies the mission again. The results are ${calc}.`);
   if (test.base.fail) add('text', 'The base already loses the crew without any extra failure. Fix that first.');
-  test.rows.forEach((r) => add('text', `${r.ok ? 'PASS' : 'FAIL'} · ${r.name}. ${r.ok && r.result === 'Survived.' ? '' : r.result}`));
+  test.rows.forEach((r) => add('text', `${r.ok ? 'Passed' : 'Failed'}: ${r.name}. ${r.ok && r.result === 'Survived.' ? '' : r.result}`));
 
   const figures = figureLines(c, result, tag);
   if (figures.length) head('Figures behind each system');
@@ -106,7 +106,7 @@ function decks(c, layout, { add, show, head }) {
   mods.forEach((m) => {
     const floor = E.floorOf(m);
     for (let dk = 0; dk < floor.decks; dk += 1) {
-      const deck = { title: `${m.id}${floor.decks > 1 ? `, deck ${dk + 1} of ${floor.decks}` : ''} · ${floor.L.toFixed(1)} × ${floor.W.toFixed(1)} m`, floor, items: items.filter((i) => i.m === m.id && i.dk === dk) };
+      const deck = { title: `${m.id}${floor.decks > 1 ? `, deck ${dk + 1} of ${floor.decks}` : ''}, ${floor.L.toFixed(1)} × ${floor.W.toFixed(1)} m`, floor, items: items.filter((i) => i.m === m.id && i.dk === dk) };
       const last = rows[rows.length - 1];
       if (!deck.items.length && last && last.length === 1 && !last[0].items.length) last.push(deck); else rows.push([deck]);
     }

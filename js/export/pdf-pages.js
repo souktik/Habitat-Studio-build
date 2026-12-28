@@ -21,13 +21,14 @@ function roomOn(blocks) {
 // Collects the blocks for E.makePdf. The drawings still hold their SVG text; pdfBytes turns them into pictures.
 export function pages() {
   const blocks = [], room = () => roomOn(blocks);
-  const add = (t, s, i) => blocks.push({ t, s: plain(s), i }), show = (drawn) => blocks.push(picture(drawn));
+  const put = (t, s, i) => blocks.push({ t, s: plain(s), i }), add = (t, s, i) => put(t, String(s).replaceAll(' · ', ', '), i), show = (drawn) => blocks.push(picture(drawn));
+  // add: the engine joins some of its words with middle dots; the reports use commas. put: words as they are.
   // makePdf starts a page when less than `least` points are left: 90 for a heading, 10 for text. Until then this adds empty lines.
   const newPage = (least = 90) => { while (room() >= least) blocks.push({ t: 'text', s: '\xa0' }); };
   // need: height of what must stay on one page with the heading.
   const head = (s, need = 0) => { if (room() < need + HEAD) newPage(); add('head', s); };
   // A line in the person's own words, which can hold any script.
-  const own = (t, s, size, bold) => (unwritable(s) || (widthOf(s, size) > WIDE && widthOf(s, 1) > 0.56 * s.length) ? show(lettering(s, size, bold)) : add(t, s));
+  const own = (t, s, size, bold) => (unwritable(s) || (widthOf(s, size) > WIDE && widthOf(s, 1) > 0.56 * s.length) ? show(lettering(s, size, bold)) : put(t, s));
   // used: the list from sourceList(), once every figure has its tag.
   const sources = (used) => {
     head('Sources');
