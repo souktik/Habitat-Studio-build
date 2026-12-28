@@ -22,7 +22,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - All sums come from core/engine.js (see ENGINE_API.md). Screens only show and edit.
 - Every figure keeps its tag (published, maker claim, reported, estimate, calculated) and a source one tap away.
 - No server, no accounts, no analytics, no cookies. Keep the last design in localStorage (inside try/catch); real saving is a JSON file.
-- core/engine.js may be edited only to place and save library parts (stage 7); no sum may change. Old design files and build codes must still open, and every export must still work.
+- core/engine.js may be edited only to place and save library parts (stage 7) and for the audit fixes; no mass, power, dose or capacity figure may change, and each change has a test. Old design files and build codes must still open, and every export must still work.
 - No runtime CDNs: libraries live in vendor/ and load through an import map. No build step. Plain ES modules.
 - Every file under 300 lines. One job per file. Do not rewrite files you were not asked to change.
 - Plain words on screen. Buttons say what happens.
