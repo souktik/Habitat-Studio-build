@@ -1,7 +1,8 @@
 // Builds the whole base from E.layout and E.outsideItems. The engine's x goes right and its y goes away, so y becomes -Z here.
 import * as E from '../../core/engine.js';
 import { Box3, BoxGeometry, Group, Vector3 } from 'three';
-import { box, model } from './models.js';
+import { bankOf, footprint } from '../library/units.js';
+import { bank, box, model } from './models.js';
 import { PAINT, connector, mesh, steps, suit } from './parts.js';
 import { KIT, axisHeight, insideHull, shell, topOf } from './shell.js';
 import { heap } from './cover.js';
@@ -21,7 +22,7 @@ const parts = (c) => ({ plan: E.layout(c), outside: E.outsideItems(c) });
 // The model files this base uses.
 export function needed(c) {
   const { plan, outside } = parts(c), kits = plan.mods.map((m) => KIT[m.type] || KIT.rigid);
-  return [...new Set([...kits, ...(plan.hatches.length ? ['airlock'] : []), ...outside.filter((e) => e.kind !== 'crate').map((e) => 'out_' + e.kind)])];
+  return [...new Set([...kits, ...plan.mods.filter((m) => m.part).map((m) => 'library/' + m.part), ...(plan.hatches.length ? ['airlock'] : []), ...outside.map((e) => (e.part ? 'library/' + e.part : 'out_' + e.kind))])];
 }
 
 // Two bases with the same text look the same, so nothing has to be built again.
@@ -32,7 +33,15 @@ export function looks(c, soil) {
 
 export const hasSoil = (c) => c.design.cover > 0 && !c.design.mobile && E.layout(c).mods.some((m) => !m.mob && m.type !== 'airlock');
 
+// A part of the component library, at the angle it has on the site plan.
+function libraryItem(e) {
+  const name = 'library/' + e.part, { w, h, top } = footprint(e.part, e.each), out = new Group().add((e.each > 1 ? bank(name, e.each, bankOf(e.part, e.each)) : model(name)) || box(w, top || 3, h));
+  out.rotation.y = (e.a || 0) * RAD;
+  return out;
+}
+
 function outsideItem(e, site) {
+  if (e.part) return libraryItem(e);
   const out = new Group(), [across, away, most] = ROWS[e.kind] || [0, 0, 1], sections = e.kind === 'crop' ? Math.max(1, Math.round(e.n / 6)) : 0;
   const one = () => model('out_' + e.kind) || box(...(SIZE[e.kind] || SIZE.crate));
   if (sections) {
@@ -150,10 +159,11 @@ export function buildBase(c, soil, ground) {
   outside.forEach((e) => {
     const item = outsideItem(e, site);
     item.position.set(e.x, 0, -e.y);
-    Object.assign(item.userData, { fn: FN[e.kind] || null, step: e.key, kind: e.kind, key: e.key });
+    Object.assign(item.userData, { fn: FN[e.kind] || null, step: e.step || e.key, kind: e.kind, key: e.key });
     group.add(item);
-    if (e.label) label(e.x, e.top || 3.4, e.y, e.label, false, e.key);
-    far = Math.max(far, Math.hypot(e.x - cx, e.y - cy) + (e.kind === 'radiator' ? e.n * 1.8 : e.kind === 'crop' ? e.n / 2 : 3) + 2);
+    const part = e.part && footprint(e.part, e.each);
+    if (e.label) label(e.x, (part ? new Box3().setFromObject(item).max.y + 0.5 : e.top) || 3.4, e.y, e.label, false, e.key);
+    far = Math.max(far, Math.hypot(e.x - cx, e.y - cy) + (part ? Math.max(part.w, part.h) / 2 : e.kind === 'radiator' ? e.n * 1.8 : e.kind === 'crop' ? e.n / 2 : 3) + 2);
   });
   group.position.set(-cx, 0, cy);
   group.updateMatrixWorld(true);
@@ -168,6 +178,7 @@ export const basePicture = (c, soil) => ({ of: 'base', place: c.site, makeWorld:
 export function dispose(group) {
   group.traverse((x) => {
     if (!x.isMesh) return;
+    if (x.isInstancedMesh) x.dispose();
     if (!x.geometry.userData.keep) x.geometry.dispose();
     if (!x.material.userData.keep) x.material.dispose();
   });

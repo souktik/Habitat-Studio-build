@@ -27,7 +27,7 @@ export function sitePlan(app, ui, on) {
 
   const measuring = () => ui.tool === 'measure';
   const place = (event) => { const box = el.getBoundingClientRect(); return [view.x + (event.clientX - box.left) * view.u, -view.y - (event.clientY - box.top) * view.u]; };
-  const tape = ruler('plan', { point: place, u: () => view.u, step: () => cad.snap && stepNow(), spots: () => [...mods.filter((m) => !isHidden(m.id)).flatMap((m) => spotsOf({ x: m.x, y: m.y, w: footLength(m), h: m.d, a: m.a, round: m.o === 'standing' })), ...outside.filter((e) => !isHidden(e.key)).flatMap((e) => { const { w, h: high, round } = equipment(e); return spotsOf({ x: e.x, y: e.y, w, h: high, round }); })] }, () => on.marked());
+  const tape = ruler('plan', { point: place, u: () => view.u, step: () => cad.snap && stepNow(), spots: () => [...mods.filter((m) => !isHidden(m.id)).flatMap((m) => spotsOf({ x: m.x, y: m.y, w: footLength(m), h: m.d, a: m.a, round: m.o === 'standing' })), ...outside.filter((e) => !isHidden(e.key)).flatMap((e) => { const { w, h: high, round } = equipment(e); return spotsOf({ x: e.x, y: e.y, w, h: high, a: e.a, round }); })] }, () => on.marked());
   // Many moves of the wheel or the hand can come before the next picture; one drawing is enough, and the focus stays on its part.
   const again = () => { if (!drawing) drawing = requestAnimationFrame(() => { drawing = 0; const at = el.contains(document.activeElement) && document.activeElement.getAttribute('data-key'); fit(); if (at) focus(at); }); };
   const hand = roam(el, { now: () => ({ x: view.x + (view.left + view.free / 2) * view.u, y: -view.y - view.H / 2 * view.u, u: view.u, ...cad.plan }), middle: () => [view.left + view.free / 2, view.H / 2], whole: () => fitted, changed: again });
@@ -112,13 +112,13 @@ export function sitePlan(app, ui, on) {
     joints = layer();
     things.clear();
     outside.forEach((e) => {
-      const { d, w: wide, h: high, fill } = equipment(e), name = thingOf(e).name;
+      const { d, w: wide, h: high, fill, far = [wide, high] } = equipment(e), name = thingOf(e).name;
       const edge = s('path', { d, class: 'pad', 'stroke-width': pad(Math.min(wide, high)), 'data-key': e.key });
       const top = s('path', { d, fill, style: { '--tint': fill }, class: 'item' + (e.key === ui.key ? ' on' : ''), 'data-key': e.key, tabindex: 0, role: 'button', 'aria-label': name, 'aria-pressed': e.key === ui.key }, s('title', null, name));
-      const label = e.label && text(e.label, high / 2 + 13 * u);
+      const label = e.label && text(e.label, far[1] / 2 + 13 * u);
       if (!isHidden(e.key)) { pads.append(edge); tops.append(top); }
       if (label && !isHidden(e.key)) texts.append(label);
-      add(e, 0, [[edge], [top], label && [label]].filter(Boolean));
+      add(e, e.a || 0, [[edge, true], [top, true], label && [label]].filter(Boolean));
     });
     mods.forEach((m, i) => {
       const L = footLength(m), [body, top] = moduleShape(m, i), label = text(m.id, 4.5 * u, true);

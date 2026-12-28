@@ -12,7 +12,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
    - Site plan: add, drag, turn, resize and connect pressure shells; make them mobile; move outside items.
    - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; layout score; Arrange all.
    - 3D view: the whole base on its site.
-   - Component library: 62 technologies as tiles, search and a menu of kinds; each tile shows its model; the model beside a person 1.8 m tall, sizes, sources and "Add to my base" in the inspector.
+   - Component library: 62 technologies as tiles, search and a menu of kinds; each tile shows its model; the model beside a person 1.8 m tall, sizes, sources and "Add to my base" in the inspector. Modules and airlocks join the base as modules; air, water, tank, food, plant and spacesuit parts stand on a deck; landers are parked on the site; everything else stands outside. Except for modules and airlocks they add only mass (landers not even that), and the inspector says so.
    - Air and water loop: the diagram, with what is lost and what must be resupplied.
 3. Simulate, two views (your base, graphs): timeline with Run, events on/off, how it ends, failure test.
 4. Share: design review, pictures, build film (MP4), PDF report, design file (save/open).
@@ -56,7 +56,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - Hover, focus, pressed, empty, loading and error states for everything. Panels move in 150 to 200 ms; reduced motion is respected.
 
 ## File map
-index.html · css/base.css, tokens.css, frame.css, controls.css, view.css, build.css, mission.css, start.css (landing page) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/brand.js (the name) · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
+index.html · css/base.css, tokens.css, frame.css, controls.css, view.css, build.css, mission.css, start.css (landing page) · js/app.js (steps, routing) · js/frame/ (top bar, workspace, status bar, controls, small boxes) · js/icon.js · js/brand.js (the name) · js/library/ (parts, their models and places) · js/studio/ (plans, tree, inspectors, edits) · js/state.js (one state object, save/open, localStorage) · js/dom.js (small element helper)
 js/screens/: start.js (landing page), site.js, systems.js, library.js, loop.js, simulate.js, share.js, mission.js, studio-plan.js, studio-interior.js, studio-view.js
 js/three/: viewer.js (renderer, camera, lights), world.js (terrain and sky per site), base.js (build a base from E.layout), models.js (load GLB), film.js
 js/charts/: graphs.js, launchchart.js (screen), batchart.js (picture and PDF), loopchart.js · js/export/: files.js (download), report.js, film-export.js

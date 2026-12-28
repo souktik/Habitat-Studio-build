@@ -2,27 +2,33 @@
 import * as E from '../../core/engine.js';
 import { edit } from './edit.js';
 import { snap } from './shapes.js';
-import { LEAST, blocks, faults, fits, rectOf, setSize, sizeOf } from './sizes.js';
+import { standing } from '../library/units.js';
+import { LEAST, alone, blocks, faults, fits, rectOf, setSize, sizeOf } from './sizes.js';
 
 export const MOST_ITEMS = 500; // a design file keeps 500 items
 const overlapRect = (a, c) => Math.abs(a.x - c.x) < (a.w + c.w) / 2 - 0.02 && Math.abs(a.y - c.y) < (a.h + c.h) / 2 - 0.02;
 
-// First free spot for one item on a deck: clear of others and of the walkway if it can be. From v2.
-export function spotFor(f, others, t) {
-  for (let pass = 0; pass < 3; pass += 1) {
+// First free spot for one item on a deck: clear of others and of the walkway if it can be. From v2. what: a kind, or an item like it. strict: null if there is no such spot.
+export function spotFor(f, others, what, strict) {
+  const like = what.t ? what : { t: what };
+  return alone(like, () => search(f, others.filter((o) => o.t !== 'shelter').map(rectOf), like, strict ? 1 : 3)) || (strict ? null : { x: 0, y: 0, r: 0, free: false });
+}
+function search(f, others, like, passes) {
+  const { t } = like;
+  for (let pass = 0; pass < passes; pass += 1) {
     for (let r = 0; r < 2; r += 1) {
       for (let y = f.W / 2; y >= -f.W / 2; y -= 0.1) {
         for (let x = -f.L / 2; x <= f.L / 2; x += 0.1) {
-          const q = { t, r, x: snap(x, 0.1), y: snap(y, 0.1) };
+          const q = { ...like, r, x: snap(x, 0.1), y: snap(y, 0.1) };
           if (!E.fitsFloor(f, q)) continue;
-          if (pass < 2 && t !== 'shelter' && others.some((o) => o.t !== 'shelter' && overlapRect(rectOf(q), rectOf(o)))) continue;
+          if (pass < 2 && t !== 'shelter' && others.some((o) => overlapRect(rectOf(q), o))) continue;
           if (pass < 1 && t !== 'shelter' && E.inWalkway(f, q)) continue;
           return { x: q.x, y: q.y, r: r, free: pass === 0 };
         }
       }
     }
   }
-  return { x: 0, y: 0, r: 0, free: false };
+  return null;
 }
 
 const between = (v, most) => (most > 0 ? Math.max(-most, Math.min(most, v)) : 0);
@@ -115,9 +121,9 @@ export function removeItems(app, gone) {
   edit(app, (layout) => { layout.items = layout.items.filter((i) => !gone(i)); });
 }
 
-// Replaces all items of the base with the engine's own arrangement.
-export function arrangeAll(app, items) {
-  edit(app, (layout) => { layout.items = structuredClone(items); });
+// Replaces all items of the base with the engine's own arrangement. then(layout): what else has to change with it.
+export function arrangeAll(app, items, then) {
+  edit(app, (layout) => { layout.items = structuredClone(items); then(layout); });
 }
 
 // Items on a deck that is no longer there, because the module changed on the site plan.
@@ -127,7 +133,7 @@ export function lostItems({ mods, items }) {
 }
 
 // Item id → what is wrong with it. `items` replaces the ones in the design, to look at a move before it is made.
-export function problems(c, items = E.layout(c).items) {
+export function problems(c, items = standing(E.layout(c))) {
   const found = new Map();
   if (!c.design.design || !items.length) return found;
   const bad = faults(c, items); // goes by place in the list

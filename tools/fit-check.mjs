@@ -14,10 +14,10 @@ const CLOSE = '.insphead .iconbtn', BASE = [['module', '[data-leaf=M1]', CLOSE],
 const SCREENS = {
   'start': [['ask', '.what [aria-expanded]', '.popover']],
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
-  'build/studio-plan': [...BASE, ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
+  'build/studio-plan': [...BASE, ['part', '[data-leaf=lib-cruiser-1]', CLOSE], ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
   'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
-  'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]']],
-  'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]'], ['tall', '[data-part=hls]', '.parttile.on[data-part=hls]']],
+  'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]'], ['inside', '[data-leaf=lib-nors-0]', CLOSE], ['ondeck', '[data-do=deck]', '.floor .ring.on']],
+  'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]'], ['added', '.panelfoot .main', '.notice'], ['tall', '[data-part=hls]', '.parttile.on[data-part=hls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
   'site/orbit': [['equator', '.option:nth-child(2) button', '.option.on:nth-child(2)']],
   'site/ground': [['mars', '.option:nth-child(3) button', '.option.on:nth-child(3)']],
@@ -44,9 +44,10 @@ const server = createServer((request, reply) => {
 await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
 const address = `http://127.0.0.1:${server.address().port}/`;
 
-// Bases to look at: none, the sample, and a large one with faults.
-const base = (kind, more, plan) => { const design = { ...E.presets('pole', 4, 180)[kind], ...more }; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: plan ? E.missionTemplate({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, plan) : [] }, '', ''), off: {} }); };
-const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemis'), large: base('flawed', { extra: 8, pattern: 'racetrack', masts: 12, fission: 2, exit2: true }, 'mixed') };
+// Bases to look at: none, the sample, and a large one with faults and library parts, saved as before those had places.
+const withParts = (design, kit) => { const layout = structuredClone(E.editableLayout({ site: 'pole', crew: 4, days: 180, design })); layout.links = layout.links.map(([a, b, t]) => ({ a: layout.mods[a].id, b: layout.mods[b].id, t })); return { ...design, design: { ...layout, kit } }; };
+const base = (kind, more, plan, kit) => { const plain = { ...E.presets('pole', 4, 180)[kind], ...more }, design = kit ? withParts(plain, kit) : plain; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: plan ? E.missionTemplate({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, plan) : [] }, '', ''), off: {} }); };
+const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemis'), large: base('flawed', { extra: 8, pattern: 'racetrack', masts: 12, fission: 2, exit2: true }, 'mixed', [{ id: 'cruiser', n: 2 }, { id: 'nors', n: 4 }, { id: 'lion', n: 1 }, { id: 'vsatxl', n: 1 }]) };
 
 // Runs in the page. Returns what is wrong with it.
 function inspect(strict) {
@@ -111,6 +112,7 @@ async function visit([width, height], kind, saved) {
     await look('');
     if (kind === 'empty' && /studio/.test(screen)) continue;
     for (const [state, pick, proof] of states) {
+      if (kind !== 'large' && ['part', 'inside', 'ondeck'].includes(state) && screen !== 'build/library') continue; // only that base has library parts
       if (kind === 'empty' && ['ask', 'made', 'invite', 'first'].includes(state)) continue; // no design to replace, nothing to make a picture of, no flight to press
       // A press by code, so that something inside a closed drawer can be chosen too. Items of the floor plan listen to keys and to the pointer, not to clicks.
       await page.evaluate((selector) => { const el = document.querySelector(selector); el.dispatchEvent(el.closest('.floor') ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) : new MouseEvent('click', { bubbles: true })); }, pick);
@@ -120,6 +122,7 @@ async function visit([width, height], kind, saved) {
       await look(', ' + state);
     }
     await page.evaluate((selector) => { const button = document.querySelector(selector); if (button) button.click(); }, CLOSE);
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press('Escape'); // the next screen starts without a tool or a choice
   }
   await context.close();
 }

@@ -7,24 +7,31 @@ import { showInspector, workspace } from '../frame/workspace.js';
 import { partPanel } from '../library/inspector.js';
 import * as lib from '../library/parts.js';
 import { find, kinds, tile } from '../library/tiles.js';
-import { redraw } from '../studio/chosen.js';
+import { chosen, redraw, showOnDeck } from '../studio/chosen.js';
 
 const { tech } = E.LIBRARY;
 // Kept while the page is open. said: the last message, shown only while the design is still the one it was about.
-const ui = { cat: 'all', words: '', part: tech[0].id, said: null };
+const ui = { cat: 'all', words: '', said: null };
 
 export function render(root, app) {
-  const have = lib.inBase(app.c), part = tech.find((t) => t.id === ui.part), said = ui.said && ui.said.design === app.c.design ? ui.said.text : null;
+  const have = lib.inBase(app.c), part = tech.find((t) => t.id === lib.shown.part), said = ui.said && ui.said.design === app.c.design ? ui.said : null;
   const count = h('span', { class: 'muted', role: 'status' }), grid = h('div', { class: 'parts keepscroll', role: 'group', 'aria-label': 'Technologies' });
   const pick = (t) => {
-    Object.assign(ui, { part: t.id, said: null });
+    lib.shown.part = t.id;
+    ui.said = null;
     showInspector();
     redraw(app);
     if (window.innerWidth <= 860) requestAnimationFrame(() => { const panel = document.querySelector('.panel-right'); if (panel) panel.scrollIntoView({ block: 'start' }); }); // one column: the inspector is below the tiles
   };
   const act = {
     change(key, value) { if (key) lib.setValue(part, key, value); else lib.resetValues(part); ui.said = null; redraw(app); },
-    add() { const text = lib.addPart(app, part); ui.said = { text, design: app.c.design }; } // the new drawing starts after this, so it shows the message
+    add() { const said = lib.addPart(app, part); ui.said = { ...said, design: app.c.design }; }, // the new drawing starts after this, so it shows the message
+    // Where a part stands: its deck, or its place on the site plan.
+    show(key) {
+      const unit = lib.unitOf(app.c, key);
+      chosen.key = key;
+      if (unit && unit.deck && unit.at) showOnDeck(app, unit.at.m, unit.at.dk, key); else app.go('build', 'studio-plan');
+    }
   };
 
   function fill() {

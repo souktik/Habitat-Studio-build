@@ -5,6 +5,7 @@ import { Box3, BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, Directiona
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, model } from './models.js';
 import { mesh } from './parts.js';
+import { kindOf, modelOf } from '../library/units.js';
 import { isUsual, rectOf, sizeOf } from '../studio/sizes.js';
 import { reflections } from './world.js';
 
@@ -81,13 +82,14 @@ function standAt({ round, L }, items) {
   return places.find(free) || null;
 }
 
-function fitting({ t }) {
-  const kind = E.INTERIOR[t], unit = model('int_' + t) || box(kind.w, t === 'fire' ? 1.2 : 1.8, kind.h, kind.color), node = new Group().add(unit);
+function fitting(item) {
+  const { t } = item, kind = kindOf(item), unit = model(modelOf(item)) || box(kind.w, t === 'fire' ? 1.2 : 1.8, kind.h, kind.color), node = new Group().add(unit);
   return { node, unit, mat: null, top: new Box3().setFromObject(node).max.y };
 }
 
 // An area with a size of its own: the fitting grows a little and stays at the back, and a coloured mat shows all the floor it has. The shelter is a room, so it grows as a whole.
 function resize(thing, item) {
+  if (item.part) return; // a library part keeps the size of its model
   const { w, h } = sizeOf(item), kind = E.INTERIOR[thing.t], most = thing.t === 'shelter' ? Infinity : STRETCH, x = Math.min(most, w / kind.w), z = Math.min(most, h / kind.h);
   thing.unit.scale.set(x, 1, z);
   thing.unit.position.z = (kind.h * z - h) / 2;
@@ -108,12 +110,12 @@ function stand(thing, x, y) {
 // One name for each kind, over the one nearest to the middle of its group.
 function nameGroups(things, labels) {
   const groups = new Map();
-  things.forEach((thing) => groups.set(thing.t, [...(groups.get(thing.t) || []), thing]));
+  things.forEach((thing) => groups.set(thing.kind.id, [...(groups.get(thing.kind.id) || []), thing]));
   labels.length = 0;
-  groups.forEach((all, t) => {
+  groups.forEach((all) => {
     const middle = (key) => all.reduce((sum, thing) => sum + thing[key], 0) / all.length, cx = middle('x'), cy = middle('y');
     const off = (thing) => Math.hypot(thing.x - cx, thing.y - cy), one = all.reduce((best, thing) => (off(thing) < off(best) - 1e-6 ? thing : best));
-    labels.push({ at: new Vector3(one.x, one.top + 0.1, -one.y), text: E.INTERIOR[t].name + (all.length > 1 ? ` × ${all.length}` : '') });
+    labels.push({ at: new Vector3(one.x, one.top + 0.1, -one.y), text: one.kind.name + (all.length > 1 ? ` × ${all.length}` : '') });
   });
 }
 
@@ -122,7 +124,7 @@ export function buildDeck({ floor, items, bare }, light) {
   const group = new Group(), labels = [], things = new Map(), spot = !bare && standAt(floor, items);
   if (!bare) group.add(room(floor, light ? PAINT.light : PAINT));
   items.forEach((item) => {
-    const thing = { t: item.t, r: item.r, ...fitting(item) };
+    const thing = { t: item.t, kind: kindOf(item), r: item.r, ...fitting(item) };
     thing.node.userData.key = item.id;
     resize(thing, item);
     stand(thing, item.x, item.y);
@@ -152,5 +154,5 @@ export function buildDeck({ floor, items, bare }, light) {
 // What the viewer needs to show one deck (see viewer.js, set).
 export function deckPicture(deck) {
   const { mod, dk, floor, items } = deck, of = `deck ${mod.id} ${dk}`;
-  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map((i) => 'int_' + i.t))], looks: JSON.stringify([of, floor, items]), build: () => buildDeck(deck, true) };
+  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map(modelOf))], looks: JSON.stringify([of, floor, items]), build: () => buildDeck(deck, true) };
 }
