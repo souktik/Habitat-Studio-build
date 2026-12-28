@@ -1,4 +1,4 @@
-// Opens every finished screen in Chromium at four window sizes and fails if the page scrolls, a control is cut off or covered, or the console shows an error.
+// Opens every finished screen in Chromium at seven window sizes and fails if the page scrolls, a control is cut off or covered, or the console shows an error.
 //   npm install --no-save playwright      (once, if it is not on the computer; for testing only)
 //   node tools/fit-check.mjs              add a folder to save a picture of each screen there, or --only=loop to look at one screen, or --size=1280 at one width, while you work on it
 // 3D is drawn in software here, so this says nothing about speed. The sample base is drawn with "Detail: high", the others with "light", which is quicker.
@@ -26,7 +26,7 @@ const SCREENS = {
   'share': [...['report', 'film', 'mission', 'file', 'code', 'review', 'test'].map((id) => [id, `[data-item=${id}]`, `.leaf.on[data-item=${id}]`]), ['picture', '[data-item=picture]', '.leaf.on[data-item=picture]'], ['made', '.panel-right .part:not([hidden]) .btn.main:enabled', '.savelink'], ['invite', '.savelink', '.invite']],
   'launch': [['first', '[data-flight]', '[data-flight][aria-pressed=true]'], ['tanker', '[data-vehicle=tanker]', '.flightcard .number'], ...[['vehicle', 2, '.facts'], ['checks', 3, '.checkrow'], ['files', 4, '.downloads']].map(([name, n, proof]) => [name, `.paneltop button:nth-child(${n})`, proof])]
 };
-const SIZES = [[1280, 620], [1366, 650], [1440, 780], [1920, 950]], NARROW = [[1024, 700], [420, 860]]; // narrow: only sideways scrolling is checked at 420
+const SIZES = [[1280, 620], [1366, 650], [1440, 780], [1920, 950]], NARROW = [[1180, 700], [1024, 700], [420, 860]]; // narrow: the panels are drawers; only sideways scrolling is checked at 420
 const home = new URL('../', import.meta.url), folder = process.argv.slice(2).find((x) => !x.startsWith('--')), only = (process.argv.find((x) => x.startsWith('--only=')) || '').slice(7), wide = (process.argv.find((x) => x.startsWith('--size=')) || '').slice(7), problems = [];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary' };
 
@@ -48,6 +48,14 @@ const address = `http://127.0.0.1:${server.address().port}/`;
 const withParts = (design, kit) => { const layout = structuredClone(E.editableLayout({ site: 'pole', crew: 4, days: 180, design })); layout.links = layout.links.map(([a, b, t]) => ({ a: layout.mods[a].id, b: layout.mods[b].id, t })); return { ...design, design: { ...layout, kit } }; };
 const base = (kind, more, plan, kit) => { const plain = { ...E.presets('pole', 4, 180)[kind], ...more }, design = kit ? withParts(plain, kit) : plain; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: plan ? E.missionTemplate({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, plan) : [] }, '', ''), off: {} }); };
 const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemis'), large: base('flawed', { extra: 8, pattern: 'racetrack', masts: 12, fission: 2, exit2: true }, 'mixed', [{ id: 'cruiser', n: 2 }, { id: 'nors', n: 4 }, { id: 'lion', n: 1 }, { id: 'vsatxl', n: 1 }]) };
+
+// Only for Launch in a window with drawers: 15 flights, with the inspector open.
+{
+  const c = { site: 'pole', crew: 4, days: 180, design: E.presets('pole', 4, 180).good, off: {}, flights: [] }, cycle = ['tanker', 'starship', 'gtank', 'bm2', 'argonaut'];
+  for (let i = 0; i < 15; i += 1) c.flights = E.addFlight(c, c.flights, cycle[i % cycle.length]);
+  BASES.fifteen = JSON.stringify({ file: E.saveData(c, '', ''), off: {} });
+}
+const wanted = (kind, [w], screen) => kind !== 'fifteen' || (w > 860 && w < 1280 && screen === 'launch');
 
 // Runs in the page. Returns what is wrong with it.
 function inspect(strict) {
@@ -75,9 +83,16 @@ function inspect(strict) {
     if (scrolls) continue;
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     if (hit && hit.closest('.popover')) continue; // a box that opens on request may cover the rest
-    if (hit && W < 1280 && hit.closest('.panel-left,.panel-right')) continue; // an open drawer covers the view on purpose
     if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) wrong.push(`"${name}" is covered by ${hit.tagName.toLowerCase()}.${hit.getAttribute('class')}`);
   }
+  // No panel lies over what the view shows, not even over an edge of it. The 3D picture and the site plan run on under the panels on purpose; they keep the base in the free part.
+  const panels = [...document.querySelectorAll('.view>.panel-left,.view>.panel-right')].filter((x) => x.checkVisibility()).map((x) => [x, x.getBoundingClientRect()]);
+  document.querySelectorAll('.view :is(button,input,select,.flight,.loopbox,.loop,.chartbox,.chart,.timeline,.sectionbar,.pane,.parts,.photo,.empty,.viewnote,.splitbar)').forEach((el) => {
+    if (el.closest('.panel-left,.panel-right') || !el.checkVisibility()) return;
+    const a = el.getBoundingClientRect(), over = a.width > 0 && panels.find(([, b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1);
+    if (over) wrong.push(`the panel "${over[0].getAttribute('aria-label')}" covers part of ${el.tagName.toLowerCase()}.${el.getAttribute('class')}`);
+  });
+  if (panels.length > 1 && W < 1280) wrong.push('both drawers are open');
   return wrong;
 }
 
@@ -93,11 +108,12 @@ async function visit([width, height], kind, saved) {
   page.on('console', (m) => { if (m.type() === 'error') fail('console: ' + m.text()); });
   page.on('pageerror', (error) => fail(error.stack || error));
   await page.addInitScript(([text, detail]) => { if (localStorage.length) return; localStorage.setItem('lasar-habitat-studio', text); localStorage.setItem('lasar-detail', detail); }, [saved, kind === 'sample' ? 'high' : 'light']);
-  for (const [screen, states] of Object.entries(SCREENS).filter(([name]) => name.includes(only))) {
+  for (const [screen, states] of Object.entries(SCREENS).filter(([name]) => name.includes(only) && wanted(kind, [width], name))) {
     where = `${screen} ${width}x${height} ${kind}`;
     const three = /systems|studio-(view|interior)|site|simulate.base|share/.test(screen), name = `${screen.replace('/', '-')}-${kind}-${width}x${height}`;
     const look = async (state) => {
       where = `${screen} ${width}x${height} ${kind}${state}`;
+      await page.evaluate(() => Promise.all([...document.querySelectorAll('.moving')].flatMap((x) => x.getAnimations()).map((x) => x.finished.catch(() => {})))); // a drawer slides in
       await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); })); // charts take the size of their box one frame later
       (await page.evaluate(inspect, strict)).forEach(fail);
       looked += 1;
@@ -112,6 +128,11 @@ async function visit([width, height], kind, saved) {
     const ready = () => three && page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });
     await ready();
     await look('');
+    // Each drawer in turn, on every screen.
+    if (strict && width < 1280 && screen !== 'start') for (const side of ['left', 'right']) {
+      const opened = await page.evaluate((which) => { const button = document.querySelector(`[data-panel=${which}]`); if (button.hidden) return false; if (button.getAttribute('aria-pressed') !== 'true') button.click(); return true; }, side);
+      if (opened) await look(`, ${side} drawer`);
+    }
     if (kind === 'empty' && /studio/.test(screen)) continue;
     for (const [state, pick, proof] of states) {
       if (kind !== 'large' && ['part', 'inside', 'ondeck'].includes(state) && screen !== 'build/library') continue; // only that base has library parts
@@ -128,7 +149,7 @@ async function visit([width, height], kind, saved) {
   }
   await context.close();
 }
-const jobs = [...SIZES, ...NARROW].filter(([w]) => String(w).startsWith(wide)).flatMap((size) => Object.entries(BASES).map(([kind, saved]) => () => visit(size, kind, saved)));
+const jobs = [...SIZES, ...NARROW].filter(([w]) => String(w).startsWith(wide)).flatMap((size) => Object.entries(BASES).filter(([kind]) => Object.keys(SCREENS).some((name) => name.includes(only) && wanted(kind, size, name))).map(([kind, saved]) => () => visit(size, kind, saved)));
 await Promise.all([1, 2, 3, 4].map(async () => { while (jobs.length) await jobs.shift()(); })); // four at a time
 
 await browser.close();

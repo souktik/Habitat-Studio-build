@@ -7,23 +7,25 @@ let now = null;
 
 const seen = (el) => !!el && getComputedStyle(el).display !== 'none';
 
-// How much of each side of the view the panels cover, in pixels. A drawer covers the view on purpose, so it does not count, but a panel that is `first` does.
+// How much of each side of the view the panels cover, in pixels. An open drawer counts like any panel, so what the view shows gets narrower instead of lying under it.
 function inset() {
   const none = { left: 0, right: 0 };
   if (!now || window.innerWidth <= 860) return none;
   const { left, right } = now.panels, W = now.view.clientWidth;
-  if (window.innerWidth < 1280) return left && left.matches('.first') && seen(left) ? { left: left.offsetLeft + left.offsetWidth, right: 0 } : none;
   return { left: seen(left) ? left.offsetLeft + left.offsetWidth : 0, right: seen(right) ? W - right.offsetLeft : 0 };
 }
 
 function fit() {
   if (!now) return;
+  if (narrow() && seen(now.panels.left) && seen(now.panels.right)) setPanel('left', false); // the window became narrower: one drawer at a time
   const { left, right } = inset();
   now.view.style.setProperty('--in-l', left + 'px');
   now.view.style.setProperty('--in-r', right + 'px');
   document.querySelectorAll('[data-panel]').forEach((x) => { const panel = now.panels[x.dataset.panel]; x.hidden = !panel; x.setAttribute('aria-pressed', seen(panel)); if (panel) x.setAttribute('aria-label', panel.getAttribute('aria-label')); });
   now.refit();
 }
+
+const narrow = () => window.innerWidth < 1280 && window.innerWidth > 860; // the panels are drawers
 
 function setPanel(side, open) {
   asked[side] = open ? 'open' : 'closed';
@@ -42,7 +44,11 @@ export function togglePanel(side) {
 
 // For a new choice on a narrow window: the inspector is a closed drawer there, so open it. On a phone all panels stand in one column: a choice from the list on the left brings the inspector into sight, a choice in the picture does not move the page.
 export function showInspector() {
-  if (window.innerWidth < 1280 && window.innerWidth > 860) { setPanel('left', false); setPanel('right', true); }
+  if (narrow()) {
+    setPanel('left', false);
+    setPanel('right', true);
+    fit();
+  }
   if (window.innerWidth <= 860 && fromList) requestAnimationFrame(() => requestAnimationFrame(() => { const panel = now && now.panels.right; if (panel) panel.scrollIntoView({ block: 'start' }); })); // after the screen is drawn again
 }
 let fromList = false; // true while a press in the left panel is being handled

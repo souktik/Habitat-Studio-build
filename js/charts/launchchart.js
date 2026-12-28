@@ -90,7 +90,7 @@ export function launchChart(c, selected, pick, move) {
   const el = h('div', { class: 'chartbox' }), drag = move && dragFlights(el, (id) => spots(c.flights, c.site, id), move);
   let size = '';
   const draw = (w, tall) => {
-    const W = Math.max(w, 60 + c.flights.length * 26 * (w < 560 ? 1 : 0)), H = Math.max(LEAST, tall); // on a phone it may scroll sideways
+    const W = Math.max(w, window.innerWidth <= 860 ? 60 + c.flights.length * 26 : 0), H = Math.max(LEAST, tall); // on a phone it may scroll sideways
     if (size === `${W} ${H}`) return;
     size = `${W} ${H}`;
     const held = el.contains(document.activeElement);
