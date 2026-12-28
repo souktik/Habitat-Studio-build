@@ -16,7 +16,7 @@ function dress(mesh) {
   keep(mesh);
 }
 
-// Outside items are never taken apart, so all parts with one material become one mesh: far fewer things to draw.
+// Outside items and interior fittings are never taken apart, so all parts with one material become one mesh: far fewer things to draw.
 function flatten(scene) {
   const byMaterial = new Map(), out = new Group();
   scene.updateMatrixWorld(true);
@@ -33,7 +33,7 @@ function flatten(scene) {
 function fetchModel(name) {
   if (!loading.has(name)) {
     loading.set(name, loader.loadAsync(new URL(`../../models/${name}.glb`, import.meta.url).href).then(({ scene }) => {
-      const model = name.startsWith('out_') ? flatten(scene) : scene;
+      const model = /^(out|int)_/.test(name) ? flatten(scene) : scene;
       model.traverse((x) => { if (x.isMesh) dress(x); });
       ready.set(name, model);
     }).catch(() => { ready.set(name, null); }));

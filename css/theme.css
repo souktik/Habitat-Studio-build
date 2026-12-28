@@ -211,3 +211,11 @@ h1{font-size:16px}
 .names span{position:absolute;left:0;top:0;height:22px;border-radius:6px;background:rgba(5,8,15,.78);color:var(--muted);font:600 12px/22px Raleway,sans-serif;text-align:center;white-space:nowrap}
 .names .main{color:var(--text);font-weight:700;font-size:13px}
 .names i{position:absolute;width:1px;background:rgba(246,246,246,.6)}
+/* Build > Interior: the deck in 3D. In one column it comes straight after the floor plan. */
+.deckbox{height:clamp(300px,42vh,420px)}
+@media (max-width:980px){
+.studio.interior>*{display:contents}
+.studio.interior>*>*{order:2;min-width:0}
+.studio.interior>*>[aria-label="Floor plan"]{order:0}
+.studio.interior>*>#deck-3d{order:1}
+}

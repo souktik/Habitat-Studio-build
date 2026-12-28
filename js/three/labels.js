@@ -12,8 +12,9 @@ function widthOf({ text, main }) {
 
 // labels: [{ at: Vector3, text, main }]. Returns the ones that fit in width × height: { text, main, x, y, w, px, py }.
 // x, y: top left corner; px, py: the point it names. Module names are placed first, then the nearest things.
+// crowded: many names in a small picture, so a name may also go higher and stand a little to one side.
 // solids: the modules, as { inverse (matrix), box }. The name of something behind a module is left out.
-export function place(labels, camera, width, height, keepOut = [], solids = []) {
+export function place(labels, camera, width, height, keepOut = [], solids = [], crowded = false) {
   const spot = new Vector3(), taken = [...keepOut], out = [];
   const eyes = solids.map(({ inverse }) => camera.position.clone().applyMatrix4(inverse)), hit = new Vector3();
   const hidden = ({ at, main }) => !main && solids.some(({ inverse, box }, i) => {
@@ -25,9 +26,9 @@ export function place(labels, camera, width, height, keepOut = [], solids = []) 
     .sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0) || a.z - b.z);
   const free = (x, y, w) => y >= 2 && !taken.some((t) => x < t.x + t.w + GAP && x + w + GAP > t.x && y < t.y + t.h + GAP && y + TALL + GAP > t.y);
   for (const label of seen) {
-    const w = widthOf(label), x = Math.min(width - w - 4, Math.max(4, label.px - w / 2));
-    for (const lift of [0, 1, 2, 3]) { // step upwards until there is room; a name with no room is left out
-      const y = Math.max(4, label.py - TALL) - lift * (TALL + GAP);
+    const w = widthOf(label), sides = crowded ? [0, 0.4, -0.4] : [0];
+    for (let k = 0; k < (crowded ? 10 : 4) * sides.length; k += 1) { // step upwards until there is room; a name with no room is left out
+      const x = Math.min(width - w - 4, Math.max(4, label.px - w * (0.5 + sides[k % sides.length]))), y = Math.max(4, label.py - TALL) - Math.floor(k / sides.length) * (TALL + GAP);
       if (!free(x, y, w)) continue;
       taken.push({ x, y, w, h: TALL });
       out.push({ text: label.text, main: label.main, px: label.px, py: label.py, x, y, w });

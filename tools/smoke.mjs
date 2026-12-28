@@ -115,6 +115,27 @@ try {
   }
 } catch (error) { fail(error); }
 
+// One deck in 3D: every item is there and has its group's name, and a dragged item moves.
+where = '3D deck';
+try {
+  const { buildDeck } = await import(new URL('js/three/interior.js', home));
+  for (const [base, orient] of bases.slice(0, 3).flatMap((b) => ['lying', 'standing'].map((o) => [b, o]))) {
+    const c = sample(...base);
+    c.design.orient = orient;
+    const all = E.autoArrange(c).items;
+    for (const mod of E.layout(c).mods) {
+      for (let dk = 0; dk < E.floorOf(mod).decks; dk += 1) {
+        where = `3D deck, ${base.join(' ')} ${orient} ${mod.id} deck ${dk + 1}`;
+        const items = all.filter((i) => i.m === mod.id && i.dk === dk), deck = buildDeck({ mod, dk, floor: E.floorOf(mod), items });
+        const named = deck.labels.reduce((sum, l) => sum + Number((l.text.match(/ × (\d+)$/) || [0, 1])[1]), 0);
+        if (named !== items.length || deck.labels.length !== new Set(items.map((i) => i.t)).size) fail(`the names count ${named} items, not ${items.length}`);
+        if (items.length && !deck.move(items[0].id, 0.3, -0.2)) fail('a dragged item does not move');
+        if (deck.move('nobody', 0, 0)) fail('an item of another deck moves');
+      }
+    }
+  }
+} catch (error) { fail(error); }
+
 // 2. The whole app: open every step and tab by pressing its button.
 where = 'app';
 try {
