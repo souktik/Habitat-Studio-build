@@ -20,7 +20,7 @@ const STEPS = [
     { id: 'library', name: 'Component library' },
     { id: 'loop', name: 'Air and water loop' }
   ] },
-  { id: 'simulate', name: 'Simulate', title: 'Will your crew make it home?' },
+  { id: 'simulate', name: 'Simulate', title: 'Will your crew make it home?', hint: 'Press Run, or drag the day. Switch events off to test one thing at a time.', load: () => import('./screens/simulate.js') },
   { id: 'share', name: 'Share', title: 'Share your build' },
   { id: 'launch', name: 'Launch', title: 'Plan the mission' }
 ];

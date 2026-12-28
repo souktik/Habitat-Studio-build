@@ -98,6 +98,38 @@ async function interior(page, press) {
   await named('Clear deck');
 }
 
+// Simulate: run to the end, switch every event, tap a graph, and see a base that fails.
+async function simulate(page, press) {
+  const slider = () => page.querySelector('main input[type=range]'), named = (name) => [...page.querySelectorAll('main button')].findIndex((x) => x.textContent === name);
+  const move = (day) => { slider().value = day; slider().dispatchEvent(new window.Event('input')); };
+  window.matchMedia = () => ({ matches: true }); // reduced motion: Run goes straight to the end
+  await press('main button', named('Run mission'));
+  if (!page.querySelector('.ok') || Number(slider().value) !== app.c.days) fail('Run did not end with a crew that survived');
+  const switches = page.querySelectorAll('[role=switch]').length;
+  for (let i = 0; i < switches; i += 1) { // the two dark spells at the pole share one switch
+    if (page.querySelectorAll('[role=switch]')[i].textContent === 'On') await press('[role=switch]', i);
+  }
+  if (!switches || !Object.values(app.c.off).some(Boolean)) fail('no event was switched off');
+  await press('main button', named('Start test'));
+  await press('main button', named('Graphs'));
+  if (page.querySelectorAll('.chart svg').length !== 6) fail('there are not six large graphs');
+  if (page.querySelector('.mark')) fail('a switched off event is still marked on a graph');
+  page.querySelectorAll('.chart svg')[1].dispatchEvent(new window.MouseEvent('click', { clientX: 302, bubbles: true })); // half way along the 560 px graph
+  if (Number(slider().value) !== app.c.days / 2) fail(`tapping a graph went to day ${slider().value}`);
+  app.update((c) => Object.assign(c, sample('pole', 4, 180, 'flawed')));
+  await settle();
+  const { day, why, fix } = app.result().fail;
+  move(day - 1);
+  if (page.querySelector('.why')) fail('the crew is lost a day early');
+  move(day);
+  const said = page.querySelector('.why');
+  if (!said || ![`Day ${day}`, why, fix].every((x) => said.textContent.includes(x))) fail('the day, reason or fix is missing');
+  if (page.querySelectorAll('.chart .lost').length !== 6) fail('the time after the loss is not shaded');
+  app.update((c) => Object.assign(c, sample(...bases[0])));
+  delete window.matchMedia;
+  await settle();
+}
+
 // 3D: jsdom cannot draw, but the base can be put together. No model is loaded here, so every part is its stand-in box.
 where = '3D base';
 try {
@@ -154,6 +186,7 @@ try {
   if (steps !== 5) fail(`the top bar has ${steps} steps, not 5`);
   for (let i = 0; i < steps; i += 1) {
     await press('.step', i);
+    if (page.querySelector('.evt')) await simulate(page, press);
     for (let f = 0; f < page.querySelectorAll('.fnb').length; f += 1) { // Systems: the panel of each function
       await press('.fnb', f);
       await press('aside .seg', 1);
