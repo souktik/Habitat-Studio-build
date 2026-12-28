@@ -39,6 +39,9 @@ export async function share({ page, press, app, E, fail, settle, window, sample,
   }
   await named('Make the picture'); // no WebGL here: it must say so
   if (!/cannot make the picture/.test(page.querySelector('main').textContent)) fail('nothing is said when the picture cannot be made');
+  await named('Play the preview');
+  for (let i = 0; i < 100 && /Getting the film ready/.test(page.textContent); i += 1) await settle();
+  if (!/cannot make the film/.test(page.querySelector('main').textContent)) fail('nothing is said when the film cannot be shown');
   app.update((c) => Object.assign(c, sample(...bases[0])));
   await settle();
 }
