@@ -176,17 +176,24 @@ function make() {
     zoom(by) { const way = camera.position.clone().sub(controls.target); way.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, way.length() * by))); camera.position.copy(controls.target).add(way); moved(); },
     home,
     // The picture as it is on screen, with its names, at least 1920 pixels wide. Resolves to a PNG blob.
-    picture() {
-      const { width, height } = at, scale = Math.max(1920 / width, Math.min(2, window.devicePixelRatio || 1)), out = document.createElement('canvas');
-      renderer.setPixelRatio(scale);
-      renderer.setSize(width, height, false);
+    // size: another { width, height } for it; the base is then fitted again, unless the person has moved the view. keepOut: boxes with no names.
+    picture({ width = at.width, height = at.height, keepOut = [] } = {}) {
+      const scale = Math.max(1920 / width, Math.min(2, window.devicePixelRatio || 1)), out = document.createElement('canvas'), other = width !== at.width || height !== at.height;
+      const shape = (w, h, ratio) => {
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(w, h, false);
+        if (!other) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        if (!at.view.touched) home();
+      };
+      shape(width, height, scale);
       renderer.render(scene, camera);
       Object.assign(out, { width: canvas.width, height: canvas.height });
       const ctx = out.getContext('2d');
       ctx.drawImage(canvas, 0, 0);
-      if (at.options.names) paint(ctx, place(base.labels, camera, width, height, [], base.solids, base.crowded), scale);
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-      renderer.setSize(width, height, false);
+      if (at.options.names) paint(ctx, place(base.labels, camera, width, height, keepOut, base.solids, base.crowded), scale);
+      shape(at.width, at.height, Math.min(2, window.devicePixelRatio || 1));
       wake();
       return new Promise((done, fail) => { out.toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be made'))), 'image/png'); });
     }
