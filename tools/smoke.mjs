@@ -50,6 +50,7 @@ function look(root) {
 
 const E = await import(new URL('core/engine.js', home));
 const { share } = await import(new URL('tools/smoke-share.mjs', home));
+const { report } = await import(new URL('tools/smoke-report.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
 const sample = (site, crew, days, kind) => ({ site, crew, days, design: E.presets(site, crew, days)[kind], off: {}, flights: [] });
 const bases = [['pole', 4, 180, 'good'], ['equator', 2, 30, 'good'], ['mars', 8, 500, 'good'], ['pole', 4, 180, 'empty']];
@@ -262,6 +263,10 @@ try {
     }
   }
 } catch (error) { fail(error); }
+
+// 3. The PDF report of several bases.
+where = 'report';
+try { await report(fail); } catch (error) { fail(error); }
 
 problems.slice(0, 20).forEach((x) => console.log('FAIL', x));
 console.log(problems.length ? `smoke: ${problems.length} problems` : `smoke: all good (${files.length} screens, ${drawn} drawings, and the whole app)`);

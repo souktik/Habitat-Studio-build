@@ -4,14 +4,14 @@ import { h, s } from '../dom.js';
 import { sourceTag } from '../source.js';
 
 // Round steps for an axis: 1, 2, 2.5 or 5 times a power of ten.
-const niceStep = (span, n) => {
+export const niceStep = (span, n) => {
   const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), k = raw / p;
   return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * p;
 };
 
 const whole = (v) => E.format.number(Math.round(v));
 const short = (v) => (Math.abs(v) < 10 ? v.toFixed(1) : whole(v));
-const axisText = (v) => (Math.round(v * 100) / 100).toLocaleString('en-US');
+export const axisText = (v) => (Math.round(v * 100) / 100).toLocaleString('en-US');
 
 // What each graph shows, with one plain sentence about it. Only days the crew lived count, and a failed system gives the engine's own reason.
 export function graphs({ c, result }) {
@@ -47,7 +47,7 @@ const PAD = { l: 58, r: 14, b: 40 }, PINK = '#FF8A9E';
 const now = (g, day) => `${short(g.data[day])} ${g.unit}`;
 
 // Event names stand above the graph. One that would touch another goes a row higher. 7 px a letter is a safe guess.
-function placeMarks(g, X, w) {
+export function placeMarks(g, X, w) {
   const all = [...g.events, ...(g.lost === null ? [] : [{ day: g.lost, label: 'crew lost', lost: true }])].sort((a, b) => a.day - b.day), ends = [];
   return all.map((e) => {
     const half = e.label.length * 3.5 + 4, x = Math.max(half, Math.min(w - half, X(e.day)));
