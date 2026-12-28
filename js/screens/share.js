@@ -1,5 +1,4 @@
 // Share: name the base and take it away as a picture, a PDF report, a film, a mission plan, a file or a code; read the design review and run the failure test.
-import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
 import { icon } from '../icon.js';
 import { button, head, notice } from '../frame/controls.js';
@@ -13,6 +12,7 @@ import { codePanel, filePanel, openedBox, picturePanel, reportPanel } from '../s
 import { baseView } from '../studio/base-view.js';
 import { model } from '../studio/chosen.js';
 import { checkList, failureTest } from '../studio/failure-test.js';
+import { review } from '../studio/sizes.js';
 
 const ui = { item: 'picture' }; // kept while the page is open
 const GROUPS = [
@@ -34,7 +34,7 @@ function outcome(app) {
   return h('div', { class: 'part' }, notice(!fail, text), fail && h('div', null, button('See it in Simulate', () => app.go('simulate'))));
 }
 
-const reviewRows = (app) => E.review(app.c, app.result()).map((r) => { const limit = reviewLimit(r.name, app.c.days); return { ...r, tag: limit && sourceTag(...limit, `Limit for ${r.name}`) }; });
+const reviewRows = (app) => review(app.c, app.result()).map((r) => { const limit = reviewLimit(r.name, app.c.days); return { ...r, tag: limit && sourceTag(...limit, `Limit for ${r.name}`) }; });
 
 export function render(root, app) {
   const { mods } = model(app), base = baseView(app, mods, 'Drag to turn, scroll to zoom.'), rows = reviewRows(app), met = `${rows.filter((r) => r.ok).length} of ${rows.length} met`, state = app.result().fail ? met : `Crew survives, ${met}`;

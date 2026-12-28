@@ -14,7 +14,7 @@ const CLOSE = '.insphead .iconbtn', BASE = [['module', '[data-leaf=M1]', CLOSE],
 const SCREENS = {
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
   'build/studio-plan': BASE,
-  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE]],
+  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
   'build/studio-view': BASE.slice(0, 1),
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
@@ -98,7 +98,9 @@ async function visit([width, height], kind, saved) {
       looked += 1;
       if (folder) { mkdirSync(folder, { recursive: true }); await page.screenshot({ path: `${folder}/${name}${state.replace(', ', '-')}.jpg`, type: 'jpeg', quality: 88 }); }
     };
+    await page.evaluate(() => [...document.querySelectorAll('main > *')].forEach((x) => x.setAttribute('data-old', '')));
     await page.goto(address + '#' + screen);
+    await page.waitForSelector('main > :not([data-old])', { state: 'attached' }); // a screen is fetched when it is first opened; until then the last one is still there
     await page.waitForSelector('.statusbar .gauge', { state: 'attached' });
     await page.evaluate(() => document.fonts.ready);
     const ready = () => three && page.waitForFunction(() => !document.querySelector('.stagenote'), null, { timeout: 180000 });

@@ -2,21 +2,20 @@
 import * as E from '../../core/engine.js';
 import { edit } from './edit.js';
 import { snap } from './shapes.js';
+import { LEAST, blocks, faults, fits, rectOf, setSize, sizeOf } from './sizes.js';
 
 export const MOST_ITEMS = 500; // a design file keeps 500 items
 const overlapRect = (a, c) => Math.abs(a.x - c.x) < (a.w + c.w) / 2 - 0.02 && Math.abs(a.y - c.y) < (a.h + c.h) / 2 - 0.02;
 
 // First free spot for one item on a deck: clear of others and of the walkway if it can be. From v2.
 export function spotFor(f, others, t) {
-  const kind = E.INTERIOR[t];
   for (let pass = 0; pass < 3; pass += 1) {
     for (let r = 0; r < 2; r += 1) {
-      const w = r ? kind.h : kind.w, h = r ? kind.w : kind.h;
       for (let y = f.W / 2; y >= -f.W / 2; y -= 0.1) {
         for (let x = -f.L / 2; x <= f.L / 2; x += 0.1) {
-          const q = { t, r, x: snap(x, 0.1), y: snap(y, 0.1), w: w, h: h };
+          const q = { t, r, x: snap(x, 0.1), y: snap(y, 0.1) };
           if (!E.fitsFloor(f, q)) continue;
-          if (pass < 2 && t !== 'shelter' && others.some((o) => o.t !== 'shelter' && overlapRect(q, E.itemRect(o)))) continue;
+          if (pass < 2 && t !== 'shelter' && others.some((o) => o.t !== 'shelter' && overlapRect(rectOf(q), rectOf(o)))) continue;
           if (pass < 1 && t !== 'shelter' && E.inWalkway(f, q)) continue;
           return { x: q.x, y: q.y, r: r, free: pass === 0 };
         }
@@ -30,10 +29,10 @@ const between = (v, most) => (most > 0 ? Math.max(-most, Math.min(most, v)) : 0)
 
 // Keeps an item inside the walls, or as near to that as its size allows.
 export function keepInside(floor, item, x, y) {
-  const { w, h } = E.itemRect(item);
+  const { w, h } = rectOf(item);
   if (!floor.round) return [between(x, floor.L / 2 - w / 2), between(y, floor.W / 2 - h / 2)].map((v) => +v.toFixed(2));
   let k = 1;
-  while (k > 0 && !E.fitsFloor(floor, { ...item, x: x * k, y: y * k })) k -= 0.02;
+  while (k > 0 && !fits(floor, { ...item, x: x * k, y: y * k })) k -= 0.02;
   return [x, y].map((v) => +(v * Math.max(0, k)).toFixed(2));
 }
 
@@ -66,6 +65,51 @@ export function turnItem(app, id) {
   });
 }
 
+// The most an item can measure one way on this floor when it measures `other` the other way.
+export const mostFor = (floor, along, other) => Math.floor(10 * (floor.round ? Math.sqrt(Math.max(0, 4 * floor.r ** 2 - other ** 2)) : along ? floor.L : floor.W) + 1e-6) / 10;
+
+// wide and deep: as the item lies on the floor. Without a place it keeps its middle, or moves in from the wall.
+export function resizeItem(app, id, wide, deep, at) {
+  edit(app, (layout) => {
+    const item = find(layout, id);
+    setSize(item, wide, deep);
+    [item.x, item.y] = at || keepInside(floorIn(layout, item), item, item.x, item.y);
+  });
+}
+
+export function usualSize(app, id) {
+  edit(app, (layout) => {
+    const item = find(layout, id);
+    delete item.w;
+    delete item.h;
+    [item.x, item.y] = keepInside(floorIn(layout, item), item, item.x, item.y);
+  });
+}
+
+// Gives every item of one kind, on all decks, the size of this one.
+export function sizeAll(app, id) {
+  edit(app, (layout) => {
+    const like = find(layout, id), { w, h } = sizeOf(like);
+    layout.items.filter((i) => i.t === like.t && i.id !== id).forEach((item) => {
+      setSize(item, item.r ? h : w, item.r ? w : h);
+      if (layout.mods.some((m) => m.id === item.m)) [item.x, item.y] = keepInside(floorIn(layout, item), item, item.x, item.y);
+    });
+  });
+}
+
+// The size and place after a side or corner is dragged by dx, dy metres: the opposite side stays. grip: [-1, 0 or 1, the same across]. null if it does not fit.
+export function stretch(floor, item, grip, dx, dy) {
+  const from = rectOf(item), by = [dx, dy], walls = [floor.L / 2, floor.W / 2];
+  const [w, h] = [from.w, from.h].map((size, k) => {
+    if (!grip[k]) return size;
+    const room = floor.round ? Infinity : size / 2 + walls[k] - grip[k] * [item.x, item.y][k];
+    return +Math.max(LEAST, Math.min(room, snap(size + grip[k] * by[k], 0.1))).toFixed(2);
+  });
+  const next = { ...item, x: +(item.x + grip[0] * (w - from.w) / 2).toFixed(3), y: +(item.y + grip[1] * (h - from.h) / 2).toFixed(3) };
+  setSize(next, w, h);
+  return floor.round && !fits(floor, next) && (w > from.w || h > from.h) ? null : next;
+}
+
 // Removes every item for which `gone` is true.
 export function removeItems(app, gone) {
   edit(app, (layout) => { layout.items = layout.items.filter((i) => !gone(i)); });
@@ -84,13 +128,13 @@ export function lostItems({ mods, items }) {
 
 // Item id → what is wrong with it. `items` replaces the ones in the design, to look at a move before it is made.
 export function problems(c, items = E.layout(c).items) {
-  const own = c.design.design, found = new Map();
-  if (!own || !items.length) return found;
-  const { bad } = E.layoutScore({ ...c, design: { ...c.design, design: { ...own, items } } }); // bad goes by place in the list
+  const found = new Map();
+  if (!c.design.design || !items.length) return found;
+  const bad = faults(c, items); // goes by place in the list
   const floors = new Map(E.layout(c).mods.map((m) => [m.id, E.floorOf(m)]));
   items.forEach((item, i) => {
     const why = [bad[i] === 'out' && 'does not fit on this floor', bad[i] === 'over' && 'overlaps another item',
-      item.t !== 'shelter' && floors.has(item.m) && E.inWalkway(floors.get(item.m), item) && 'blocks the walkway'].filter(Boolean);
+      item.t !== 'shelter' && floors.has(item.m) && blocks(floors.get(item.m), item) && 'blocks the walkway'].filter(Boolean);
     if (why.length) found.set(item.id, why.join(' and '));
   });
   return found;

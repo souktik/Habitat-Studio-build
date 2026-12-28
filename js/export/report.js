@@ -2,6 +2,7 @@
 import * as E from '../../core/engine.js';
 import { reviewLimit } from '../source.js';
 import { lostItems, problems } from '../studio/rooms.js';
+import * as sizes from '../studio/sizes.js';
 import { eventsOff, withoutEvents } from './post-picture.js';
 import { SHARP, jpegOf, pages, pdfBytes } from './pdf-pages.js';
 import { figureLines, libraryLines, sourceList } from './report-sources.js';
@@ -32,7 +33,7 @@ export function reportBlocks(app, cover) {
   add('note', 'A number in brackets, such as [1], is the source of that figure. The sources are listed at the end.');
   newPage();
 
-  const review = E.review(c, result);
+  const review = sizes.review(c, result);
   head(`Design review: ${review.filter((r) => r.ok).length} of ${review.length} met`);
   review.forEach((r) => { const limit = reviewLimit(r.name, c.days); add('text', `${r.ok ? 'MET' : 'MISSED'} · ${r.name}: ${r.detail}${/[.!?]$/.test(r.detail) ? '' : '.'}${limit ? ` Limit: ${tag(...limit)}.` : ''}`); });
 
@@ -66,7 +67,7 @@ export function reportBlocks(app, cover) {
     decks(c, layout, { add, show, head });
   }
 
-  const score = E.layoutScore(c);
+  const score = sizes.layoutScore(c);
   head(`Layout score: ${score.score} of 100`, 14 * score.rows.length);
   if (!none && !items.length) add('text', 'Nothing has been placed inside yet.');
   score.rows.forEach((r) => add('text', `${r.pts} of ${r.max} points · ${r.text}`, 10));
