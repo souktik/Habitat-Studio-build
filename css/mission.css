@@ -36,7 +36,7 @@
 .dock .viewnote:empty{display:none}
 .dock .viewnote{position:static;align-self:center;transform:none;max-width:100%}
 .timeline{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;background:var(--solid)}
-.timeline .run{width:118px}
+.timeline .run{width:126px}
 .days{flex:none;min-width:104px}
 .daynow{font-size:15px}
 .daytrack{position:relative;flex:1 1 0;min-width:0;height:var(--ctl)}

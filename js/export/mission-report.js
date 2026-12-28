@@ -69,7 +69,7 @@ export function missionBlocks(app) {
   if (withoutLeftovers(flights, cargo)) add('text', 'Some flights carry cargo that the base no longer has, or that is already on another flight. The Launch screen can take it off.');
 
   head(`Checks: ${checks.passed} of ${all} met`);
-  checks.rows.forEach((r) => add('text', `${r.ok ? 'MET' : 'MISSED'} · ${r.name}: ${r.detail}${/[.!?]$/.test(r.detail) ? '' : '.'}${CHECK_SOURCES[r.name] ? ` Based on: ${tag(...CHECK_SOURCES[r.name])}.` : ''}`));
+  checks.rows.forEach((r) => add('text', `${r.ok ? 'Met' : 'Missed'}. ${r.name}: ${r.detail}${/[.!?]$/.test(r.detail) ? '' : '.'}${CHECK_SOURCES[r.name] ? ` Based on: ${tag(...CHECK_SOURCES[r.name])}.` : ''}`));
   add('note', `The checks are ${calc}.`);
   sources(used);
   head('How to read these figures', 40);

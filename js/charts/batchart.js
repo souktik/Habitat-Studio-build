@@ -25,7 +25,7 @@ export function batShapes(c, flights, { selected = null, offset = 0 } = {}) {
     paths.push({ d: d, color: v.color, sw: on ? 5 : 2.6, op: on ? 1 : 0.82, dash: v.tank ? '7 5' : 'none' });
     const t = E.flightLoad(f, cargo);
     texts.push({ x: x0 - 4, y: 432, text: (offset + i + 1) + '. ' + v.name, c: on ? '#FFFFFF' : v.color, fs: 12 });
-    texts.push({ x: x0 - 4, y: 449, text: v.tank ? '× ' + f.n + ' launches' : [t > 0.0005 ? E.format.tonnes(t) : '', f.crew ? f.crew + ' crew' : ''].filter(Boolean).join(' · ') || 'empty', c: '#C9D3D6', fs: 11.5 });
+    texts.push({ x: x0 - 4, y: 449, text: v.tank ? '× ' + f.n + ' launches' : [t > 0.0005 ? E.format.tonnes(t) : '', f.crew ? f.crew + ' crew' : ''].filter(Boolean).join(', ') || 'empty', c: '#C9D3D6', fs: 11.5 });
     hits.push({ id: f.id, x: x0 - 10, w: colW - 4, fill: on ? 'rgba(208,227,255,0.10)' : 'rgba(0,0,0,0)' });
   });
   // Join each Orion docking to the lander waiting in orbit for it.

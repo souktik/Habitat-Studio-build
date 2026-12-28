@@ -9,8 +9,8 @@
 - [x] 5. CAD tools.
 - [x] 6. Library models, thumbnails and contact sheet.
 - [x] 7. Placing library parts in the base and saving them.
-- [ ] 8. Better scene models, textures, lighting, soil cover, loading.
-- [ ] 9. Final check of every screen, size and export. List what is still untested.
+- [x] 8. Better scene models, textures, lighting, soil cover, loading.
+- [x] 9. Final check of every screen, size and export. List what is still untested.
 
 ## Every stage
 1. Stop if an earlier stage's pull request is still open. Open only the files the stage needs. Never print file contents in the chat.
@@ -41,3 +41,4 @@
 - Done. The detailed set is models/*.glb (about 540,000 triangles, 7.8 times the old set), the old set is kept in models/light/ for "Detail: light" and for very large bases. Soil is laid as sacks in courses. All 3D files together are 30 MB.
 ## Stage 9: final check
 - Everything on every screen, once more, before the public beta.
+- Done. Every screen fits at six window sizes with three bases; Firefox and WebKit show them all too. Mended: the left panel could not be reached on a phone, middle dots in the PDFs, bat chart and film, small touch targets of the source tags. What is still untested stands in STATE.md, "Still untested".
