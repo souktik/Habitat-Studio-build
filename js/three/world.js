@@ -57,7 +57,7 @@ function sky(world) {
 }
 
 // What shiny metal reflects: the sky above, the lit ground below, and the Sun.
-function reflections(renderer, world) {
+export function reflections(renderer, world) {
   const [above, below, power] = world.room, room = new Scene(), ball = (r, colour, k = 1) => new Mesh(new SphereGeometry(r, 24, 16), new MeshBasicMaterial({ color: new Color(colour).multiplyScalar(k), side: BackSide }));
   const low = ball(49, below), sun = ball(5, world.light[0], power);
   low.geometry = new SphereGeometry(49, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);

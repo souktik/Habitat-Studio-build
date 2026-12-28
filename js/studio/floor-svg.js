@@ -16,7 +16,7 @@ function textSize(words, w, h) {
 }
 
 // deck: { mod, dk, floor, items (on this deck) }. ui.sel is the chosen item.
-// on.tap(id or null), on.move(id, x, y), on.turn(id) and on.remove(id) report what the person did.
+// on.moving(id, x, y) is called all the time while an item is dragged. on.tap(id or null), on.move(id, x, y), on.turn(id) and on.remove(id) report what the person did.
 // Returns { el, fit, focus }. Call fit() once el is on the page, and again when its size changes.
 export function floorPlan(app, deck, ui, on) {
   const { floor, items } = deck, all = E.layout(app.c).items;
@@ -99,6 +99,7 @@ export function floorPlan(app, deck, ui, on) {
     const [x, y] = keepInside(floor, thing.item, snap(drag.x + dx * u, STEP), snap(drag.y - dy * u, STEP));
     if (x === thing.x && y === thing.y) return;
     put(thing, x, y);
+    on.moving(thing.item.id, x, y);
     judge();
   }
 
@@ -122,6 +123,7 @@ export function floorPlan(app, deck, ui, on) {
     const { thing, x, y } = drag;
     drag = null;
     put(thing, x, y);
+    on.moving(thing.item.id, x, y);
     judge();
   }
 

@@ -112,17 +112,20 @@ export function render(root, app) {
   if (ui.noteFor === null) ui.noteFor = app.c.design;
   if (ui.noteFor !== app.c.design) ui.note = '';
   const moved = (id, act) => { ui.sel = ui.focus = id; say(''); act(); };
-  const plan = decks > 0 && floorPlan(app, deck, ui, { tap: (id) => tap(app, id), remove: (id) => remove(app, id),
+  let shown = null, over = false; // the 3D picture beside the floor plan
+  const plan = decks > 0 && floorPlan(app, deck, ui, { moving: (id, x, y) => { if (shown && shown.viewer) shown.viewer.move(id, x, y); }, tap: (id) => tap(app, id), remove: (id) => remove(app, id),
     move: (id, x, y) => moved(id, () => rooms.moveItem(app, id, x, y)), turn: (id) => moved(id, () => rooms.turnItem(app, id)) });
   const clearDeck = () => { ui.sel = null; say(''); rooms.removeItems(app, (i) => i.m === mod.id && i.dk === ui.dk); };
+  const picture = h('div', { class: 'deckbox' });
   root.append(
     h('div', { class: 'small muted' }, `${count(mods.length, 'module')} · ${count(items.length, 'item')} · ${layout.auto ? 'automatic layout' : 'your layout'}`),
     pickers(app, layout, mod, decks, wrong),
-    h('div', { class: 'studio' },
+    h('div', { class: 'studio interior' },
       h('div', { class: 'stack' }, plan ? [floorPanel(app, deck, plan, decks, wrong), palette(app, deck, items)]
         : h('div', { class: 'panel small muted' }, 'This module is an airlock. Nothing else is fitted inside it.')),
       h('aside', { class: 'stack', 'aria-label': 'Arrange and score' },
-        h('div', { id: 'deck-3d', hidden: true }), // task 8: the 3D picture of this deck goes here
+        plan && h('section', { class: 'panel stack', id: 'deck-3d', 'aria-label': '3D picture of this deck' },
+          h('div', { class: 'row floorhead' }, h('h2', null, 'This deck in 3D'), h('span', { class: 'small muted' }, 'Drag to turn')), picture),
         h('button', { type: 'button', class: 'cta', onClick: () => arrange(app) }, 'Arrange all for me'),
         h('div', { class: 'row pair' }, button('Clear deck', clearDeck, { disabled: !plan || !deck.items.length }),
           button('Export schedule', () => download(fileName(app, ' schedule.csv'), 'text/csv;charset=utf-8', '\ufeff' + scheduleCsv(app.c)))),
@@ -135,5 +138,9 @@ export function render(root, app) {
   if (ui.focus) plan.focus(ui.focus);
   ui.focus = null;
   window.addEventListener('resize', plan.fit);
-  return () => window.removeEventListener('resize', plan.fit);
+  // three.js is large, so the floor plan does not wait for it.
+  import('../three/stage.js').then(({ stage }) => {
+    if (!over) shown = stage(picture, app, { view: `deck ${mod.id} ${ui.dk}`, deck, names: true, small: true, label: `3D picture of ${mod.id}, deck ${ui.dk + 1}, with its roof off` });
+  }).catch((error) => { console.error(error); picture.textContent = 'The 3D picture could not be loaded. Reload the page to try again.'; });
+  return () => { over = true; if (shown) shown.stop(); window.removeEventListener('resize', plan.fit); };
 }

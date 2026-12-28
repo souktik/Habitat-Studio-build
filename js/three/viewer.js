@@ -3,11 +3,11 @@
 import { ACESFilmicToneMapping, Box3, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { allReady, load } from './models.js';
-import { buildBase, dispose, looks, needed } from './base.js';
-import { makeWorld } from './world.js';
+import { basePicture, dispose } from './base.js';
 import { paint, place, show } from './labels.js';
 
-const START = { around: -108, up: 14 }, SHADOW = 4096;
+// How a picture is seen at first (degrees; least: nearest first distance; rise: free space above) and how near and far the camera may go.
+const FRAME = { around: -108, up: 14, least: 24, rise: 0.1, near: 0.5, far: 5000, min: 7, max: 330 }, SHADOW = 4096;
 let viewer; // undefined: not tried yet; null: this browser cannot do it
 
 function canDraw() {
@@ -20,41 +20,46 @@ function canDraw() {
 
 function make() {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), canvas = renderer.domElement;
-  const scene = new Scene(), camera = new PerspectiveCamera(40, 1, 0.5, 5000), controls = new OrbitControls(camera, canvas);
+  const scene = new Scene(), camera = new PerspectiveCamera(40, 1, FRAME.near, FRAME.far), controls = new OrbitControls(camera, canvas);
   const worlds = new Map(), views = new Map(); // views: camera of each screen, kept while the page is open
-  let world = null, base = null, built = '', at = null, frame = 0, turn = 0;
+  let world = null, base = null, built = '', of = '', at = null, frame = 0, turn = 0;
 
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false; // the Sun stands still, so shadows are drawn again only for a new base
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, minDistance: 7, maxDistance: 330, maxPolarAngle: Math.PI * 0.488, zoomSpeed: 0.8 });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: Math.PI * 0.488, zoomSpeed: 0.8 });
+
+  // False while the slot still waits for its own picture: the drawing surface then holds the one of another screen or deck.
+  const isMine = () => !!(at && base && at.picture && at.picture.of === of);
 
   function draw() {
     frame = 0;
-    if (!at || !base) return;
+    if (!at) return;
+    canvas.style.visibility = isMine() ? '' : 'hidden';
+    if (!isMine()) return;
     controls.update(); // while it glides it reports a change, which wakes the next drawing
     renderer.render(scene, camera);
-    show(at.layer, at.options.names ? place(base.labels, camera, at.width, at.height, at.keepOut, base.solids) : []);
+    show(at.layer, at.options.names ? place(base.labels, camera, at.width, at.height, at.keepOut, base.solids, base.crowded) : []);
   }
   function wake() { if (!frame && at) frame = requestAnimationFrame(draw); }
 
   // Distance and centre at which the whole base just fits, seen from the starting direction.
   function home() {
-    if (!base || !at) return;
-    const a = START.around * Math.PI / 180, e = START.up * Math.PI / 180, back = new Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e));
+    if (!isMine()) return;
+    const { frame: look } = at, a = look.around * Math.PI / 180, e = look.up * Math.PI / 180, back = new Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e));
     const right = new Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right), tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * camera.aspect;
-    const points = base.labels.map((l) => l.at.clone()), box = new Box3(), low = new Vector3();
-    base.group.children.forEach((x) => { box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone()))); });
+    const points = base.extent ? [] : base.labels.map((l) => l.at.clone()), box = new Box3(), low = new Vector3();
+    (base.extent ? [base.extent] : base.group.children).forEach((x) => { if (x.isBox3) box.copy(x); else box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone()))); });
     const target = new Vector3(0, 2, 0);
-    let far = 40;
+    let far = look.least;
     for (let i = 0; i < 6 && points.length; i += 1) {
       const seen = points.map((p) => { const v = p.clone().sub(target); return [v.dot(right), v.dot(up), v.dot(back)]; });
-      far = Math.max(24, ...seen.map(([x, y, z]) => Math.max(Math.abs(x) / tanX * 1.06, Math.abs(y) / tanY * 1.16) + z));
+      far = Math.max(look.least, ...seen.map(([x, y, z]) => Math.max(Math.abs(x) / tanX * 1.06, Math.abs(y) / tanY * 1.16) + z));
       const side = (k) => { const all = seen.map((s) => s[k] / (far - s[2])); return (Math.min(...all) + Math.max(...all)) / 2 * far; };
       target.addScaledVector(right, side(0)).addScaledVector(up, side(1));
     }
-    target.addScaledVector(up, far * tanY * 0.1); // a little more sky
+    target.addScaledVector(up, far * tanY * look.rise);
     controls.target.copy(target);
     camera.position.copy(target).addScaledVector(back, far);
     at.view.touched = false;
@@ -79,22 +84,22 @@ function make() {
     wake();
   }
 
-  // Puts the base of the engine context c on the ground of its site. Does nothing if it looks the same as before.
-  function setBase(c, soil) {
-    const now = looks(c, soil);
-    if (now !== built) {
-      const next = worlds.get(c.site) || worlds.set(c.site, makeWorld(c.site, renderer)).get(c.site);
+  // Builds a picture and puts it in its surroundings. Does nothing if it looks the same as before.
+  function put(picture) {
+    if (picture.looks !== built) {
+      const { place: name } = picture, next = worlds.get(name) || worlds.set(name, picture.makeWorld(renderer)).get(name);
       if (base) { scene.remove(base.group); dispose(base.group); }
       if (next !== world) {
         if (world) scene.remove(world.group);
         world = next;
         scene.add(world.group);
-        Object.assign(scene, { environment: world.environment, fog: world.fog });
+        Object.assign(scene, { environment: world.environment, fog: world.fog, background: world.background || null });
       }
-      base = buildBase(c, soil, world.soil);
+      base = picture.build(world.soil);
       world.fit(base.reach, SHADOW);
       scene.add(base.group);
-      built = now;
+      built = picture.looks;
+      of = picture.of;
       renderer.shadowMap.needsUpdate = true;
     }
     if (at && !at.view.touched) home();
@@ -104,13 +109,13 @@ function make() {
   controls.addEventListener('change', wake);
   controls.addEventListener('start', () => { if (at) at.view.touched = true; });
   canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); frame = 0; });
-  canvas.addEventListener('webglcontextrestored', () => { worlds.clear(); world = null; built = ''; if (at) setBase(at.c, at.soil); });
+  canvas.addEventListener('webglcontextrestored', () => { worlds.clear(); world = null; built = ''; if (at && at.picture) put(at.picture); });
 
   // A press that does not move is a tap on a part.
   let press = null;
   canvas.addEventListener('pointerdown', (event) => { press = event.isPrimary && event.button === 0 ? [event.clientX, event.clientY] : null; });
   canvas.addEventListener('pointerup', (event) => {
-    if (!press || !at || !base || !at.options.onTap || Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
+    if (!press || !isMine() || !at.options.onTap || Math.hypot(event.clientX - press[0], event.clientY - press[1]) > 6) return;
     const area = canvas.getBoundingClientRect(), ray = new Raycaster();
     ray.setFromCamera(new Vector2((event.clientX - area.left) / area.width * 2 - 1, 1 - (event.clientY - area.top) / area.height * 2), camera);
     const hit = ray.intersectObject(base.group, true)[0];
@@ -121,17 +126,20 @@ function make() {
 
   const moved = () => { at.view.touched = true; controls.update(); wake(); };
   return {
-    // Shows the picture in slot. options: { view (name for its camera), names, label, small, onTap }. Returns a function that takes it away.
+    // Shows the picture in slot. options: { view (name for its camera), frame (changes to FRAME), names, label, small, onTap }. Returns a function that takes it away.
     open(slot, options) {
       const layer = document.createElement('div'), mine = ++turn, view = views.get(options.view) || views.set(options.view, { touched: false }).get(options.view);
       layer.className = 'names';
       layer.setAttribute('aria-hidden', 'true');
-      at = { slot, layer, view, options, width: 0, height: 0, keepOut: [] };
+      at = { slot, layer, view, options, frame: { ...FRAME, ...options.frame }, picture: null, width: 0, height: 0, keepOut: [] };
       canvas.className = 'scene';
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', options.label);
       canvas.style.touchAction = options.small ? 'pan-y' : 'none'; // on a phone the page can still be scrolled over the small picture
       controls.enableZoom = !options.small; // there the wheel scrolls the page; the buttons zoom
+      Object.assign(controls, { minDistance: at.frame.min, maxDistance: at.frame.max });
+      Object.assign(camera, { near: at.frame.near, far: at.frame.far });
+      camera.updateProjectionMatrix();
       slot.prepend(canvas, layer);
       if (view.touched) { camera.position.copy(view.position); controls.target.copy(view.target); }
       resize();
@@ -146,14 +154,22 @@ function make() {
         at = null;
       };
     },
-    // Loads the models that are needed first. Resolves when the base is in place (true), or false if another screen took over.
-    async setBase(c, soil) {
-      const mine = turn, names = needed(c);
-      Object.assign(at, { c, soil });
-      if (!allReady(names)) await load(names);
-      if (mine !== turn || !at || at.c !== c || at.soil !== soil) return false;
-      setBase(c, soil);
+    // picture: { of (what it shows), looks (the same text means the same picture), place and makeWorld (surroundings), models, build }.
+    // Loads the models that are needed first. Resolves when the picture is in place (true), or false if another one took over.
+    async set(picture) {
+      const mine = turn;
+      at.picture = picture;
+      if (!allReady(picture.models)) await load(picture.models);
+      if (mine !== turn || !at || at.picture !== picture) return false;
+      put(picture);
       return true;
+    },
+    setBase(c, soil) { return this.set(basePicture(c, soil)); },
+    // Moves one thing of the picture while it is being dragged, without building anything again.
+    move(id, x, y) {
+      if (!isMine() || !base.move || !base.move(id, x, y)) return;
+      renderer.shadowMap.needsUpdate = true;
+      wake();
     },
     setNames(on) { at.options.names = on; wake(); },
     spin(degrees) { camera.position.sub(controls.target).applyAxisAngle(new Vector3(0, 1, 0), degrees * Math.PI / 180).add(controls.target); moved(); },
@@ -168,7 +184,7 @@ function make() {
       Object.assign(out, { width: canvas.width, height: canvas.height });
       const ctx = out.getContext('2d');
       ctx.drawImage(canvas, 0, 0);
-      if (at.options.names) paint(ctx, place(base.labels, camera, width, height, [], base.solids), scale);
+      if (at.options.names) paint(ctx, place(base.labels, camera, width, height, [], base.solids, base.crowded), scale);
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       renderer.setSize(width, height, false);
       wake();

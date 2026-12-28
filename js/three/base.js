@@ -5,7 +5,7 @@ import { box, model } from './models.js';
 import { PAINT, connector, mesh, steps, suit } from './parts.js';
 import { KIT, axisHeight, insideHull, shell, topOf } from './shell.js';
 import { heap } from './cover.js';
-import { WORLD } from './world.js';
+import { WORLD, makeWorld } from './world.js';
 
 const RAD = Math.PI / 180;
 // Which function a part belongs to (Systems tab).
@@ -157,7 +157,10 @@ export function buildBase(c, soil, ground) {
   return { group, labels, solids, reach: far };
 }
 
-// Frees what was made for this base only. Models and paints are shared, so they stay.
+// What the viewer needs to show the whole base (see viewer.js, set).
+export const basePicture = (c, soil) => ({ of: 'base', place: c.site, makeWorld: (renderer) => makeWorld(c.site, renderer), models: needed(c), looks: looks(c, soil), build: (ground) => buildBase(c, soil, ground) });
+
+// Frees what was made for this picture only. Models and paints are shared, so they stay.
 export function dispose(group) {
   group.traverse((x) => {
     if (!x.isMesh) return;
