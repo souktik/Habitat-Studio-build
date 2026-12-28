@@ -57,6 +57,14 @@ for (const site of ['pole', 'mars']) for (const first of ['sls', 'china', 'stars
 }
 check(E.missionTemplate(heavy, 'artemis').reduce((sum, f) => sum + (f.v === 'sls' ? 0 : f.crew), 0) === 4, 'the crew lander of a plan keeps its crew');
 check(['starship', 'bm2', 'sls'].map((v) => E.tankersNeeded(v, 'pole')).join() === '10,3,0' && E.tankersNeeded('starship', 'mars') === 12, 'tankers needed');
+// The exits say what is wrong and where, by the names on the plan.
+{
+  const row = (n, ways, first = 1) => withModules(Array.from({ length: n }, (_, i) => hull(`M${i + first}`, 'rigid', 5, 8, i * 12, ways.includes(i))));
+  const none = E.exits(row(2, [])), one = E.exits(row(2, [0])), cut = E.exits(row(4, [0, 1], 3));
+  check(none.kind === 'none' && one.kind === 'one' && !none.ok && !one.ok, 'no way out, or one');
+  check(cut.kind === 'cut' && cut.sealed === 'M4' && cut.cut.join() === 'M5,M6' && cut.why.startsWith('Sealing M4 '), `cut off: ${JSON.stringify(cut)}`);
+  check(E.exits(row(4, [0, 3])).ok && E.exits(row(4, [0, 3])).kind === undefined, 'a way out at each end is enough');
+}
 // Heat without insulation blankets is only partly covered, and nothing else changes.
 for (const site of ['pole', 'equator', 'mars']) {
   const at = (patch) => { const c = { site, crew: 4, days: 180, design: { ...E.presets(site, 4, 180).good, ...patch } }; return E.status('heat', c, E.simulate(c)); };

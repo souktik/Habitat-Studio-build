@@ -11,8 +11,9 @@ import { flightPanel, meter } from '../launch/flight-panel.js';
 import * as edit from '../launch/flights.js';
 import { CHECK_SOURCES } from '../launch/sources.js';
 import { vehicleFacts } from '../launch/vehicle.js';
-import { chosen, redraw } from '../studio/chosen.js';
+import { redraw } from '../studio/chosen.js';
 import { checkList } from '../studio/failure-test.js';
+import { openFix } from '../studio/fixes.js';
 
 const { tonnes } = E.format;
 // Kept while the page is open. sel: the chosen flight. face: what the inspector shows. held: where the keyboard was.
@@ -63,7 +64,7 @@ export function render(root, app) {
   const empty = !c.flights.length && h('div', { class: 'glass empty' }, h('h2', null, 'Plan the first flight'), h('p', { class: 'muted' }, 'Each flight is a line from Earth to the surface. Start from a plan and change it, or add vehicles one by one from the list.'),
     h('div', { class: 'btns' }, plansFor(c.site).slice(0, 1).map(([kind, name]) => button(name, () => start(app, kind), { main: true, sign: 'rocket' }))));
   const says = [!E.layout(c).mods.length && ['Your base has no modules yet. Its parts appear here as cargo when you build it.', 'Go to Build', () => app.go('build', 'systems')], tidy && ['Your base has changed: some flights carry cargo that it no longer has.', 'Take it off the flights', () => edit.setFlights(app, tidy)],
-    stuck && [`${stuck.name} fits no lander, so no plan can bring it. ${stuck.why}${more.length ? ` The same goes for ${more.map((x) => x.name).join(', ')}.` : ''}`, 'Change it on the site plan', () => { chosen.key = stuck.id; app.go('build', 'studio-plan'); }]]
+    stuck && [`${stuck.name} fits no lander, so no plan can bring it. ${stuck.why}${more.length ? ` The same goes for ${more.map((x) => x.name).join(', ')}.` : ''}`, 'Change it on the site plan', () => openFix(app, { key: stuck.id })]]
     .filter(Boolean).map(([text, name, act]) => h('div', { class: 'notice' }, icon('triangle-alert'), h('span', null, text), button(name, act, { class: 'btn plain' })));
   const space = workspace(root, { left: { name: 'Vehicles', body: [templates(app), addList(app)] }, right: { name: 'Inspector', of: `${ui.sel} ${ui.face}`, top: inspector.top, body: inspector.body },
     view: h('div', { class: 'board both' }, summary(app, checks, () => { showInspector(); inspector.show('checks'); }), says, h('div', { class: 'chartpane' }, chart.el, empty), legend()), refit() {} });

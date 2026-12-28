@@ -88,7 +88,7 @@ export function changeModule(app, id, patch) {
 export const turnModule = (app, m, by) => changeModule(app, m.id, { a: (m.a + by + 360) % 360 });
 
 // A hatch needs a kind of exit, so the first one also chooses an airlock under Systems.
-const withHatch = (c, id, on) => edited(c, (layout) => {
+export const withHatch = (c, id, on) => edited(c, (layout) => {
   const first = on && c.design.exit === 'none';
   if (first) layout.mods.forEach((m) => { m.hatch = false; });
   find(layout, id).hatch = on;

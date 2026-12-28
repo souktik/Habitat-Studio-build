@@ -56,6 +56,8 @@ export const figures = (rows) => h('table', { class: 'figures' }, h('tbody', nul
   h('th', { scope: 'row' }, name), h('td', { class: short ? 'warn' : null }, value), h('td', null, kind && sourceTag(kind, source, name))))));
 
 export const notice = (ok, text) => h('div', { class: 'notice' + (ok ? ' fine' : '') }, icon(ok ? 'circle-check' : 'triangle-alert'), h('span', null, text));
+// The same as a button that opens the place where it is put right.
+export const noticeTo = (text, onClick) => h('button', { type: 'button', class: 'notice', onClick }, icon('triangle-alert'), h('span', null, text), icon('chevron-right', 14));
 
 // A panel with a few faces, one at a time: list is [[id, words, element]]. top goes above the part that scrolls, body into it. All of them stay on the page, so nothing that is typed or running in one is lost. onShow(id) is called for each change.
 export function faces(name, list, now, onShow) {

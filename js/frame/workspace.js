@@ -43,13 +43,14 @@ export function togglePanel(side) {
 }
 
 // For a new choice on a narrow window: the inspector is a closed drawer there, so open it. On a phone all panels stand in one column: a choice from the list on the left brings the inspector into sight, a choice in the picture does not move the page.
-export function showInspector() {
+// sight: bring it into sight on a phone from anywhere.
+export function showInspector(sight = false) {
   if (narrow()) {
     setPanel('left', false);
     setPanel('right', true);
     fit();
   }
-  if (window.innerWidth <= 860 && fromList) requestAnimationFrame(() => requestAnimationFrame(() => { const panel = now && now.panels.right; if (panel) panel.scrollIntoView({ block: 'start' }); })); // after the screen is drawn again
+  if (window.innerWidth <= 860 && (fromList || sight)) requestAnimationFrame(() => requestAnimationFrame(() => { const panel = now && now.panels.right; if (panel) panel.scrollIntoView({ block: 'start' }); })); // after the screen is drawn again
 }
 let fromList = false; // true while a press in the left panel is being handled
 document.addEventListener('click', (event) => { fromList = Boolean(event.target.closest && event.target.closest('.panel-left')); setTimeout(() => { fromList = false; }); }, true);

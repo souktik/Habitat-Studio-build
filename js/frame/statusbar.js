@@ -5,7 +5,8 @@ import { h, clear } from '../dom.js';
 import { icon } from '../icon.js';
 import { sourceText } from '../source.js';
 import { check } from '../studio/checks.js';
-import { popover } from './popover.js';
+import { openFix } from '../studio/fixes.js';
+import { closePopover, popover } from './popover.js';
 
 const AT = 0.75, DOSE = 600, ROOM = 28.5; // mSv and m³ per person: the limits the engine's review uses
 const one = (v) => (v >= 100 ? E.format.number(Math.round(v)) : String(+v.toFixed(1)));
@@ -22,11 +23,11 @@ function gauges(app) {
   ];
 }
 
-// Everything that is wrong with the base: { text, fn } where fn is the function to open under Systems.
+// Everything that is wrong with the base: { text, fix }, where js/studio/fixes.js opens the fix.
 export function warnings(app) {
   const { exits, warnings: plan } = check(app.c), result = app.result();
   const lacking = E.FUNCTIONS.map((f) => ({ f, ...E.status(f.id, app.c, result) })).filter(({ k }) => ['miss', 'short', 'part'].includes(k));
-  return [...lacking.map(({ f, k, why }) => ({ text: `${f.name}${k === 'part' ? '.' : ':'} ${{ miss: 'missing', short: 'not enough', part: `Partly covered: ${why}` }[k]}`, fn: f.id })), ...(exits.ok || app.c.design.shell === 'none' ? [] : [{ text: exits.text }]), ...plan.map((text) => ({ text }))];
+  return [...lacking.map(({ f, k, why }) => ({ text: `${f.name}${k === 'part' ? '.' : ':'} ${{ miss: 'missing', short: 'not enough', part: `Partly covered: ${why}` }[k]}`, fix: { fn: f.id } })), ...(exits.ok || app.c.design.shell === 'none' ? [] : [exits]), ...plan];
 }
 
 function cell(g) {
@@ -38,7 +39,7 @@ function cell(g) {
 }
 
 export function statusBar(footer, app) {
-  const list = warnings(app), rows = list.map(({ text, fn }) => (fn ? h('button', { type: 'button', class: 'popitem', onClick: () => { app.fn = fn; app.go('build', 'systems'); } }, text) : h('p', null, text)));
+  const list = warnings(app), rows = list.map(({ text, fix }) => h('button', { type: 'button', class: 'popitem', onClick: () => { closePopover(); openFix(app, fix); } }, text));
   footer.className = 'statusbar';
   clear(footer).append(...gauges(app).map(cell),
     h('button', { type: 'button', class: 'gauge alerts' + (list.length ? ' bad' : ''), 'aria-expanded': false, onClick: (event) => popover(event.currentTarget, list.length ? 'What to fix' : 'Nothing to fix', h('div', { class: 'poplist alertlist' }, list.length ? rows : h('p', null, 'Every critical function is covered and the plan has no faults.')), 'above') },

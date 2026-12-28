@@ -1194,13 +1194,13 @@ Object.assign(Component.prototype, {
 
   egress(N, b) {
     const g = this.layoutBase(N, b), n = g.mods.length;
-    if (!g.ways) return { ok: false, why: 'No way outside yet. Add a hatch or an airlock.' };
-    if (g.ways < 2) return { ok: false, why: 'Only one way out. A fire beside it traps the crew.' };
+    if (!g.ways) return { ok: false, kind: 'none', why: 'No way outside yet. Add a hatch or an airlock.' };
+    if (g.ways < 2) return { ok: false, kind: 'one', why: 'Only one way out. A fire beside it traps the crew.' };
     for (let k = 0; k < n && n > 1; k++) {
       const seen = {}, q = g.exits.filter((e) => e !== k);
       q.forEach((e) => { seen[e] = true; });
       while (q.length) { const i = q.shift(); g.links.forEach((l) => { const j = l[0] === i ? l[1] : l[1] === i ? l[0] : -1; if (j >= 0 && j !== k && !seen[j]) { seen[j] = true; q.push(j); } }); }
-      if (Object.keys(seen).length < n - 1) return { ok: false, why: 'Sealing M' + (k + 1) + ' cuts others off from a way out. Add a connector to make a loop, or move a hatch.' };
+      if (Object.keys(seen).length < n - 1) return { ok: false, kind: 'cut', sealed: g.mods[k].id, cut: g.mods.filter((m, i) => i !== k && !seen[i]).map((m) => m.id), why: 'Sealing ' + g.mods[k].id + ' cuts others off from a way out. Add a connector to make a loop, or move a hatch.' };
     }
     return { ok: true, why: 'Any one module can be sealed and everyone still reaches a way out.' };
   },

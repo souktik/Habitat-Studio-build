@@ -79,6 +79,9 @@
 .notice{display:flex;gap:8px;padding:6px 8px;border-radius:var(--r-ctl);background:var(--warn-fill);color:var(--warn)}
 .notice .icon{margin-top:1px}
 .notice span{color:var(--text)}
+button.notice{width:100%;border:0;text-align:left;cursor:pointer}
+button.notice span{flex:1 1 0}
+button.notice:hover span{text-decoration:underline}
 .notice.fine{background:#EAF4E2;color:var(--good)}
 
 .branch{padding:4px 6px}

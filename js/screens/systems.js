@@ -37,7 +37,7 @@ const noShell = (app) => h('div', { class: 'glass empty' }, h('h2', null, 'Start
   h('div', { class: 'btns' }, button('Use rigid modules', () => { chosen = 'shell'; change(app, 'shell', 'rigid'); }, { main: true, sign: 'cylinder' }), button('Open a sample base', () => sample(app))));
 
 export function render(root, app) {
-  if (app.fn) { chosen = app.fn; learning = false; app.fn = ''; showInspector(); } // another screen asked for this function
+  if (app.fn) { chosen = app.fn; learning = false; app.fn = ''; showInspector(true); } // another screen asked for this function
   const { mods, outside } = model(app), base = baseView(app, mods, 'Press a part of the base to see the function it belongs to.');
   const pick = (id) => { if (id !== chosen) learning = false; chosen = id; showInspector(); redraw(app); };
   const start = [button('Start empty', () => { seen.clear(); chosen = 'shell'; replaceDesign(app, E.emptyDesign()); }), button('Load sample', () => sample(app), { title: 'Replaces your base with a complete one. Undo brings yours back.' })];
