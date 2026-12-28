@@ -41,9 +41,10 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - v2/: the current working app, ready to host. Do not change it.
 
 ## Frame (js/frame/, css/frame.css)
-- From 1280 x 620 up, no screen scrolls the page. Lists scroll inside their panel. Below 1280 px wide the side panels are drawers; at 860 px and less it is one scrolling column.
+- From 1280 x 620 up, no screen scrolls the page. Lists scroll inside their panel. Below 1280 px wide the side panels are drawers, one at a time, and the view is narrower while one is open; at 860 px and less it is one scrolling column.
 - Top bar 44 px: name and Beta, the five steps, undo, redo, Follow, Back, Next. Under it, on Build, a row of 36 px with the views, the mission, and a button for each side panel.
 - Left: tool rail 40 px, then the model tree 230 px (or the screen's own list). Middle: the view, which also runs on under the panels. Right: inspector 300 px. Bottom: status bar 30 px.
+- No value changes without a word: a number box says when it changed what was typed, and opening a file lists every change. Every warning is a button that opens its fix.
 - Status bar: mass, power, heat, radiation, room, warnings. Every gauge has its limit at the same place on the upper edge of the bar; a press opens the source. This is the one distinctive element; everything else stays quiet.
 - CAD tools (hide, measure, section, views, snap) change only the picture, never the design. Every shortcut stands in js/frame/keys.js and so on the "?" sheet; a shortcut never works while someone types.
 - A tool that does nothing yet is not shown. A screen without tools or without a list of its own leaves out the rail or the left panel.

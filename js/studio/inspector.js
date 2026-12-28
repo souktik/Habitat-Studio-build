@@ -44,7 +44,7 @@ function moduleBody(app, m, { mods, links }) {
       toggle('Wheels', m.mob, () => set({ mob: !m.mob }))),
     hatchPart(app, m),
     part('Figures', figures([
-      ['Mass', E.format.tonnes(one.hull + one.chassis), 'calculated', 'calc'], ['Volume', one.vol.toFixed(0) + ' m³', 'calculated', 'calc'],
+      ['Mass', E.format.tonnes(one.hull + one.chassis), 'calculated', 'calc'], ['Volume', one.vol.toFixed(0) + '\u00a0m³', 'calculated', 'calc'],
       ['Packed for launch', `${one.packD.toFixed(1)} × ${one.packL.toFixed(1)} m`, 'estimate', 'est'], ['Decks', one.decks || 'none', 'estimate', 'est'],
       ['Lands on', ships || 'no listed lander', 'calculated', 'calc', !ships]])),
     part('Connectors', mine.map((l) => { const other = l.a === m.id ? l.b : l.a; return h('div', { class: 'line' }, h('span', null, 'To ' + other), select(`Connector to ${other}`, kinds(), l.t, (t) => edit.join(app, m.id, other, t)), iconButton('x', `Remove the connector to ${other}`, () => edit.unjoin(app, m.id, other), { tip: 'left' })); }),
@@ -71,7 +71,7 @@ function baseBody(app, all) {
   return [
     part('Checks', exits.ok && notice(true, exits.text), [...(exits.ok ? [] : [exits]), ...warnings].map(({ text, fix }) => noticeTo(text, () => openFix(app, fix)))),
     part('Figures', figures([
-      ['Pressurised volume', E.format.number(Math.round(spec.PV)) + ' m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + ' m³', 'calculated', 'bvad'],
+      ['Pressurised volume', E.format.number(Math.round(spec.PV)) + '\u00a0m³', 'calculated', 'calc'], ['Free room per person', spec.per.toFixed(0) + '\u00a0m³', 'calculated', 'bvad'],
       ['Shell and connectors', E.format.tonnes(E.mass(app.c).by.shell || 0), 'calculated', 'calc'], ['Modules no lander can carry', heavy.join(', ') || 'none', 'calculated', 'calc', heavy.length > 0]])),
     part('Layout', toggle('Whole base on wheels', mobile, () => edit.setMobile(app, !mobile)),
       layout.auto ? h('p', { class: 'muted' }, 'Arranged automatically. Move anything to make it your own.') : button('Back to automatic layout', () => { chosen.key = null; edit.backToAutomatic(app); }, { sign: 'rotate-ccw', title: 'Also takes away the items inside and the library parts. Undo brings them back.' }))
