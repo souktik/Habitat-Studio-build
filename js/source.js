@@ -7,7 +7,8 @@ const KINDS = {
   'maker claim': ['M', 'Maker claim, not independently checked'],
   'reported': ['R', 'Reported figure'],
   'estimate': ['E', 'Estimate'],
-  'calculated': ['K', 'Calculated from published figures']
+  'calculated': ['K', 'Calculated from published figures'],
+  'game value': ['G', 'Value from the training game']
 };
 let box = null, opener = null;
 
@@ -25,7 +26,7 @@ function onKey(event) { if (event.key === 'Escape') closeSource(); }
 
 function openSource(kind, id, button) {
   closeSource();
-  const src = E.SOURCES[id];
+  const src = typeof id === 'object' ? id : E.SOURCES[id];
   opener = button;
   const close = h('button', { type: 'button', class: 'pm', 'aria-label': 'Close source', onClick: closeSource }, '✕');
   box = h('div', { class: 'pop', role: 'dialog', 'aria-label': 'Source' },
@@ -38,7 +39,8 @@ function openSource(kind, id, button) {
   close.focus();
 }
 
-// sourceTag('published', 'limit', 'Career limit') → a button to put next to that figure
+// sourceTag('published', 'limit', 'Career limit') → a button to put next to that figure.
+// Instead of an id in E.SOURCES it also takes { title, says, url }, which the component library uses.
 export function sourceTag(kind, id, figure) {
   return h('button', { type: 'button', class: 'tag ' + KINDS[kind][0], 'aria-label': `${figure}: ${kind}. Show the source`,
     onClick: (event) => openSource(kind, id, event.currentTarget) }, kind + ' ›');

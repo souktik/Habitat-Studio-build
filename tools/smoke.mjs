@@ -98,6 +98,38 @@ async function interior(page, press) {
   await named('Clear deck');
 }
 
+// Library: every filter; then make each technology bigger, add it, and check the mass, the design file, Undo and Remove.
+async function library(page, press) {
+  app.update((c) => Object.assign(c, sample(...bases[0]))); // few modules, so that all parts fit under the limit of 30
+  await settle();
+  const all = E.LIBRARY.tech, one = (selector, want) => [...page.querySelectorAll(selector)].findIndex(want), text = (name) => (x) => x.textContent === name;
+  for (let i = E.LIBRARY.categories.length; i >= 0; i -= 1) { // ends on All
+    await press('[data-cat]', i);
+    const cat = page.querySelectorAll('[data-cat]')[i].dataset.cat, want = all.filter((t) => cat === 'all' || t.cats.includes(cat)).length;
+    if (page.querySelectorAll('[data-part]').length !== want) fail(`the filter does not show ${want} cards`);
+  }
+  let added = 0;
+  for (const part of all) {
+    await press('[data-part]', one('[data-part]', (x) => x.dataset.part === part.id));
+    if (page.querySelectorAll('.partcard .tag').length !== page.querySelectorAll('.partcard .fig').length) fail(`${part.name}: a figure has no tag`);
+    const more = [...page.querySelectorAll('.partcard .pm')].findIndex((x) => x.textContent === '+' && !x.disabled && (part.kind === 'airlock' || !/How many/.test(x.getAttribute('aria-label')))), before = E.mass(app.c).total, add = one('.partcard .cta', text('Add to my base'));
+    if (more >= 0) await press('.partcard .pm', more);
+    if (E.mass(app.c).total !== before) fail(`${part.name}: a new size changed the base before it was added`);
+    if (/lander/.test(part.kind)) { if (add >= 0) fail(`${part.name}: a lander can be added`); continue; }
+    await press('.partcard .cta', one('.partcard .cta', text('Add to my base')));
+    if (!(E.mass(app.c).total > before)) fail(`${part.name}: adding it did not add mass`);
+    if (!page.querySelector('.lcard.on .good')) fail(`${part.name}: its card does not show that it is in the base`);
+    added += 1;
+  }
+  const { mods, kit } = app.c.design.design, saved = E.openData(JSON.parse(JSON.stringify(app.save()))), full = E.mass(app.c).total;
+  if (!saved || Math.abs(E.mass({ ...app.c, design: saved.design }).total - full) > 1e-6) fail('the design file loses library parts');
+  if (new Set([...mods, ...kit].map((x) => x.part || x.id)).size < added) fail('some parts are not in the design');
+  const undo = one('.partcard .link', text('Undo'));
+  if (undo < 0) fail('there is no Undo after adding a part'); else await press('.partcard .link', undo);
+  while (page.querySelector('[aria-label^="Remove "]')) await press('[aria-label^="Remove "]', 0);
+  if (page.querySelector('.lcard .good')) fail('a removed part is still marked on its card');
+}
+
 // Simulate: run to the end, switch every event, tap a graph, and see a base that fails.
 async function simulate(page, press) {
   const slider = () => page.querySelector('main input[type=range]'), named = (name) => [...page.querySelectorAll('main button')].findIndex((x) => x.textContent === name);
@@ -198,6 +230,7 @@ try {
         for (let k = 0; k < page.querySelectorAll('[data-add]').length; k += 1) await press('[data-add]', k); // Site plan: add one module of each kind
         if (page.querySelector('[data-item]')) await interior(page, press);
       }
+      if (page.querySelector('[data-part]')) await library(page, press);
     }
   }
 } catch (error) { fail(error); }
