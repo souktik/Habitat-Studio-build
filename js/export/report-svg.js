@@ -7,20 +7,20 @@ import { problems } from '../studio/rooms.js';
 import { TINT, cornerRadius, equipment, footLength, overlaps, viewOf, wheels } from '../studio/shapes.js';
 
 export const WIDE = 499; // the width of text on the page
-const INK = '#141A26', SOFT = '#56607A', LINE = '#D5DAE4', PALE = '#F3F5F9', GOOD = '#2E7D32', BAD = '#B4232F';
+export const INK = '#141A26', SOFT = '#56607A', LINE = '#D5DAE4', PALE = '#F3F5F9', GOOD = '#2E7D32', BAD = '#B4232F';
 const JOINT = { tunnel: '#7C8598', node: '#4F5A70', airlock: '#C08A00' };
 const STROKE = { o2: '#1F8A80', water: '#2F6DB5', food: '#4C8B2B', batt: '#A87900', cool: '#D4552A', dose: '#C7335A' }; // the graph colours, dark enough for paper
 
-const n = (v) => +v.toFixed(3);
+export const n = (v) => +v.toFixed(3);
 const safe = (text) => String(text).replace(/[\x00-\x1f]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const el = (name, attrs, ...inside) => `<${name}${Object.entries(attrs).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => ` ${k}="${safe(v)}"`).join('')}>${inside.flat(9).filter(Boolean).join('')}</${name}>`;
-const write = (x, y, size, words, props) => el('text', { x: n(x), y: n(y), 'font-size': n(size), fill: INK, ...props }, safe(words));
-const BOLD = { 'font-weight': 700 }, END = { 'text-anchor': 'end' }, MIDDLE = { 'text-anchor': 'middle' };
-const drawing = (h, ...inside) => ({ w: WIDE, h: Math.ceil(h), svg: el('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: `0 0 ${WIDE} ${Math.ceil(h)}`, width: WIDE, height: Math.ceil(h), 'font-family': 'Helvetica, Arial, sans-serif' }, inside) });
+export const el = (name, attrs, ...inside) => `<${name}${Object.entries(attrs).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => ` ${k}="${safe(v)}"`).join('')}>${inside.flat(9).filter(Boolean).join('')}</${name}>`;
+export const write = (x, y, size, words, props) => el('text', { x: n(x), y: n(y), 'font-size': n(size), fill: INK, ...props }, safe(words));
+export const BOLD = { 'font-weight': 700 }, END = { 'text-anchor': 'end' }, MIDDLE = { 'text-anchor': 'middle' };
+export const drawing = (h, ...inside) => ({ w: WIDE, h: Math.ceil(h), svg: el('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: `0 0 ${WIDE} ${Math.ceil(h)}`, width: WIDE, height: Math.ceil(h), 'font-family': 'Helvetica, Arial, sans-serif' }, inside) });
 
 // Letters are about half as wide as they are tall. The largest size, up to `most`, at which the words fit.
-const fitting = (words, room, most) => Math.min(most, room / (String(words).length * 0.54));
-function wrap(words, room, size) {
+export const fitting = (words, room, most) => Math.min(most, room / (String(words).length * 0.54));
+export function wrap(words, room, size) {
   const most = Math.floor(room / (size * 0.52)), lines = [''];
   String(words).split(' ').forEach((word) => {
     const last = lines.length - 1;

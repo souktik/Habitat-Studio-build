@@ -1,9 +1,10 @@
-// Share: name the base, make a picture to post, a PDF report and the build film, save and open designs, read the design review, and run the failure test.
+// Share: name the base, make a picture to post, a PDF report, the mission downloads and the build film, save and open designs, read the design review, and run the failure test.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
 import { reviewLimit, sourceTag } from '../source.js';
 import { download, fileLink, fileName, makeCode, makeFile, readCode, readDesign, saveDesign } from '../export/files.js';
 import { filmPanel } from '../export/film-panel.js';
+import { missionPanel } from '../export/mission-panel.js';
 import { eventsOff, postPicture, withoutEvents } from '../export/post-picture.js';
 import { coverPicture, reportPdf } from '../export/report.js';
 
@@ -192,9 +193,9 @@ export function render(root, app) {
     return shown.viewer;
   };
 
-  const picture = picturePanel(app, getViewer), report = reportPanel(app, getViewer), file = filePanel(app), code = codePanel(app), film = filmPanel(app);
+  const picture = picturePanel(app, getViewer), report = reportPanel(app, getViewer), file = filePanel(app), code = codePanel(app), mission = missionPanel(app), film = filmPanel(app);
   root.append(h('div', { class: 'grid' },
-    h('section', { class: 'col side', 'aria-label': 'Your build' }, openedBox(app), resultBox(app), names(app, () => [picture, report, file, code, film].forEach((x) => x.old())), picture.el, report.el, file.el, code.el, openCodePanel(app)),
+    h('section', { class: 'col side', 'aria-label': 'Your build' }, openedBox(app), resultBox(app), names(app, () => [picture, report, mission, file, code, film].forEach((x) => x.old())), picture.el, report.el, mission.el, file.el, code.el, openCodePanel(app)),
     h('section', { class: 'col', 'aria-label': 'Your base' }, h('div', { class: 'panel base3d' }, h('div', { class: 'row' }, h('h2', null, 'Your base'), h('span', { class: 'small muted' }, 'Drag to turn · scroll to zoom')), slot), film.el),
     h('aside', { class: 'col side', 'aria-label': 'Design review and failure test' }, reviewPanel(app), testPanel(app))));
   return () => { over = true; film.stop(); if (shown) shown.stop(); };

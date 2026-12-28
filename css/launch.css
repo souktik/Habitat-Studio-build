@@ -32,5 +32,5 @@
 .grid.launch .batpanel{order:1}
 .grid.launch .flightcard{order:2}
 .grid.launch .vehicles{order:3}
-.grid.launch .checks{order:4}
+.grid.launch .downloads,.grid.launch .checks{order:4}
 }
