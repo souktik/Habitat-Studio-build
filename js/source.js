@@ -45,3 +45,6 @@ export function sourceTag(kind, id, figure) {
   return h('button', { type: 'button', class: 'tag ' + KINDS[kind][0], 'aria-label': `${figure}: ${kind}. Show the source`,
     onClick: (event) => openSource(kind, id, event.currentTarget) }, kind + ' ›');
 }
+
+// Where the limit in a line of the design review comes from: [kind, id], or null for a line that has no limit from outside.
+export const reviewLimit = (name, days) => (/^Radiation/.test(name) ? ['published', 'limit'] : /^Room per person/.test(name) ? (days > 180 ? ['estimate', 'est'] : ['published', 'bvad']) : null);

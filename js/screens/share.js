@@ -1,9 +1,10 @@
-// Share: name the base, make a picture to post, save and open designs, read the design review, and run the failure test.
+// Share: name the base, make a picture to post and a PDF report, save and open designs, read the design review, and run the failure test.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
-import { sourceTag } from '../source.js';
-import { fileLink, fileName, makeCode, makeFile, readCode, readDesign, saveDesign } from '../export/files.js';
+import { reviewLimit, sourceTag } from '../source.js';
+import { download, fileLink, fileName, makeCode, makeFile, readCode, readDesign, saveDesign } from '../export/files.js';
 import { eventsOff, postPicture, withoutEvents } from '../export/post-picture.js';
+import { coverPicture, reportPdf } from '../export/report.js';
 
 // Kept while the page is open. opened: the base that was opened last and the one it replaced.
 const ui = { test: null, tested: '', opened: null };
@@ -59,6 +60,34 @@ function picturePanel(app, getViewer) {
     el: h('div', { class: 'stack' }, make, out),
     // The name or note is part of the picture, so an older one is taken away.
     old() { version += 1; if (!empty) out.replaceChildren(); }
+  };
+}
+
+function reportPanel(app, getViewer) {
+  const out = says();
+  let version = 0;
+  const make = button('ghost', 'Make the PDF report', async () => {
+    const mine = ++version, { mods } = E.layout(app.c);
+    make.disabled = true;
+    out.replaceChildren('Writing the report…');
+    try {
+      let cover = null;
+      try {
+        const viewer = mods.length ? await getViewer() : null;
+        cover = viewer && await coverPicture(viewer);
+      } catch (error) { console.warn(error); } // the report is still useful without its 3D picture
+      const pdf = await reportPdf(app, cover);
+      if (mine !== version) return;
+      const file = download(fileName(app, ' report.pdf'), 'application/pdf', pdf);
+      out.replaceChildren(cover || !mods.length ? '' : 'This browser cannot show 3D, so the cover has no picture. ', 'Sent to your downloads. If nothing happened, press this link:', fileLink(file));
+    } catch (error) {
+      console.error(error);
+      if (mine === version) out.replaceChildren('The report could not be made. Try again.');
+    } finally { make.disabled = false; }
+  });
+  return {
+    el: h('div', { class: 'panel stack' }, h('h2', null, 'PDF report'), h('div', { class: 'small muted' }, 'Key numbers, design review, systems and mass, floor plans, graphs, failure test and sources.'), make, out),
+    old() { version += 1; out.replaceChildren(); }
   };
 }
 
@@ -126,15 +155,12 @@ function openCodePanel(app) {
   return h('form', { class: 'panel stack', onSubmit: go }, h('h2', null, 'Open someone’s code'), h('div', { class: 'row' }, field, h('button', { type: 'submit', class: 'ghost', 'aria-label': 'Open the code' }, 'Open')), out);
 }
 
-// Where the limit in a line of the review comes from, tagged as on Systems. The other lines are sums of this base.
-const limitTag = (name, days) => (/^Radiation/.test(name) ? ['published', 'limit'] : /^Room per person/.test(name) ? (days > 180 ? ['estimate', 'est'] : ['published', 'bvad']) : null);
-
 function reviewPanel(app) {
   const rows = E.review(app.c, app.result()), met = rows.filter((r) => r.ok).length;
   return h('div', { class: 'panel' }, h('div', { class: 'row evthead' }, h('h2', null, 'Design review'), sourceTag('calculated', 'calc', 'Design review')),
     h('strong', { class: 'blk' }, `${met} of ${rows.length} met`),
     rows.map((r) => {
-      const limit = limitTag(r.name, app.c.days);
+      const limit = reviewLimit(r.name, app.c.days);
       return h('div', { class: 'review' }, h('div', { class: 'row' }, h('strong', null, r.name), h('strong', { class: r.ok ? 'good' : 'short' }, r.ok ? 'Met' : 'Missed')),
         h('div', { class: 'row' }, h('span', { class: 'small muted' }, r.detail), limit && sourceTag(...limit, `Limit for ${r.name}`)));
     }));
@@ -165,9 +191,9 @@ export function render(root, app) {
     return shown.viewer;
   };
 
-  const picture = picturePanel(app, getViewer), file = filePanel(app), code = codePanel(app);
+  const picture = picturePanel(app, getViewer), report = reportPanel(app, getViewer), file = filePanel(app), code = codePanel(app);
   root.append(h('div', { class: 'grid' },
-    h('section', { class: 'col side', 'aria-label': 'Your build' }, openedBox(app), resultBox(app), names(app, () => [picture, file, code].forEach((x) => x.old())), picture.el, file.el, code.el, openCodePanel(app)),
+    h('section', { class: 'col side', 'aria-label': 'Your build' }, openedBox(app), resultBox(app), names(app, () => [picture, report, file, code].forEach((x) => x.old())), picture.el, report.el, file.el, code.el, openCodePanel(app)),
     h('section', { class: 'col', 'aria-label': 'Your base' }, h('div', { class: 'panel base3d' }, h('div', { class: 'row' }, h('h2', null, 'Your base'), h('span', { class: 'small muted' }, 'Drag to turn · scroll to zoom')), slot)),
     h('aside', { class: 'col side', 'aria-label': 'Design review and failure test' }, reviewPanel(app), testPanel(app))));
   return () => { over = true; if (shown) shown.stop(); };

@@ -21,7 +21,7 @@ const STEPS = [
     { id: 'loop', name: 'Air and water loop', load: () => import('./screens/loop.js') }
   ] },
   { id: 'simulate', name: 'Simulate', title: 'Will your crew make it home?', hint: 'Press Run, or drag the day. Switch events off to test one thing at a time.', load: () => import('./screens/simulate.js') },
-  { id: 'share', name: 'Share', title: 'Share your build', hint: 'A picture to post, and a file or code that rebuilds your base.', load: () => import('./screens/share.js') },
+  { id: 'share', name: 'Share', title: 'Share your build', hint: 'A picture to post, a PDF report, and a file or code that rebuilds your base.', load: () => import('./screens/share.js') },
   { id: 'launch', name: 'Launch', title: 'Plan the mission' }
 ];
 

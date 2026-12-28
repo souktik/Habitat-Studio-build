@@ -7,10 +7,10 @@ import { snap } from './shapes.js';
 const STEP = 0.1, TOUCH = 44, EDGE = 0.4; // metres in one move; pixels a finger needs; metres kept free around the floor
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 const n = (v) => +v.toFixed(3);
-const shortName = (name) => name.replace(' rack', '').replace('Crew quarters', 'Bunk').replace(' table', '').replace(' station', '').replace(' removal', '');
+export const shortName = (name) => name.replace(' rack', '').replace('Crew quarters', 'Bunk').replace(' table', '').replace(' station', '').replace(' removal', '');
 
 // Text size in pixels that fits in a box of w × h pixels, or 0 if it would be too small to read.
-function textSize(words, w, h) {
+export function textSize(words, w, h) {
   const size = Math.min(14, (w - 6) / (words.length * 0.62), h - 4);
   return size >= 7.5 ? size : 0;
 }
