@@ -38,3 +38,6 @@
 - Stage 7 is done: every library part has a place of its own (`at` in design.design.kit), shows its model on the plan, on the deck, in 3D, in the section and in the build film, and can be chosen, moved, turned, hidden and deleted. Landers are parked one each and add no mass.
 ## Stage 8: scene
 - 34 models at 5 to 8 times the detail, UVs, scripted textures, reflections, soft shadows, ambient occlusion, soil as a berm that follows the hull. At most 1.2 million triangles; download 25 to 40 MB, interface after under 5 MB; progress bar, versioned cache, "Detail: high / light".
+- Done. The detailed set is models/*.glb (about 540,000 triangles, 7.8 times the old set), the old set is kept in models/light/ for "Detail: light" and for very large bases. Soil is laid as sacks in courses. All 3D files together are 30 MB.
+## Stage 9: final check
+- Everything on every screen, once more, before the public beta.

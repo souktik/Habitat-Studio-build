@@ -1,0 +1,64 @@
+# Shared pieces of the scene models. tools/build-scene.mjs puts this in front of every source and unwraps every part, so that the pictures in img/textures/ lie on them in metres.
+# Metres, Z up. The names of the materials choose the texture, see js/three/finish.js.
+def hull(m) = m | mat("hull", color=(0.80,0.78,0.72), metallic=0.1, roughness=0.7) | smooth(35)
+def cap(m) = m | mat("cap", color=(0.72,0.71,0.66), metallic=0.1, roughness=0.7) | smooth(35)
+def white(m) = m | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+def trim(m) = m | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+def dark(m) = m | mat("dark", color=(0.13,0.14,0.16), metallic=0.2, roughness=0.65) | smooth(35)
+def steel(m) = m | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4) | smooth(35)
+def rails(m) = m | mat("rail", color=(0.95,0.72,0.16), roughness=0.5) | smooth(40)
+def foil(m) = m | mat("foil", color=(0.90,0.66,0.28), metallic=0.55, roughness=0.42) | smooth(30)
+def cases(m) = m | mat("case", color=(0.42,0.47,0.55), metallic=0.2, roughness=0.6) | smooth(35)
+def rubber(m) = m | mat("rubber", color=(0.07,0.075,0.085), roughness=0.85) | smooth(50)
+def cloth(m) = m | mat("cloth", color=(0.93,0.92,0.88), roughness=0.9) | smooth(50)
+def glow(m) = m | mat("light", color=(0.51,0.92,0.55), emissive=(0.3,0.8,0.35))
+def lampy(m) = m | mat("lamp", color=(1,0.92,0.7), emissive=(0.9,0.8,0.5)) | smooth(35)
+def screeny(m) = m | mat("screen", color=(0.12,0.32,0.52), emissive=(0.12,0.42,0.72), roughness=0.3)
+def redd(m) = m | mat("red", color=(0.80,0.20,0.16), roughness=0.5) | smooth(35)
+# A box and a drum with rounded edges.
+def rb(x,y,z,at=(0,0,0),w=0.012) = box(x,y,z) | bevel(all, min(w, 0.24*min(x,min(y,z))), segs=2) | move(at[0],at[1],at[2])
+def cb(x,y,z,at=(0,0,0),w=0.012) = box(x,y,z) | bevel(all, min(w, 0.24*min(x,min(y,z)))) | move(at[0],at[1],at[2])
+def rc(r,h,segs=32,axis="z",at=(0,0,0),w=0.012) = cyl(r=r,h=h,segs=segs) | bevel(sharp, min(w, 0.24*min(r,h)), segs=2) | rot(90 if axis=="y" else 0, 90 if axis=="x" else 0, 0) | move(at[0],at[1],at[2])
+def cc(r,h,segs=12,axis="z",at=(0,0,0)) = cyl(r=r,h=h,segs=segs) | rot(90 if axis=="y" else 0, 90 if axis=="x" else 0, 0) | move(at[0],at[1],at[2])
+# A hanging cable or bent hose through four points, and a clip that holds it.
+def cable(p, r=0.015, n=14, s=8) = tube(bezier(p, segs=n), r=r, segs=s)
+def clip(x,y,z,s=0.05) = cb(s,s,s*0.6,at=(x,y,z),w=0.006)
+# Bolt heads (six sides): in a ring round X, round Z, or at the corners of a plate that looks along -Y.
+def boltsx(x,r,n,s=0.02,t=0.02) = [cyl(r=s,h=t,segs=6,axis="x",at=(x,r*cos(2*pi*(k+0.5)/n),r*sin(2*pi*(k+0.5)/n))) for k in range(n)]
+def boltsz(z,r,n,s=0.02,t=0.02,x=0,y=0) = [cyl(r=s,h=t,segs=6,at=(x+r*cos(2*pi*(k+0.5)/n),y+r*sin(2*pi*(k+0.5)/n),z)) for k in range(n)]
+def boltsy(x0,x1,y,z0,z1,s=0.01) = [cyl(r=s,h=s*1.6,segs=6,axis="y",at=(a,y,b)) for a in [x0,x1] for b in [z0,z1]]
+def bolts(p, s=0.012) = [cyl(r=s,h=s*1.6,segs=6,at=q) for q in p]
+# A grab rail from a to b that stands off by the vector o, with a foot at each end.
+def grab(a,b,o,r=0.016) = [tube([a,(a[0]+o[0],a[1]+o[1],a[2]+o[2]),(b[0]+o[0],b[1]+o[1],b[2]+o[2]),b], r=r, segs=10), sphere(r*1.9,segs=10,rings=6,at=a), sphere(r*1.9,segs=10,rings=6,at=b)]
+# A plug with its collar, looking along -Y; a row of slats; a hinge; a small lever.
+def plug(x,y,z,r=0.05) = [rc(r,0.05,20,"y",at=(x,y,z),w=0.008), cc(r*0.72,0.09,16,"y",at=(x,y-0.02,z)), cb(r*2.5,0.02,r*2.5,at=(x,y+0.02,z),w=0.006)]
+def slats(x,y,z0,z1,w,n,d=0.02) = [cb(w,d,(z1-z0)/n*0.55,at=(x,y,z0+(z1-z0)*(i+0.5)/n),w=0.004) | rot(0,0,0) for i in range(n)]
+def hinge(x,y,z,s=0.05) = [cc(s*0.28,s*1.6,10,"z",at=(x,y,z)), cb(s*1.4,s*0.3,s*1.1,at=(x,y+s*0.2,z),w=0.003)]
+def lever(x,y,z,s=0.08) = [cc(s*0.3,0.03,14,"y",at=(x,y,z)), rb(s*1.4,0.018,s*0.3,at=(x+s*0.5,y-0.018,z),w=0.006)]
+# A door panel that looks along -Y: plate, rim, hinges, latch and corner screws. x, z: its middle.
+def door(x,y,z,w,h) = [rb(w,0.03,h,at=(x,y,z),w=0.01), rb(w*0.82,0.014,h*0.82,at=(x,y-0.018,z),w=0.006)] + boltsy(x-w*0.45,x+w*0.45,y-0.016,z-h*0.45,z+h*0.45,0.008)
+def doorfit(x,y,z,w,h) = hinge(x-w*0.47,y-0.025,z+h*0.3,0.04) + hinge(x-w*0.47,y-0.025,z-h*0.3,0.04) + lever(x+w*0.34,y-0.035,z,0.06)
+# A foot plate with a screw jack; a strut with end fittings between two points.
+def jack(x,y,h,r=0.1) = [cone(r,r*0.72,0.03,segs=20,at=(x,y,0.015)), cc(r*0.34,h,14,at=(x,y,h/2)), cc(r*0.55,0.04,6,at=(x,y,h*0.62))]
+def rod(a,b,r=0.03,s=10) = [tube([a,b],r=r,segs=s), sphere(r*1.7,segs=12,rings=8,at=a), sphere(r*1.7,segs=12,rings=8,at=b)]
+# A space bag or cushion with a seam.
+def pillow(x,y,z,at=(0,0,0),w=0.05) = [box(x,y,z) | bevel(all, min(w,0.35*min(x,min(y,z))), segs=3) | move(at[0],at[1],at[2]), cb(x*1.004,y*1.004,0.008,at=at,w=0.002)]
+# ---- Shell kits. Unit size: diameter 1, axis X, every part at the origin. r: radius of the door opening. The same on both sides, so a part fits either end.
+def both(m) = [m, m | rot(0,0,180)]
+def onhull(m, a) = m | rot(a,0,0)
+def gridfin(r, x, n, s=0.0045) = [cyl(r=s,h=0.006,segs=5,at=(x,0,r)) | rot(k*360/n,0,0) for k in range(n)]
+def hatchdoor(r) = revolve([(0,0),(r*1.02,0),(r*1.02,0.012),(r*0.9,0.016),(r*0.8,0.026),(r*0.3,0.032),(0,0.032)], segs=32) | rot(0,90,0) | mat("door", color=(0.72,0.74,0.77), roughness=0.5) | smooth(35)
+def hatchfit(r) = [cb(0.012, 0.022, r*0.34, at=(0.026,0,r*0.8), w=0.003) | rot(k*45+22.5,0,0) for k in range(8)] + [torus(r*0.42, 0.006, segs=24, rings=6) | rot(0,90,0) | move(0.045,0,0), cc(0.016,0.05,12,"x",at=(0.028,0,0)), pipe(r*0.3,r*0.2,0.016,segs=24) | rot(0,90,0) | move(0.034,0,r*0.0)] + [box(0.008,0.008,r*0.8,at=(0.045,0,0)) | rot(k*60,0,0) for k in range(3)] + [rb(0.034,0.05,0.03,at=(0.016,r*1.02,z),w=0.004) for z in [-r*0.4,r*0.4]]
+def hatchring(r) = [pipe(r+0.05, r, 0.05, segs=32) | rot(0,90,0), pipe(r+0.034, r+0.004, 0.062, segs=32) | rot(0,90,0)]
+def hatchall0(r) = trim(union(hatchring(r) + both(union(boltsx(0.026, r+0.043, 16, 0.0045, 0.006)))))
+def hatchall1(r) = both(hatchdoor(r))
+def hatchall2(r) = trim(union(both(union(hatchfit(r)))))
+def windowall0() = trim(union([pipe(0.082,0.06,0.03,segs=28) | rot(90,0,0), pipe(0.07,0.057,0.038,segs=28) | rot(90,0,0)] + [cyl(r=0.0035,h=0.036,segs=6,axis="y",at=(0.076*cos(2*pi*(k+0.5)/12),0,0.076*sin(2*pi*(k+0.5)/12))) for k in range(12)] + [cb(0.03,0.036,0.014,at=(x,0,0.086),w=0.003) for x in [-0.025,0.025]]))
+def windowall1() = cyl(r=0.061, h=0.02, segs=28, axis="y") | mat("glass", color=(0.09,0.18,0.28), metallic=0.5, roughness=0.08) | smooth(35)
+def windowall2() = steel(torus(0.0585,0.003,segs=28,rings=6) | rot(90,0,0) | move(0,0.011,0))
+def windowall3() = steel(torus(0.0585,0.003,segs=28,rings=6) | rot(90,0,0) | move(0,-0.011,0))
+def legall0() = steel(cyl(r=0.017,h=0.62,segs=16,at=(0,0,0.19)))
+def legall1() = trim(union([cyl(r=0.026,h=0.6,segs=16,at=(0,0,-0.2)), cyl(r=0.033,h=0.035,segs=16,at=(0,0,0.09)), cyl(r=0.031,h=0.02,segs=16,at=(0,0,-0.2)), cyl(r=0.03,h=0.03,segs=16,at=(0,0,0.46))]))
+def padall() = trim(union([cone(0.072,0.066,0.006,segs=32,at=(0,0,-0.007)), cone(0.05,0.03,0.012,segs=32,at=(0,0,0.0)), sphere(0.024,segs=20,rings=10,at=(0,0,0.008))] + [cb(0.034,0.005,0.012,at=(0.046,0,0.0),w=0.001) | rot(0,0,k*60) for k in range(6)] + boltsz(-0.003,0.06,6,0.0035,0.004)))
+def flange(ro, ri) = trim(union([pipe(ro,ri,0.012,segs=48) | rot(0,90,0) | move(x,0,0) for x in [-0.0105,0.0105]] + [pipe(ro-0.008,ri,0.02,segs=48) | rot(0,90,0)] + boltsx(0.018,ro-0.008,24,0.0045,0.006) + boltsx(-0.018,ro-0.008,24,0.0045,0.006)))
+def railx(x0,x1,a,r,h=0.034,s=0.0055) = [tube([(x0,0,r+h),(x1,0,r+h)],r=s,segs=10) | rot(a,0,0)] + [tube([(x,0,r-0.004),(x,0,r+h)],r=s*0.8,segs=8) | rot(a,0,0) for x in [x0+0.006,(x0+x1)/2,x1-0.006]] + [cb(0.022,0.018,0.005,at=(x,0,r+0.001),w=0.001) | rot(a,0,0) for x in [x0+0.006,(x0+x1)/2,x1-0.006]]

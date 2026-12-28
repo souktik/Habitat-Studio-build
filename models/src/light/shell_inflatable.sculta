@@ -1,0 +1,24 @@
+# Shell kit, inflatable module: fabric lobes held by webbing. Unit size: diameter 1, body length 1, axis X.
+# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
+_lobe = [(0.482,0), (0.502,0.07), (0.502,0.18)]
+_side = [(p[0], -0.5 + i*0.25 + p[1]) for i in range(4) for p in _lobe]
+_skin = revolve([(0,-0.5)] + _side + [(0.482,0.5), (0,0.5)], segs=24) | mat("fabric", color=(0.86,0.80,0.68), roughness=0.9)
+_hoops = [pipe(0.500, 0.47, 0.018, segs=24, at=(0,0,-0.25 + i*0.25)) for i in range(3)] | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9)
+_straps = box(0.02, 0.022, 0.99, at=(0.497,0,0)) | radial(10) | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9)
+def _hand(s) = tube([(-0.3,s*0.33,0.33), (-0.3,s*0.375,0.375), (0.3,s*0.375,0.375), (0.3,s*0.33,0.33)], r=0.007, segs=6)
+body = _skin | add(_hoops) | add(_straps) | rot(0,90,0) | add([_hand(-1), _hand(1)] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)) | smooth(35)
+_dome = revolve([(0,0), (0.488,0), (0.482,0.08), (0.43,0.19), (0.37,0.245), (0.29,0.295), (0.19,0.32), (0,0.32)], segs=24) | mat("fabric", color=(0.86,0.80,0.68), roughness=0.9)
+_gore = extrude2d([(0.46,0.004), (0.499,0.004), (0.493,0.08), (0.441,0.195), (0.38,0.253), (0.297,0.306), (0.2,0.33), (0.2,0.29), (0.38,0.17)], -0.011, 0.011, plane="xz") | radial(10) | mat("webbing", color=(0.66,0.57,0.42), roughness=0.9)
+_plate = cone(0.225, 0.2, 0.05, segs=24, at=(0,0,0.317)) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+cap_fore = _dome | add(_gore) | add(_plate) | rot(0,90,0) | smooth(35)
+cap_aft = cap_fore | rot(0,0,180)
+ring = pipe(0.516, 0.47, 0.03, segs=24) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+# Same on both sides, so it fits either end without turning.
+_collar = pipe(0.17, 0.12, 0.06, segs=24) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+_door = cyl(r=0.12+0.01, h=0.03, segs=24, axis=x) | mat("door", color=(0.72,0.74,0.77), roughness=0.5)
+_bar = [box(0.052, 0.02, 0.12*1.2), box(0.052, 0.12*1.2, 0.02)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+hatch = _collar | add(_door) | add(_bar) | smooth(35)
+_frame = cyl(r=0.08, h=0.03, segs=20, axis=y) | cut(cyl(r=0.06, h=0.1, segs=20, axis=y)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
+window = _frame | add(cyl(r=0.065, h=0.018, segs=20, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)) | smooth(35)
+leg = tube([(0,0,-0.5),(0,0,0.5)], r=0.025, segs=10) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+pad = cone(0.07, 0.045, 0.02, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)

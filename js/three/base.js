@@ -123,13 +123,17 @@ export function buildBase(c, soil, ground) {
 
   mods.forEach((m, i) => {
     const open = hatches.includes(i), angle = open ? doorAngle(plan, i) : 0, upright = m.o === 'standing', side = angle === 270 ? 1 : -1; // 270 is the module's +Z side
-    const place = new Group(), H = axisHeight(m), body = shell(m, open && !upright ? side : 0);
+    const place = new Group(), H = axisHeight(m), sacks = thick && !m.mob && m.type !== 'airlock', body = shell(m, open && !upright ? side : 0, !!sacks);
     place.position.set(m.x, 0, -m.y);
     place.rotation.y = (m.a + (upright ? angle : 0)) * RAD;
     body.userData.fn = 'shell';
     Object.assign(place.userData, { step: 'mod' + i, mod: m, key: m.id });
     place.add(body);
-    if (thick && !m.mob && m.type !== 'airlock') heap(m, thick, open && !upright ? m.len * 0.3 - 1.7 : Infinity, ground).forEach((x) => { Object.assign(x.userData, { fn: 'rad', step: 'cover' }); place.add(x); });
+    if (sacks) {
+      const gaps = linkAngles(plan, i).map((a) => ({ angle: (a - (upright ? angle : 0)) * RAD })), cover = heap(m, thick, open ? [...gaps, { door: true, angle: upright ? 0 : angle * RAD, x: m.len * 0.3 }] : gaps, ground);
+      Object.assign(cover.userData, { fn: 'rad', step: 'cover' });
+      place.add(cover);
+    }
     if (open) {
       const bare = m.type === 'airlock', { node, long } = wayOut(design.exit, H, bare), at = new Vector3();
       if (upright) at.set(m.d / 2, 0, 0); else if (bare) at.set((angle ? -1 : 1) * m.len / 2, 0, 0); else at.set(m.len * 0.3, 0, side * m.d / 2);

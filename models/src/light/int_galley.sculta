@@ -1,0 +1,10 @@
+# Galley: counter with sink and hot plate, oven, wall cupboards. 2 x 0.9 m.
+# Metres, Z up, origin at the floor centre. The back is +Y (to the wall), the front is -Y. "main" is the item's colour in E.INTERIOR.
+counter = [box(2.0, 0.84, 0.8, at=(0,0.03,0.5))] + [box(0.46, 0.04, 0.62, at=(x,-0.4,0.5)) for x in [-0.72,-0.23,0.75]] | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
+plinth = [box(1.96, 0.78, 0.1, at=(0,0.03,0.05))] + [box(0.24, 0.03, 0.03, at=(x,-0.43,0.73)) for x in [-0.72,-0.23,0.75]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+worktop = box(2.0, 0.9, 0.05, at=(0,0,0.925)) | cut(box(0.44, 0.4, 0.2, at=(-0.6,-0.05,0.95))) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+cupboards = [box(2.0, 0.04, 1.1, at=(0,0.43,1.5)), box(2.0, 0.36, 0.6, at=(0,0.27,1.75))] + [box(0.46, 0.03, 0.52, at=(-0.74+i*0.493,0.08,1.75)) for i in range(4)] | mat("main", color=(0.788,0.647,0.478), roughness=0.6)
+tap = [tube([(-0.6,0.25,0.94), (-0.6,0.25,1.22), (-0.6,0.0,1.22), (-0.6,0.0,1.14)], r=0.02, segs=8)] + [cyl(r=0.11, h=0.02, segs=20, at=(x,-0.05,0.955)) for x in [0.05,0.35]] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+oven = [box(0.44, 0.03, 0.4, at=(0.26,-0.405,0.42)), box(0.4, 0.3, 0.28, at=(0.76,0.2,1.09))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.3, roughness=0.6)
+glow = [box(0.34, 0.02, 0.22, at=(0.26,-0.425,0.42)), box(0.26, 0.02, 0.18, at=(0.72,0.045,1.09))] | mat("warm", color=(0.93,0.47,0.27), roughness=0.6)
+lamp = box(1.8, 0.05, 0.03, at=(0,0.15,1.44)) | mat("lamp", color=(1,0.95,0.82), emissive=(0.95,0.88,0.7))

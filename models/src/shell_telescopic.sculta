@@ -1,25 +1,38 @@
 # Shell kit, telescopic module: three hard sections that slide out of each other. Unit size: diameter 1, body length 1, axis X.
-# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
-# Section radius: 0.47 for x < -0.18, 0.50 in the middle, 0.44 for x > 0.18.
-def _drum(r, x0, x1) = cyl(r=r, h=x1-x0, segs=32, axis=x, at=((x0+x1)/2,0,0)) | mat("hull", color=(0.74,0.80,0.88), metallic=0.1, roughness=0.6)
-def _collar(r, x) = pipe(r+0.012, r-0.08, 0.03, segs=32) | rot(0,90,0) | move(x,0,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-def _track(r, x0, x1) = [box(x1-x0, 0.03, 0.016, at=((x0+x1)/2,0,r+0.004)) | rot(k*60+30,0,0) for k in range(6)] | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
-def _hand(s) = tube([(-0.13,s*0.335,0.335), (-0.13,s*0.375,0.375), (0.13,s*0.375,0.375), (0.13,s*0.335,0.335)], r=0.007, segs=6) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
-_drums = _drum(0.47,-0.5,-0.1) | add(_drum(0.44,0.1,0.5)) | add(_drum(0.5,-0.18,0.18))
-_tracks = _track(0.47,-0.485,-0.17) | add(_track(0.44,0.17,0.485))
-_collars = _collar(0.5,-0.175) | add(_collar(0.5,0.175)) | add(_collar(0.47,-0.485)) | add(_collar(0.44,0.485))
-body = _drums | add(_tracks) | add(_collars) | add(_hand(-1)) | add(_hand(1)) | smooth(35)
-def _cap(r) = revolve([(0,0), (r,0), (r-0.015,0.05), (r-0.07,0.11), (r-0.16,0.155), (0.2,0.18), (0,0.18)], segs=32) | mat("cap", color=(0.62,0.68,0.77), roughness=0.6) | add(cyl(r=0.2, h=0.04, segs=24, at=(0,0,0.18)) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)) | rot(0,90,0) | smooth(35)
-cap_fore = _cap(0.44)
-cap_aft = _cap(0.47) | rot(0,0,180)
-# A wide flange, so it meets the hull on every section.
-ring = pipe(0.516, 0.4, 0.024, segs=32) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-# Same on both sides, so it fits either end without turning.
-_collar = pipe(0.17, 0.12, 0.06, segs=24) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-_door = cyl(r=0.12+0.01, h=0.03, segs=24, axis=x) | mat("door", color=(0.72,0.74,0.77), roughness=0.5)
-_bar = [box(0.052, 0.02, 0.12*1.2), box(0.052, 0.12*1.2, 0.02)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-hatch = _collar | add(_door) | add(_bar) | smooth(35)
-_frame = cyl(r=0.08, h=0.03, segs=20, axis=y) | cut(cyl(r=0.06, h=0.1, segs=20, axis=y)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-window = _frame | add(cyl(r=0.065, h=0.018, segs=20, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)) | smooth(35)
-leg = tube([(0,0,-0.5),(0,0,0.5)], r=0.025, segs=10) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-pad = cone(0.07, 0.045, 0.02, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+# The app moves and scales each part. Section radius: 0.47 for x < -0.18, 0.50 in the middle, 0.44 for x > 0.18. Caps start at x = 0 and bulge outwards.
+def _drum(r, x0, x1) = cyl(r=r-0.006, h=x1-x0, segs=48, axis="x", at=((x0+x1)/2,0,0)) | mat("hull", color=(0.74,0.80,0.88), metallic=0.1, roughness=0.6) | smooth(35)
+def _skin(r, x0, x1, n) = [pipe(r, r-0.02, (x1-x0)/n-0.006, segs=48) | rot(0,90,0) | move(x0+(x1-x0)*(i+0.5)/n,0,0) for i in range(n)] | cut([box(3, 0.007, 0.05, at=(0,0,r)) | rot(k*30+15,0,0) for k in range(12)]) | mat("hull", color=(0.74,0.80,0.88), metallic=0.1, roughness=0.6) | smooth(35)
+def _collar(r, x) = [pipe(r+0.014, r-0.08, 0.012, segs=48) | rot(0,90,0) | move(x+s*0.012,0,0) for s in [-1,1]] + [pipe(r+0.006, r-0.08, 0.03, segs=48) | rot(0,90,0) | move(x,0,0)] + boltsx(x+0.021,r+0.004,18,0.004,0.008) + boltsx(x-0.021,r+0.004,18,0.004,0.008)
+def _track(r, x0, x1) = [cb(x1-x0, 0.03, 0.012, at=((x0+x1)/2,0,r+0.002),w=0.003) | rot(k*60+30,0,0) for k in range(6)] + [cb(x1-x0, 0.006, 0.014, at=((x0+x1)/2,y,r+0.008),w=0.002) | rot(k*60+30,0,0) for k in range(6) for y in [-0.012,0.012]] + [cyl(r=0.008,h=0.012,segs=12,at=(x0+(x1-x0)*(i+0.5)/6,0,r+0.012)) | rot(k*60+30,0,0) for k in range(6) for i in range(6)]
+def _locks(x, r) = [rb(0.05,0.045,0.028,at=(x,0,r+0.012),w=0.004) | rot(k*60,0,0) for k in range(6)]
+_shell = _drum(0.47,-0.5,-0.1) | add(_drum(0.44,0.1,0.5)) | add(_drum(0.5,-0.18,0.18))
+_covers = _skin(0.47,-0.47,-0.2,3) | add(_skin(0.44,0.2,0.47,3)) | add(_skin(0.5,-0.155,0.155,3))
+_seals = [pipe(0.478,0.4,0.012,segs=48) | rot(0,90,0) | move(-0.2,0,0), pipe(0.448,0.38,0.012,segs=48) | rot(0,90,0) | move(0.2,0,0)]
+_lines = [tube([(-0.16,0,0.512),(0.16,0,0.512)], r=0.0055, segs=8) | rot(a,0,0) for a in [69,71.5,-70]] + [cable([(-0.16,0.476,0.186),(-0.25,0.56,0.12),(-0.24,0.42,0.22),(-0.42,0.44,0.17)],0.006), cable([(0.16,0.476,0.186),(0.25,0.56,0.12),(0.24,0.40,0.2),(0.42,0.412,0.16)],0.006)]
+body__0 = _shell
+body__1 = _covers
+body__2 = steel(union(_track(0.47,-0.485,-0.2) + _track(0.44,0.2,0.485)))
+body__3 = trim(union(_collar(0.5,-0.165) + _collar(0.5,0.165) + _collar(0.47,-0.479) + _collar(0.44,0.479)))
+body__4 = rubber(union(_seals + _lines))
+body__5 = cases(union(_locks(-0.215,0.47) + _locks(0.215,0.44)))
+body__6 = rails(union(railx(-0.13,0.13,41,0.5) + railx(-0.13,0.13,-41,0.5) + railx(-0.44,-0.24,41,0.47) + railx(-0.44,-0.24,-41,0.47) + railx(0.24,0.44,41,0.44) + railx(0.24,0.44,-41,0.44)))
+def _cap0(r) = revolve([(0,0), (r,0), (r-0.004,0.025), (r-0.015,0.05), (r-0.038,0.084), (r-0.07,0.11), (r-0.11,0.135), (r-0.16,0.155), (0.2,0.18), (0,0.18)], segs=48) | mat("cap", color=(0.62,0.68,0.77), roughness=0.6) | smooth(35) | rot(0,90,0)
+def _cap1(r) = steel(union([cyl(r=0.2, h=0.03, segs=48, at=(0,0,0.18)), pipe(0.215,0.18,0.012,segs=48,at=(0,0,0.193))] + boltsz(0.196,0.206,18,0.004,0.008) + boltsz(0.008,r-0.004,24,0.004,0.01))) | rot(0,90,0)
+def _cap2(r) = trim(union([extrude2d([(r+0.005,0),(r-0.008,0.054),(r-0.064,0.116),(r-0.156,0.162),(0.21,0.186),(0.21,0.16),(r-0.1,0.08),(r-0.05,0)], -0.007, 0.007, plane="xz") | rot(0,0,k*30) for k in range(12)])) | rot(0,90,0)
+cap_fore__0 = _cap0(0.44)
+cap_aft__0 = _cap0(0.47) | rot(0,0,180)
+cap_fore__1 = _cap1(0.44)
+cap_aft__1 = _cap1(0.47) | rot(0,0,180)
+cap_fore__2 = _cap2(0.44)
+cap_aft__2 = _cap2(0.47) | rot(0,0,180)
+ring = flange(0.516, 0.4)
+hatch__0 = hatchall0(0.12)
+hatch__1 = hatchall1(0.12)
+hatch__2 = hatchall2(0.12)
+window__0 = windowall0()
+window__1 = windowall1()
+window__2 = windowall2()
+window__3 = windowall3()
+leg__0 = legall0()
+leg__1 = legall1()
+pad = padall()

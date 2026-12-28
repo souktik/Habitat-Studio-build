@@ -1,0 +1,16 @@
+# Earth antenna: 3.2 m dish on a 4.2 m mast. Metres, Z up, origin on the ground. The dish looks along +X, 25 degrees above the horizon.
+_foot = [tube([(0.1,0,1.5), (1.1,0,0.08)], r=0.05, segs=6), cone(0.2, 0.13, 0.1, segs=12, at=(1.1,0,0.05))]
+legs = _foot | radial(3) | rot(0,0,60) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+mast = [cyl(r=0.15, h=2.4, segs=12, at=(0,0,1.4)), cyl(r=0.1, h=1.9, segs=12, at=(0,0,3.3))] | mat("white", color=(0.86,0.87,0.89), roughness=0.6) | smooth(35)
+gimbal = [cyl(r=0.2, h=0.3, segs=12, at=(0,0,4.15)), cyl(r=0.16, h=0.6, segs=12, axis=y, at=(0,0,4.45))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+# Built looking straight up at the origin, then tilted and lifted onto the mast.
+def _aim(m) = m | rot(0,65,0) | move(0,0,4.45)
+_bowl = revolve([(0,0.2), (0.4,0.225), (0.8,0.3), (1.2,0.425), (1.6,0.6), (1.6,0.64), (1.2,0.47), (0.8,0.345), (0.4,0.27), (0,0.25)], segs=32) | mat("dish", color=(0.90,0.91,0.93), roughness=0.5, double_sided=true)
+dish = _aim(_bowl) | smooth(35)
+_rib = extrude2d([(0.1,0.02), (0.3,0.02), (1.35,0.44), (1.35,0.5), (0.8,0.31), (0.1,0.22)], -0.02, 0.02, plane="xz") | radial(8)
+ribs = _aim(_rib | add(cyl(r=0.28, h=0.2, segs=12, at=(0,0,0.13)))) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+_arm = tube([(1.2,0,0.45), (0.08,0,1.35)], r=0.025, segs=6) | radial(3)
+arms = _aim(_arm | add(cyl(r=0.06, h=0.35, segs=8, at=(0,0,0.38)))) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)
+feed = _aim(cone(0.2, 0.1, 0.16, segs=12, at=(0,0,1.38))) | mat("foil", color=(0.90,0.66,0.28), metallic=0.35, roughness=0.4) | smooth(35)
+cabinet = box(0.5, 0.6, 0.7, at=(-0.35,0,0.85)) | mat("foil", color=(0.90,0.66,0.28), metallic=0.35, roughness=0.4)
+whip = [cyl(r=0.02, h=1.2, segs=6, at=(-0.35,0.2,1.75)), cyl(r=0.05, h=0.1, segs=8, at=(-0.35,0.2,2.35))] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)

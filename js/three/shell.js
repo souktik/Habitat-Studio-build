@@ -1,10 +1,11 @@
 // One pressure module, put together from its shell kit (SPEC, "3D models"). Stands on the ground at the origin, long side along X.
-import { Group, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, Group, Quaternion, Vector3 } from 'three';
 import { MODELS } from '../library/model-table.js';
-import { axisOf, box, model, part } from './models.js';
+import { axisOf, box, flatten, model, part } from './models.js';
 import { PAINT, reach, strut, undercarriage } from './parts.js';
 
 export const KIT = { rigid: 'shell_rigid', inflatable: 'shell_inflatable', telescopic: 'shell_telescopic', airlock: 'airlock' };
+const BAY = 0.5; // length of a bay in the model
 const kitOf = (m) => KIT[m.type] || KIT.rigid;
 
 // The model of a module from the component library, or null: { axis (height of its middle line), make(bare) (bare: without its own stand) }. One that is made to stand upright has no model for lying down.
@@ -45,9 +46,22 @@ export function insideHull(m, u, w) {
 // The telescoping shell gets narrower towards its ends. x: place on the body, from -0.5 to 0.5.
 const radiusAt = (m, x) => m.d * (m.type !== 'telescopic' ? 0.5 : x > 0.18 ? 0.44 : x < -0.18 ? 0.47 : 0.5);
 
+// The kits are one metre wide, so their texture coordinates grow with the part. Each size is made once.
+const fitted = new WeakMap();
+function fitTexture(node, k) {
+  node.traverse((x) => {
+    if (!x.isMesh || !x.geometry.attributes.uv) return;
+    if (!fitted.has(x.geometry)) fitted.set(x.geometry, new Map());
+    const sizes = fitted.get(x.geometry), size = Math.round(k * 4) / 4 || 0.25;
+    if (!sizes.has(size)) { const { array } = x.geometry.attributes.uv, made = x.geometry.clone(); made.setAttribute('uv', new BufferAttribute(array.map((v) => v * size), 2)); sizes.set(size, made); }
+    x.geometry = sizes.get(size);
+  });
+}
+
 function put(group, kit, name, position, scale, turn) {
   const got = part(kit, name);
   if (!got) return null;
+  fitTexture(got.node, scale[1]);
   const holder = new Group().add(got.node);
   holder.position.set(...position);
   holder.scale.set(...scale);
@@ -56,10 +70,24 @@ function put(group, kit, name, position, scale, turn) {
   return holder;
 }
 
+// Nobody climbs on a hull that lies under soil.
+function noRails(node) {
+  const rails = [];
+  node.traverse((x) => { if (x.isMesh && x.material.name === 'rail') rails.push(x); });
+  rails.forEach((x) => x.removeFromParent());
+}
+
 // The closed hull along X, centred on the origin.
-function hull(m) {
+function hull(m, covered) {
   const out = new Group(), kit = kitOf(m), { d, len } = m, { fore, aft, body, middle } = lengths(m), door = Math.min(d, 4.5);
-  put(out, kit, 'body', [middle, 0, 0], [body, d, d]);
+  // A detailed hull is a row of equal bays, about half as long as they are wide, so that nothing on them is stretched.
+  const bays = part(kit, 'bay') ? Math.max(1, Math.round(body / d / BAY)) : 0;
+  for (let i = 0; i < bays; i += 1) {
+    const bay = put(out, kit, 'bay', [middle + ((i + 0.5) / bays - 0.5) * body, 0, 0], [body / bays / BAY, d, d]);
+    if (covered) noRails(bay);
+  }
+  const whole = put(out, kit, 'body', [middle, 0, 0], [body, d, d]);
+  if (covered && whole) noRails(whole);
   [['cap_fore', 1, fore], ['cap_aft', -1, aft]].forEach(([name, side, depth]) => {
     const got = part(kit, name);
     if (!got) return;
@@ -81,8 +109,8 @@ function legs(out, m, tops) {
 }
 
 // keepClear: the side (1 or -1 in Z) that has a way out, where no window goes.
-function lying(m, keepClear) {
-  const out = new Group(), inner = hull(m), H = axisHeight(m), r = m.d / 2, { body, middle } = lengths(m), kit = kitOf(m);
+function lying(m, keepClear, covered) {
+  const out = new Group(), inner = hull(m, covered), H = axisHeight(m), r = m.d / 2, { body, middle } = lengths(m), kit = kitOf(m);
   inner.position.y = H;
   out.add(inner);
   const places = m.type === 'telescopic' ? [0] : [[0], [-0.2, 0.2], [-0.4, 0, 0.4]][Math.max(1, Math.min(3, Math.floor(m.len / 3.6))) - 1];
@@ -106,8 +134,8 @@ function standOn(out, m) {
   legs(out, m, [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [new Vector3(c * r * 0.94, z0 + aft * 0.9 + 0.2, s * r * 0.94), new Vector3(c * (r + 1), 0.06, s * (r + 1))]; }));
 }
 
-function standing(m) {
-  const out = new Group(), inner = hull(m), z0 = foot(m), r = m.d / 2, { aft, body } = lengths(m), kit = kitOf(m), door = Math.min(m.d, 4.5), size = Math.min(m.d, 4.2);
+function standing(m, covered) {
+  const out = new Group(), inner = hull(m, covered), z0 = foot(m), r = m.d / 2, { aft, body } = lengths(m), kit = kitOf(m), door = Math.min(m.d, 4.5), size = Math.min(m.d, 4.2);
   inner.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), new Vector3(0, 1, 0)));
   inner.position.y = z0 + m.len / 2;
   out.add(inner);
@@ -143,13 +171,16 @@ function ownShell(m) {
   return out;
 }
 
-export function shell(m, keepClear = 0) {
+const isKit = (kit) => !!(part(kit, 'body') || part(kit, 'bay'));
+
+// keepClear: see lying(). covered: soil will lie on it.
+export function shell(m, keepClear = 0, covered = false) {
   const mine = m.part && ownShell(m);
   if (mine) return mine;
-  if (!part(kitOf(m), 'body')) { // no kit: a plain box of the right size
+  if (!isKit(kitOf(m))) { // no kit: a plain box of the right size
     const long = m.o === 'standing' ? m.d : m.len, out = box(long, topOf(m) - lift(m), m.d, '#DEE2E9');
     out.position.y = lift(m);
     return m.mob ? new Group().add(out, undercarriage(long, m.d, lift(m))) : out;
   }
-  return m.o === 'standing' ? standing(m) : lying(m, keepClear);
+  return flatten(m.o === 'standing' ? standing(m, covered) : lying(m, keepClear, covered));
 }

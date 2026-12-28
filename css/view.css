@@ -24,6 +24,11 @@
 [data-look=ice] .fill.stage{height:100%;border-radius:0;background:var(--bg)}
 [data-look=ice] .stage .scene{border-radius:0;background:var(--bg)}
 [data-look=ice] .stagenote{margin-left:var(--in-l,0);margin-right:var(--in-r,0);color:var(--muted)}
+.stagenote progress{display:block;width:260px;max-width:100%;height:6px;margin:8px auto 0;border:0;border-radius:3px;overflow:hidden;background:var(--line);accent-color:var(--focus);appearance:none}
+.stagenote progress[hidden]{display:none}
+.stagenote progress::-webkit-progress-bar{background:var(--line)}
+.stagenote progress::-webkit-progress-value{background:var(--focus);transition:width .2s}
+.stagenote progress::-moz-progress-bar{background:var(--focus)}
 [data-look=ice] .names span{border-radius:4px;background:rgba(255,255,255,.92);color:var(--text);font:500 12px/22px "IBM Plex Sans",sans-serif}
 [data-look=ice] .names .main{font-weight:600;font-size:13px}
 [data-look=ice] .names .on{background:var(--select);box-shadow:0 0 0 1px var(--focus)}
@@ -70,6 +75,9 @@
 kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--edge);border-radius:4px;background:var(--well);color:var(--text);font:500 12px/18px "IBM Plex Sans",sans-serif;text-align:center;white-space:nowrap}
 .popitem kbd{margin-left:auto}
 .poplist .choice{margin:6px 6px 2px}
+.popline{display:flex;align-items:center;justify-content:space-between;padding:6px 0 0 6px}
+.popline .choice{margin:0 6px}
+.poplist>.popnote{font-size:12px;padding:4px 6px 0}
 .popover:has(.keysheet){width:min(720px,calc(100vw - 16px));max-width:none}
 .keysheet{columns:2;column-gap:28px;padding:0 12px 12px}
 .keysheet section{break-inside:avoid;margin-bottom:12px}

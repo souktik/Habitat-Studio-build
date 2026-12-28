@@ -2,16 +2,18 @@
 // Nothing is drawn unless wake() is called, and wake() is called only when the picture has changed.
 import { ACESFilmicToneMapping, Box3, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { allReady, load } from './models.js';
+import { makeShade } from './ao.js';
+import { fitting } from './budget.js';
 import { basePicture, dispose } from './base.js';
 import { paint, place, show } from './labels.js';
 import { VIEWS, makeLens } from './lens.js';
 import { mark } from './mark.js';
 import { paintRuler, pointAt, rayTo, showRuler } from './ruler.js';
 import { makeSection } from './section.js';
+import { isHigh } from '../detail.js';
 
 // How a picture is seen at first (degrees; least: nearest first distance; rise: free space above) and how near and far the camera may go.
-const FRAME = { around: -108, up: 14, least: 24, rise: 0.1, near: 0.5, far: 5000, min: 7, max: 330 }, SHADOW = 4096;
+const FRAME = { around: -108, up: 14, least: 24, rise: 0.1, near: 0.5, far: 5000, min: 7, max: 330 };
 let viewer; // undefined: not tried yet; null: this browser cannot do it
 
 function canDraw() {
@@ -27,8 +29,9 @@ function make() {
   const scene = new Scene(), camera = new PerspectiveCamera(40, 1, FRAME.near, FRAME.far), controls = new OrbitControls(camera, canvas);
   const worlds = new Map(), views = new Map(); // views: camera of each screen, kept while the page is open
   const lens = makeLens(camera, controls), cut = makeSection(() => { renderer.shadowMap.needsUpdate = true; wake(); });
+  const render = makeShade(renderer), reach = () => (at.options.deck ? 0.45 : 1.1); // reach: of the shade in corners, in metres
   let over = null; // the point under the pointer while measuring
-  let marked = null, world = null, base = null, built = '', of = '', shaded = '', at = null, frame = 0, turn = 0;
+  let last = null, marked = null, world = null, base = null, built = '', of = '', shaded = '', at = null, frame = 0, turn = 0;
 
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.localClippingEnabled = true; // for the section cut
@@ -52,7 +55,7 @@ function make() {
     if (!isMine()) return;
     controls.update(); // while it glides it reports a change, which wakes the next drawing
     lens.dress(scene, world, at.view.parallel);
-    renderer.render(scene, eye());
+    render(scene, eye(), reach(), isHigh());
     show(at.layer, at.options.names ? namesIn(at.width, at.height, at.keepOut) : [], at.options.chosen);
     if (at.options.ruler) showRuler(at.layer, at.options.ruler, over, base.group, eye(), at);
   }
@@ -120,8 +123,9 @@ function make() {
   }
 
   // Builds a picture and puts it in its surroundings. Does nothing if it looks the same as before.
-  function put(picture) {
-    if (picture.looks !== built) {
+  function put(picture, level) {
+    const looks = picture.looks + JSON.stringify(level) + isHigh();
+    if (looks !== built) {
       const { place: name } = picture, next = worlds.get(name) || worlds.set(name, picture.makeWorld(renderer)).get(name);
       if (marked) { marked.removeFromParent(); marked = null; }
       if (base) { scene.remove(base.group); dispose(base.group); }
@@ -132,15 +136,17 @@ function make() {
         scene.environment = world.environment;
       }
       base = picture.build(world.soil);
-      world.fit(base.reach, SHADOW);
+      world.fit(base.reach, isHigh() ? 4096 : 2048);
       scene.add(base.group);
-      built = picture.looks;
+      built = looks;
       of = picture.of;
       renderer.shadowMap.needsUpdate = true;
     }
     if (at) apply();
     if (at && !at.view.touched) home();
     wake();
+    last = level;
+    return base.group;
   }
 
   // What this screen shows of the base: hidden parts, the section cut, perspective or parallel, and the brackets.
@@ -158,7 +164,7 @@ function make() {
   controls.addEventListener('change', wake);
   controls.addEventListener('start', () => { if (at) at.view.touched = true; });
   canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); frame = 0; });
-  canvas.addEventListener('webglcontextrestored', () => { worlds.clear(); world = null; built = ''; if (at && at.picture) put(at.picture); });
+  canvas.addEventListener('webglcontextrestored', () => { worlds.clear(); world = null; built = ''; if (at && at.picture) put(at.picture, last); });
 
   // The place of the pointer in the picture, in pixels.
   const spot = (event) => { const area = canvas.getBoundingClientRect(); return [event.clientX - area.left, event.clientY - area.top]; };
@@ -230,11 +236,9 @@ function make() {
     async set(picture) {
       const mine = turn;
       at.picture = picture;
-      if (!allReady(picture.models)) await load(picture.models);
-      if (mine !== turn || !at || at.picture !== picture) return false;
-      put(picture);
-      return true;
+      return fitting(picture.looks, picture.models, (level) => put(picture, level), () => mine === turn && !!at && at.picture === picture);
     },
+    again() { return at && at.picture ? this.set(at.picture) : Promise.resolve(false); }, // after "Detail" was changed
     setBase(c, soil) { return this.set(basePicture(c, soil)); },
     // Moves one thing of the picture while it is being dragged, without building anything again.
     // size: { w, h } if it is being resized.
@@ -269,7 +273,7 @@ function make() {
       shape(width, height, scale, true);
       if (marked) marked.visible = false;
       lens.dress(scene, world, at.view.parallel);
-      renderer.render(scene, eye());
+      render(scene, eye(), reach(), isHigh());
       Object.assign(out, { width: canvas.width, height: canvas.height });
       if (marked) marked.visible = true;
       const ctx = out.getContext('2d');

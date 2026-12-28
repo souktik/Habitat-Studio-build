@@ -1,20 +1,42 @@
 # Shell kit, airlock module: hard shell with yellow bands and grab rails. Unit size: diameter 1, body length 1, axis X.
-# Every part sits at the origin on purpose: the app moves and scales each one. Caps start at x = 0 and bulge outwards.
-_hull = cyl(r=0.49, h=1, segs=32, axis=x) | mat("hull", color=(0.80,0.78,0.72), metallic=0.1, roughness=0.7)
-_panel = [pipe(0.502, 0.47, 0.24, segs=32) | rot(0,90,0) | move(x,0,0) for x in [-0.28,0,0.28]] | cut([box(2, 0.018, 0.1, at=(0,0,0.5)) | rot(k*45+22.5,0,0) for k in range(8)]) | mat("white", color=(0.86,0.87,0.89), roughness=0.6)
-_bands = [pipe(0.506, 0.47, 0.05, segs=32) | rot(0,90,0) | move(x,0,0) for x in [-0.46,0.46]] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
-def _hand(a) = tube([(-0.36,0,0.48), (-0.36,0,0.545), (0.36,0,0.545), (0.36,0,0.48)], r=0.008, segs=6) | rot(a,0,0)
-body = _hull | add(_panel) | add(_bands) | add([_hand(a) for a in [-60,-25,25,60]] | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)) | smooth(35)
-cap_fore = revolve([(0,0), (0.49,0), (0.48,0.04), (0.3,0.16), (0.27,0.17), (0,0.17)], segs=32) | mat("cap", color=(0.72,0.71,0.66), roughness=0.7) | add(cyl(r=0.26, h=0.04, segs=24, at=(0,0,0.17)) | mat("steel", color=(0.62,0.65,0.70), metallic=0.7, roughness=0.4)) | rot(0,90,0) | smooth(35)
-cap_aft = cap_fore | rot(0,0,180)
-ring = pipe(0.516, 0.46, 0.03, segs=32) | rot(0,90,0) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-# Wider than on the other shells: people pass through it in suits.
-# Same on both sides, so it fits either end without turning.
-_collar = pipe(0.22, 0.17, 0.06, segs=24) | rot(0,90,0) | mat("rail", color=(0.95,0.72,0.16), roughness=0.5)
-_door = cyl(r=0.17+0.01, h=0.03, segs=24, axis=x) | mat("door", color=(0.72,0.74,0.77), roughness=0.5)
-_bar = [box(0.052, 0.02, 0.17*1.2), box(0.052, 0.17*1.2, 0.02)] | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-hatch = _collar | add(_door) | add(_bar) | smooth(35)
-_frame = cyl(r=0.08, h=0.03, segs=20, axis=y) | cut(cyl(r=0.06, h=0.1, segs=20, axis=y)) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4)
-window = _frame | add(cyl(r=0.065, h=0.018, segs=20, axis=y) | mat("glass", color=(0.35,0.65,0.95), metallic=0.2, roughness=0.1)) | smooth(35)
-leg = tube([(0,0,-0.5),(0,0,0.5)], r=0.025, segs=10) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
-pad = cone(0.07, 0.045, 0.02, segs=16) | mat("trim", color=(0.25,0.27,0.30), metallic=0.8, roughness=0.4) | smooth(35)
+# The app moves and scales each part. Caps start at x = 0 and bulge outwards. The door is wider than on the other shells: people pass through it in suits.
+_skin = cyl(r=0.486, h=1, segs=72, axis="x")
+_plates = [pipe(0.502, 0.475, 0.128, segs=72) | rot(0,90,0) | move(-0.345+i*0.138,0,0) for i in range(6)] | cut([box(3, 0.009, 0.06, at=(0,0,0.5)) | rot(k*30+15,0,0) for k in range(12)])
+_bands = [pipe(0.508, 0.47, 0.05, segs=72) | rot(0,90,0) | move(x,0,0) for x in [-0.452,0.452]]
+_frames = [pipe(0.511, 0.47, 0.012, segs=72) | rot(0,90,0) | move(x,0,0) for x in [-0.421,-0.483,0.421,0.483]]
+_bottles = [cyl(r=0.05,h=0.42,segs=28,axis="x",at=(x,s*0.42,-0.335)) for x in [-0.22,0.22] for s in [-1,1]] + [sphere(0.05,segs=28,rings=14,at=(x+e*0.21,s*0.42,-0.335)) for x in [-0.22,0.22] for s in [-1,1] for e in [-1,1]]
+_belts = [pipe(0.054,0.045,0.02,segs=28) | rot(0,90,0) | move(x+e*0.12,s*0.42,-0.335) for x in [-0.22,0.22] for s in [-1,1] for e in [-1,1]] + [cb(0.03,0.06,0.05,at=(x,s*0.395,-0.31),w=0.004) for x in [-0.34,-0.1,0.1,0.34] for s in [-1,1]]
+_lines = [tube([(-0.41,0,0.513),(0.41,0,0.513)], r=0.0065, segs=8) | rot(a,0,0) for a in [82,85,-82,-85]]
+_clips = [cb(0.016,0.075,0.014,at=(x,0,0.507),w=0.002) | rot(a,0,0) for x in [-0.3,-0.1,0.1,0.3] for a in [83.5,-83.5]]
+_lamps = [cyl(r=0.022,h=0.02,segs=20,axis="x",at=(x,0,0)) | move(0,y,0.52) for x in [-0.44,0.44] for y in [-0.09,0.09]]
+body__0 = hull(_skin)
+body__1 = white(_plates)
+body__2 = rails(union(_bands + [m for a in [-62,-25,25,62] for m in railx(-0.38,0.38,a,0.5,0.045,0.0075)]))
+body__3 = trim(union(_frames + _belts + _clips))
+body__4 = steel(union([m for i in range(5) for m in gridfin(0.502,-0.3995+i*0.138+0.115,18,0.0045)]))
+body__5 = white(union(_bottles))
+body__6 = rubber(union(_lines))
+body__7 = lampy(union(_lamps))
+_dome = revolve([(0,0), (0.49,0), (0.488,0.02), (0.48,0.04), (0.45,0.07), (0.4,0.102), (0.35,0.132), (0.3,0.16), (0.27,0.17), (0,0.17)], segs=72)
+_collar = [cyl(r=0.26, h=0.03, segs=72, at=(0,0,0.17)), pipe(0.275,0.232,0.012,segs=72,at=(0,0,0.184))] + boltsz(0.186,0.266,18,0.005,0.008) + boltsz(0.008,0.485,24,0.005,0.012)
+_ribs = [extrude2d([(0.496,0),(0.487,0.044),(0.406,0.108),(0.304,0.168),(0.28,0.175),(0.28,0.14),(0.42,0.0)], -0.008, 0.008, plane="xz") | rot(0,0,k*30) for k in range(12)]
+_hold = [grab((0.36*cos(a-0.5),0.36*sin(a-0.5),0.12),(0.36*cos(a+0.5),0.36*sin(a+0.5),0.12),(0,0,0.05),0.007) for a in [0,3.14159]]
+cap_fore__0 = cap(_dome) | rot(0,90,0)
+cap_fore__1 = steel(union(_collar)) | rot(0,90,0)
+cap_fore__2 = trim(union(_ribs)) | rot(0,90,0)
+cap_fore__3 = rails(union(_hold[0]+_hold[1])) | rot(0,90,0)
+cap_aft__0 = cap_fore__0 | rot(0,0,180)
+cap_aft__1 = cap_fore__1 | rot(0,0,180)
+cap_aft__2 = cap_fore__2 | rot(0,0,180)
+cap_aft__3 = cap_fore__3 | rot(0,0,180)
+ring = flange(0.516, 0.455)
+hatch__0 = hatchall0(0.17)
+hatch__1 = hatchall1(0.17)
+hatch__2 = hatchall2(0.17)
+window__0 = windowall0()
+window__1 = windowall1()
+window__2 = windowall2()
+window__3 = windowall3()
+leg__0 = legall0()
+leg__1 = legall1()
+pad = padall()

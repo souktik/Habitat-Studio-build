@@ -1,7 +1,7 @@
 // Opens every finished screen in Chromium at four window sizes and fails if the page scrolls, a control is cut off or covered, or the console shows an error.
 //   npm install --no-save playwright      (once, if it is not on the computer; for testing only)
 //   node tools/fit-check.mjs              add a folder to save a picture of each screen there, or --only=loop to look at one screen, or --size=1280 at one width, while you work on it
-// 3D is drawn in software here, so this says nothing about speed.
+// 3D is drawn in software here, so this says nothing about speed. The sample base is drawn with "Detail: high", the others with "light", which is quicker.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -86,11 +86,12 @@ let looked = 0;
 async function visit([width, height], kind, saved) {
   const strict = width > 860;
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: folder ? 2 : 1 }), page = await context.newPage();
+  page.setDefaultTimeout(180000); // a detailed base takes seconds to draw without a graphics card
   let where = '';
   const fail = (what) => problems.push(`${where}: ${what}`);
   page.on('console', (m) => { if (m.type() === 'error') fail('console: ' + m.text()); });
   page.on('pageerror', (error) => fail(error.stack || error));
-  await page.addInitScript((text) => { if (!localStorage.length) localStorage.setItem('lasar-habitat-studio', text); }, saved);
+  await page.addInitScript(([text, detail]) => { if (localStorage.length) return; localStorage.setItem('lasar-habitat-studio', text); localStorage.setItem('lasar-detail', detail); }, [saved, kind === 'sample' ? 'high' : 'light']);
   for (const [screen, states] of Object.entries(SCREENS).filter(([name]) => name.includes(only))) {
     where = `${screen} ${width}x${height} ${kind}`;
     const three = /systems|studio-(view|interior)|site|simulate.base|share/.test(screen), name = `${screen.replace('/', '-')}-${kind}-${width}x${height}`;

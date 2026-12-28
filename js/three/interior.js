@@ -23,7 +23,7 @@ const PAINT = {
 };
 
 // Plain bright room light: one lamp with shadows, and soft light from everywhere.
-const ROOM = { sun: [125, 58], light: ['#FFF6E8', 2.6], room: ['#8FA0C4', '#4A5168', 5] };
+const ROOM = { sun: [125, 58], light: ['#FFF6E8', 2.6], room: ['#8FA0C4', '#8FA0C4', 5], floor: '#4A5168', earth: [0, 90] };
 function makeRoom(renderer) {
   const group = new Group(), lamp = new DirectionalLight(...ROOM.light);
   lamp.castShadow = true;
@@ -82,8 +82,8 @@ function standAt({ round, L }, items) {
   return places.find(free) || null;
 }
 
-function fitting(item) {
-  const { t } = item, kind = kindOf(item), unit = model(modelOf(item)) || box(kind.w, t === 'fire' ? 1.2 : 1.8, kind.h, kind.color), node = new Group().add(unit);
+function fitting(item, simple) {
+  const { t } = item, kind = kindOf(item), name = modelOf(item), unit = model((simple && !/^library/.test(name) ? 'light/' : '') + name) || box(kind.w, t === 'fire' ? 1.2 : 1.8, kind.h, kind.color), node = new Group().add(unit);
   return { node, unit, mat: null, top: new Box3().setFromObject(node).max.y };
 }
 
@@ -119,12 +119,12 @@ function nameGroups(things, labels) {
   });
 }
 
-// light: for a light screen. bare: only the fittings, for the section cut. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting, and resizes it if there is a size; false if it is not on this deck.
+// light: for a light screen. bare: only the fittings, as simple models, for the section cut. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting, and resizes it if there is a size; false if it is not on this deck.
 export function buildDeck({ floor, items, bare }, light) {
   const group = new Group(), labels = [], things = new Map(), spot = !bare && standAt(floor, items);
   if (!bare) group.add(room(floor, light ? PAINT.light : PAINT));
   items.forEach((item) => {
-    const thing = { t: item.t, kind: kindOf(item), r: item.r, ...fitting(item) };
+    const thing = { t: item.t, kind: kindOf(item), r: item.r, ...fitting(item, bare) };
     thing.node.userData.key = item.id;
     resize(thing, item);
     stand(thing, item.x, item.y);
