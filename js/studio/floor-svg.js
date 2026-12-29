@@ -7,8 +7,11 @@ import { ruler, spotsOf } from './ruler.js';
 import { keepInside, mostFor, problems, stretch } from './rooms.js';
 import { snap } from './shapes.js';
 import { rectOf, sizeOf } from './sizes.js';
+import { wallPlan } from './wall-plan.js';
+import { partShape } from './wall-svg.js';
+import { isWall, lengthOf } from './walls.js';
 import { wayShape } from './way-svg.js';
-import { asItem, facing, fromItem, stretchWay } from './ways.js';
+import { asItem, facing, fromItem, isWay, stretchWay } from './ways.js';
 
 const STEP = 0.1, TOUCH = 44, EDGE = 0.4, READ = 10; // metres in one move; pixels a finger needs; metres kept free around the floor; the smallest words in pixels
 const GRIP = 9, HOLD = globalThis.matchMedia && matchMedia('(pointer:coarse)').matches ? 34 : 18, SIDE = 64; // pixels: a handle, the area that takes hold of it, and the shortest side with a handle in its middle matchMedia is missing in node, where the reports load this too.
@@ -26,12 +29,14 @@ export function textSize(words, w, h, least = 7.5) {
 // deck: { mod, dk, floor, items, ways (parts of the structure; both on this deck) }. ui.sel is the chosen item or way.
 // on.moving(id, x, y) is called all the time while an item is dragged. A resize also gives its size. on.tap(id or null), on.move(id, x, y), on.resize(id, wide, deep, [x, y]), on.turn(id) and on.remove(id) report what the person did.
 // on.measuring: a press sets a point instead; on.marked() is called for each one.
-// on.adding: a way to place, without an id. It follows the pointer or the arrow keys (as the thing NEW) until on.place(part).
+// on.adding: a way, wall or door to place, without an id. It follows the pointer or the arrow keys (as the thing NEW) until on.place(part). A wall needs two points: press and drag, or press twice.
+// Walls, doors and the doorways of connectors are the things with `build`; wall-plan.js knows how they move. on.building(structure) is called while one is dragged, on.build(part) when it is done.
 // Returns { el, fit, focus }. Call fit() once el is on the page, and again when its size changes.
 export const NEW = 'new';
 export function floorPlan(app, deck, ui, on) {
   const { floor, items, dk, mod } = deck, layout = E.layout(app.c), all = standing(layout), ways = deck.ways.map(asItem);
-  let ghost = on.adding && asItem({ ...on.adding, id: NEW }), turnedByHand = false;
+  const placing = !!on.adding && !isWay(on.adding), made = wallPlan(deck, layout, NEW, placing ? on.adding : null);
+  let ghost = on.adding && !placing && asItem({ ...on.adding, id: NEW }), turnedByHand = false;
   const things = new Map(); // id → { item, x, y, nodes, ring }
   let u = 0.02, drag = null, ground = null, grips = null;
   const el = s('svg', { class: 'plan site floor', role: 'group', 'aria-label': 'Floor plan of this deck seen from above. Choose an item with Enter, move it with the arrow keys, resize it with Shift and the arrow keys, turn it with R, remove it with Delete.',
@@ -40,7 +45,7 @@ export function floorPlan(app, deck, ui, on) {
     onTouchstart: (event) => { if (idOf(event) || gripOf(event)) event.preventDefault(); } }); // a finger on an item moves it, not the page
 
   const place = (event) => { const box = el.getBoundingClientRect(); return [(event.clientX - box.left - box.width / 2) * u, (box.top + box.height / 2 - event.clientY) * u]; };
-  const tape = ruler('floor', { point: place, u: () => u, step: () => cad.snap && 0.1, spots: () => [...spotsOf({ x: 0, y: 0, w: floor.L, h: floor.W, round: floor.round }), ...[...items, ...ways].flatMap((i) => spotsOf(rectOf(i)))] }, () => on.marked());
+  const tape = ruler('floor', { point: place, u: () => u, step: () => cad.snap && 0.1, spots: () => [...spotsOf({ x: 0, y: 0, w: floor.L, h: floor.W, round: floor.round }), ...[...items, ...ways].flatMap((i) => spotsOf(rectOf(i))), ...made.ends()] }, () => on.marked());
 
   function idOf(event) { const hit = event.target.closest('[data-key]'); return hit && hit.getAttribute('data-key'); }
 
@@ -54,7 +59,7 @@ export function floorPlan(app, deck, ui, on) {
   // Red outlines depend on every item, so look again after each move.
   function judge() {
     const now = (i) => { const t = things.get(i.id); return t ? { ...t.item, x: t.x, y: t.y } : i; };
-    const wrong = problems(app.c, all.map(now), [...layout.structure.map((p) => fromItem(now(asItem(p)))), ...(ghost ? [fromItem(now(ghost))] : [])]);
+    const wrong = problems(app.c, all.map(now), [...made.live.map((p) => (isWay(p) ? fromItem(now(asItem(p))) : p)), ...(ghost ? [fromItem(now(ghost))] : [])]);
     things.forEach((t, id) => t.ring.setAttribute('class', 'ring' + (wrong.has(id) ? ' bad' : '') + (id === ui.sel ? ' on' : '')));
   }
 
@@ -70,6 +75,7 @@ export function floorPlan(app, deck, ui, on) {
   }
 
   function itemShape(item) {
+    if (item.build) return partShape(item, { chosen: item.id === ui.sel, ghost: item.id === NEW, dk }, u);
     if (item.way) return wayShape(item, { dk, decks: floor.decks, step: E.deckStep(mod), chosen: item.id === ui.sel, ghost: item.id === NEW }, u);
     const kind = kindOf(item), { w, h } = rectOf(item), shelter = item.t === 'shelter', words = kind.short || shortName(kind.name);
     const box = (grow, attrs) => s('rect', { x: n(-w / 2 - grow), y: n(-h / 2 - grow), width: n(w + 2 * grow), height: n(h + 2 * grow), rx: 0.08, ...attrs });
@@ -88,12 +94,30 @@ export function floorPlan(app, deck, ui, on) {
   function handles() {
     const thing = things.get(ui.sel);
     clear(grips);
-    if (!thing || on.measuring || on.adding || thing.item.part) return; // a library part has the size that it has
+    if (!thing || on.measuring || on.adding) return;
+    if (thing.item.build) { grips.removeAttribute('transform'); grips.append(...partGrips(thing.item)); return; }
+    if (thing.item.part) return; // a library part has the size that it has
     const { w, h } = rectOf(thing.item), long = [w / u, h / u], mark = (size, attrs) => s('rect', { x: -size * u / 2, y: -size * u / 2, width: size * u, height: size * u, ...attrs });
     grips.setAttribute('transform', `translate(${n(thing.x)} ${n(-thing.y)})`);
     grips.append(...GRIPS.map(([gx, gy], k) => (gx && gy) || (gx ? long[1] : long[0]) >= SIDE ? s('g', { 'data-grip': k, class: 'grip', style: { cursor: gx && gy ? (gx === gy ? 'nesw-resize' : 'nwse-resize') : gx ? 'ew-resize' : 'ns-resize' },
       transform: `translate(${n(gx * (w / 2 + 2 * u))} ${n(-gy * (h / 2 + 2 * u))})` }, mark(HOLD, { class: 'hold' }), mark(GRIP, { class: 'corner', rx: 2 * u })) : null).filter(Boolean));
     if (drag && drag.grip) grips.append(s('text', { y: n(4.5 * u), 'font-size': n(13 * u), class: 'name measure' }, `${w.toFixed(1)} × ${h.toFixed(1)} m`));
+  }
+
+  // Round handles at the ends of a wall or on both sides of a door, and while one is dragged its length or width.
+  function partGrips({ id, part, x, y }) {
+    const dot = (r, attrs) => s('circle', { r: n(r * u), ...attrs }), long = part && (isWall(part) ? lengthOf(part) : part.w);
+    return [...made.grips(id).map(([end, gx, gy]) => s('g', { 'data-end': end, class: 'grip', style: { cursor: 'move' }, transform: `translate(${n(gx)} ${n(-gy)})` }, dot(HOLD / 2, { class: 'hold' }), dot(GRIP / 2 + 1, { class: 'corner' }))), drag && drag.moved && part ? measure(long, x, y) : null].filter(Boolean);
+  }
+  const measure = (long, x, y) => s('text', { x: n(x), y: n(-y - 14 * u), 'font-size': n(13 * u), class: 'name measure' }, `${long.toFixed(2)} m`);
+
+  // Draws walls and doors again as they are now.
+  function rebuild(tell) {
+    made.ids().forEach((id) => { const thing = things.get(id); if (thing) reshape(thing, made.itemOf(id)); });
+    if (placing) { clear(grips); const item = made.itemOf(NEW); if (item && made.drawing && made.pen) grips.append(measure(lengthOf(item.part), item.x, item.y)); }
+    if (tell) on.building(made.live.filter((p) => p.id !== NEW));
+    judge();
+    if (!placing) handles();
   }
 
   // Draws one thing again with another size.
@@ -113,22 +137,25 @@ export function floorPlan(app, deck, ui, on) {
     grips = s('g', { 'aria-hidden': true });
     things.clear();
     // Ways and the shelter go below what stands on them, so both can be picked up.
-    [...ways, ...[...items].sort((a, b) => (b.t === 'shelter') - (a.t === 'shelter')), ...(ghost ? [ghost] : [])].forEach((item) => {
+    const high = s('g'); // walls and doors: under the items for a press, above them for the eye
+    [...made.ids().map(made.itemOf), ...ways, ...[...items].sort((a, b) => (b.t === 'shelter') - (a.t === 'shelter')), ...(ghost ? [ghost] : [])].forEach((item) => {
       const { pad, top, ring } = itemShape(item), thing = { item, nodes: [pad, top, ring], ring };
-      pads.append(pad); tops.append(top); rings.append(ring);
+      pads.append(pad); (item.build ? high : tops).append(top); rings.append(ring);
       things.set(item.id, thing);
       put(thing, item.x, item.y);
     });
     el.setAttribute('viewBox', [-width * u / 2, -height * u / 2, width * u, height * u].map(n).join(' '));
-    clear(el).append(...background(), pads, tops, rings, grips, tape.layer);
+    clear(el).append(...background(), pads, tops, high, rings, grips, tape.layer);
     el.classList.toggle('measuring', !!(on.measuring || on.adding));
     tape.draw();
     judge();
     handles();
+    if (placing) rebuild();
   }
 
   // The new way goes under the pointer, and faces the walkway unless it was turned by hand.
-  function carry(event) {
+  function carry(event, fixed) {
+    if (placing) { if (made.carry(place(event), fixed)) rebuild(); return; }
     const thing = things.get(NEW), [px, py] = place(event), r = turnedByHand ? ghost.way.r : facing(floor, ghost.way.t, px, py);
     if (r !== ghost.way.r) turnGhost(r);
     const [x, y] = keepInside(floor, ghost, snap(px, STEP), snap(py, STEP));
@@ -142,16 +169,16 @@ export function floorPlan(app, deck, ui, on) {
     judge();
     if (held) focus(NEW);
   }
-  const drop = () => { const { x, y } = things.get(NEW); on.place(fromItem({ ...ghost, x, y })); };
+  const drop = () => { if (placing) { const part = made.held(); if (part) on.place(part); return; } const { x, y } = things.get(NEW); on.place(fromItem({ ...ghost, x, y })); };
 
   function down(event) {
     if (drag || !event.isPrimary || event.button > 0) return;
-    if (on.adding) { ground = [event.clientX, event.clientY]; el.setPointerCapture(event.pointerId); carry(event); return; }
-    const grip = gripOf(event), thing = !on.measuring && things.get(grip ? ui.sel : idOf(event));
+    if (on.adding) { ground = [event.clientX, event.clientY]; el.setPointerCapture(event.pointerId); carry(event, true); return; }
+    const end = event.target.closest('[data-end]'), grip = gripOf(event), thing = !on.measuring && things.get(grip || end ? ui.sel : idOf(event));
     ground = thing ? null : [event.clientX, event.clientY];
     if (!thing) return;
     el.setPointerCapture(event.pointerId);
-    drag = { thing, grip, item: thing.item, id: event.pointerId, x: thing.x, y: thing.y, from: [event.clientX, event.clientY], slack: event.pointerType === 'mouse' ? 4 : 9, moved: false };
+    drag = { thing, grip, end: end && +end.getAttribute('data-end'), item: thing.item, id: event.pointerId, x: thing.x, y: thing.y, from: [event.clientX, event.clientY], slack: event.pointerType === 'mouse' ? 4 : 9, moved: false };
   }
 
   function move(event) {
@@ -161,6 +188,11 @@ export function floorPlan(app, deck, ui, on) {
     const dx = event.clientX - drag.from[0], dy = event.clientY - drag.from[1], { thing } = drag;
     if (!drag.moved && Math.hypot(dx, dy) < drag.slack) return; // a tap that trembles is still a tap
     drag.moved = true;
+    if (drag.item.build) {
+      const { part } = drag.item, at = place(event);
+      if (part && (drag.end === null ? made.drag(part, dx * u, -dy * u, at) : made.pull(part, drag.end, at))) rebuild(true);
+      return;
+    }
     if (drag.grip) {
       const next = (drag.item.way ? stretchWay({ ...drag.item, x: drag.x, y: drag.y }, drag.grip, dx * u, -dy * u) : stretch(floor, { ...drag.item, x: drag.x, y: drag.y }, drag.grip, dx * u, -dy * u));
       if (next && next.way) next.way = fromItem(next);
@@ -187,8 +219,13 @@ export function floorPlan(app, deck, ui, on) {
       return;
     }
     if (event.pointerId !== drag.id) return;
-    const { thing, moved, x, y, grip, item } = drag, now = rectOf(thing.item), old = rectOf(item);
+    const { thing, moved, x, y, grip, item } = drag, built = item.build, now = built || rectOf(thing.item), old = built || rectOf(item);
     drag = null;
+    if (built) {
+      const part = made.live.find((p) => p.id === item.id);
+      if (!moved) on.tap(item.id); else if (part && JSON.stringify(part) !== JSON.stringify(item.part)) on.build(part); else rebuild();
+      return;
+    }
     if (grip) {
       if (now.w !== old.w || now.h !== old.h) on.resize(item.id, now.w, now.h, [thing.x, thing.y]); else { reshape(thing, { ...item, x, y }); judge(); handles(); }
     } else if (!moved) on.tap(thing.item.id);
@@ -201,6 +238,7 @@ export function floorPlan(app, deck, ui, on) {
     if (!drag || event.pointerId !== drag.id) return;
     const { thing, x, y, item } = drag;
     drag = null;
+    if (item.build) { made.reset(); rebuild(true); return; }
     reshape(thing, { ...item, x, y });
     on.moving(item.id, x, y, sizeOf(item));
     judge();
@@ -210,6 +248,17 @@ export function floorPlan(app, deck, ui, on) {
   function key(event) {
     const thing = things.get(idOf(event)), by = ARROWS[event.key], id = thing && thing.item.id;
     if (!thing || drag || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (placing) {
+      if (by) { if (made.nudge(by)) rebuild(); } else if (event.key === 'Enter') { if (made.enter()) drop(); else rebuild(); } else if (/^r$/i.test(event.key)) { if (made.turn()) rebuild(); } else return;
+      event.preventDefault();
+      focus(NEW);
+      return;
+    }
+    if (thing.item.build && by) {
+      if (event.shiftKey ? made.stretch(id, by) : made.step(id, by, STEP)) on.build(made.live.find((p) => p.id === id));
+      event.preventDefault();
+      return;
+    }
     if (id === NEW) {
       if (by) { put(thing, ...keepInside(floor, ghost, thing.x + by[0] * STEP, thing.y + by[1] * STEP)); judge(); } else if (event.key === 'Enter') drop(); else if (/^r$/i.test(event.key)) { turnedByHand = true; turnGhost((ghost.way.r + 1) % 4); } else return;
       event.preventDefault();

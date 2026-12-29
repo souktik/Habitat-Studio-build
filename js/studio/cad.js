@@ -1,8 +1,9 @@
 // What the CAD tools remember while the page is open. Nothing here belongs to the design, so nothing here is saved or undone.
 
 // snap: moving goes in whole steps. hidden: keys of parts that the site plan and the 3D view leave out. section: the cut through the 3D view, or null.
+// open: ids of the doors that stand open in the 3D picture of a deck.
 // plan: the part of the site plan on show, { x, y (its middle), u (metres in one pixel) }, or null for the whole base. marks: the points of the last measurement of each picture.
-export const cad = { snap: true, hidden: new Set(), section: null, plan: null, marks: { plan: [], view: [], floor: [], deck: [] } };
+export const cad = { snap: true, hidden: new Set(), section: null, plan: null, open: new Set(), marks: { plan: [], view: [], floor: [], deck: [] } };
 
 export const SNAP = 0.5, FINE = 0.1; // metres
 export const stepNow = () => (cad.snap ? SNAP : FINE);

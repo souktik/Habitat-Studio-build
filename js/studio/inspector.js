@@ -8,6 +8,8 @@ import { TYPES, addModule, chosen, choose, connectFrom, current, jointName, modu
 import * as edit from './edit.js';
 import { openFix } from './fixes.js';
 import { gapBetween } from './shapes.js';
+import { kindsOf } from './walls.js';
+import { gateDoor, setGate } from './walls-edit.js';
 import { unitName } from '../library/units.js';
 import { outsideBody, unitBody, unitFoot } from './unit-panel.js';
 
@@ -52,9 +54,16 @@ function moduleBody(app, m, { mods, links }) {
   ];
 }
 
-function linkBody(app, l, { mods }) {
+// The door at one end of a connector, as on the Interior screen.
+function gateLine(app, layout, key, m, link) {
+  const door = gateDoor(layout, m, link);
+  return E.floorOf(layout.mods.find((x) => x.id === m)).decks > 0 && line(`Door in ${m}`, select(`Door in ${m}`, [['', 'Open doorway'], ...kindsOf('door').map((k) => [k.id, k.name])], door ? door.t : '', (t) => { chosen.key = key; setGate(app, m, link, t); }));
+}
+
+function linkBody(app, l, { mods, layout }) {
   const gap = Math.max(0, gapBetween(mods.find((m) => m.id === l.a), mods.find((m) => m.id === l.b))), [, mass] = E.CONNECTORS[l.t] || E.CONNECTORS.tunnel;
   return [part('Connector', line('Kind', select('Kind', kinds(), l.t, (t) => { chosen.key = `${l.a}-${l.b}`; edit.join(app, l.a, l.b, t); }))),
+    part('Doors', gateLine(app, layout, l.key, l.a, l.b), gateLine(app, layout, l.key, l.b, l.a), h('p', { class: 'muted' }, 'A pressure hatch holds pressure, so it can shut off a module. The other doors do not.')),
     part('Figures', figures([['Open ground between', gap.toFixed(1) + ' m', 'calculated', 'calc'], ['Mass', E.format.tonnes(mass), 'estimate', 'est']]))];
 }
 

@@ -25,6 +25,8 @@ export function edit(app, fn) { replace(app, edited(app.c, fn)); }
 function edited(c, fn) {
   const layout = ownLayout(c), more = fn(layout) || {};
   const design = { ...c.design, ...more };
+  const joined = (a, b) => layout.links.some((l) => joins(l, a, b));
+  layout.structure = layout.structure.filter((p) => !p.link || joined(p.m, p.link)); // a door at a connector goes with it
   layout.sync = design.shell; // the engine gives modules a new type when the shell type no longer matches this
   return { ...design, design: layout };
 }

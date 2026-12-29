@@ -1086,13 +1086,22 @@ const INTS = [['sleep', 'Crew quarters', 2.1, 1.1, '#8FA0FF'], ['galley', 'Galle
 const RACKS = ['o2', 'co2', 'water', 'power', 'fire', 'store', 'crop'];
 const INT_OF = {};
 INTS.forEach((x) => { INT_OF[x[0]] = { id: x[0], name: x[1], w: x[2], h: x[3], color: x[4], rgb: [1, 3, 5].map((i) => parseInt(x[4].slice(i, i + 2), 16)) }; });
-// The interior structure: ways between decks. Name, usual size of the deck opening along and across (m), least and most of each. All masses are estimates (t).
+// The interior structure. is: way (between decks), wall or door. Of a way: the usual size of the deck opening along and across (m), and least and most of each. Of a door: width and height. Of a wall: its thickness. kg: for each square metre. All masses are estimates.
 const STRUCTS = {
-  ladder: { id: 'ladder', name: 'Ladder', w: 1.52, h: 1.02, low: [0.8, 0.8], high: [2.4, 1.6] },
-  stair: { id: 'stair', name: 'Straight stair', w: 2.4, h: 1.02, low: [1.5, 0.8], high: [4, 1.6] },
-  spiral: { id: 'spiral', name: 'Spiral stair', w: 1.8, h: 1.8, low: [1.4, 1.4], high: [2.6, 2.6] },
-  lift: { id: 'lift', name: 'Elevator', w: 1.52, h: 1.02, low: [0.9, 0.9], high: [2.4, 2] }
+  ladder: { id: 'ladder', is: 'way', name: 'Ladder', w: 1.52, h: 1.02, low: [0.8, 0.8], high: [2.4, 1.6] },
+  stair: { id: 'stair', is: 'way', name: 'Straight stair', w: 2.4, h: 1.02, low: [1.5, 0.8], high: [4, 1.6] },
+  spiral: { id: 'spiral', is: 'way', name: 'Spiral stair', w: 1.8, h: 1.8, low: [1.4, 1.4], high: [2.6, 2.6] },
+  lift: { id: 'lift', is: 'way', name: 'Elevator', w: 1.52, h: 1.02, low: [0.9, 0.9], high: [2.4, 2] },
+  panel: { id: 'panel', is: 'wall', name: 'Rigid panel wall', thick: 0.05, kg: 9 },
+  fabric: { id: 'fabric', is: 'wall', name: 'Soft fabric wall', thick: 0.03, kg: 1.5 },
+  waterwall: { id: 'waterwall', is: 'wall', name: 'Water wall', thick: 0.12, kg: 105 }, // 0.1 m of water in a bag and a frame
+  hinged: { id: 'hinged', is: 'door', name: 'Hinged metal door', w: 0.9, h: 2, low: [0.7, 1.2], high: [1.4, 2.1], kg: 20 },
+  sliding: { id: 'sliding', is: 'door', name: 'Sliding door', w: 0.9, h: 2, low: [0.7, 1.2], high: [1.4, 2.1], kg: 17 },
+  hatch: { id: 'hatch', is: 'door', name: 'Pressure hatch', w: 1.02, h: 1.52, low: [0.7, 1.2], high: [1.4, 2.1], kg: 60, seals: true },
+  zip: { id: 'zip', is: 'door', name: 'Zip-up fabric door', w: 0.9, h: 1.9, low: [0.7, 1.2], high: [1.4, 2.1], kg: 2 },
+  curtain: { id: 'curtain', is: 'door', name: 'Curtain', w: 0.9, h: 2, low: [0.7, 1.2], high: [1.4, 2.1], kg: 1 }
 };
+const SHORTEST = 0.3; // metres of wall
 const KITFN = { air: 'air', water: 'water', o2: 'air', n2: 'shell', wtank: 'water', food: 'food', solar: 'power', battery: 'power', radiator: 'heat', fission: 'power', suit: 'exit', rover: 'isru', isru: 'isru' };
 const CORE_MASS = Component.prototype.masses;
 const KITDECK = ['air', 'o2', 'n2', 'water', 'wtank', 'food', 'suit']; // library equipment that stands on a deck; the rest stands outside
@@ -1196,7 +1205,7 @@ Object.assign(Component.prototype, {
     d.mods.forEach((m, i) => { if (m.type === 'airlock') ways.push([i]); });
     links.forEach((l) => { if (l[2] === 'airlock') ways.push([l[0], l[1]]); });
     const exits = [].concat(...ways).filter((v, i, a) => a.indexOf(v) === i);
-    return { mods: d.mods, links: links, exits: exits, ways: ways.length, hatches: hatches, items: d.items.filter((it) => idx[it.m] !== undefined), structure: (d.structure || []).filter((p) => idx[p.m] !== undefined), kit: d.kit, pos: d.pos, pat: d.pat, asked: d.asked, auto: d.auto, m: this.modSpec(N, b) };
+    return { mods: d.mods, links: links, exits: exits, ways: ways.length, hatches: hatches, items: d.items.filter((it) => idx[it.m] !== undefined), structure: (d.structure || []).filter((p) => idx[p.m] !== undefined && (!p.link || links.some((l) => (l[0] === idx[p.m] && l[1] === idx[p.link]) || (l[1] === idx[p.m] && l[0] === idx[p.link])))), kit: d.kit, pos: d.pos, pat: d.pat, asked: d.asked, auto: d.auto, m: this.modSpec(N, b) };
   },
 
   egress(N, b) {
@@ -1249,7 +1258,7 @@ Object.assign(Component.prototype, {
       for (let left = g.m.PV * (b.atm === 'earth' ? 1.2 : 0.67) / 1000; left > 0.0005; left -= 0.5) pieces.push({ fn: 'shell', name: 'Cabin gas', t: Math.min(0.5, left), bulk: true });
     }
     kit.forEach((k) => { if (k.mass > 0.0005) add(k.fn, k.part.name, k.mass); });
-    for (let left = g.structure.reduce((t, p) => t + this.structMass(p, g.mods.find((m) => m.id === p.m)), 0); left > 0.0005; left -= 0.5) pieces.push({ fn: 'shell', name: 'Interior structure', t: Math.min(0.5, left), bulk: true });
+    for (let left = g.structure.reduce((t, p) => t + this.structMass(p, g.mods.find((m) => m.id === p.m), g.structure), 0); left > 0.0005; left -= 0.5) pieces.push({ fn: 'shell', name: 'Interior structure', t: Math.min(0.5, left), bulk: true });
     const by = {};
     pieces.forEach((p) => { by[p.fn] = (by[p.fn] || 0) + p.t; });
     return { by: by, total: pieces.reduce((t, p) => t + p.t, 0), pieces: pieces };
@@ -1263,8 +1272,16 @@ Object.assign(Component.prototype, {
   },
   // Height from one deck to the next, as in deckFloor.
   deckStep(m) { return m.o !== 'standing' && m.d >= 5.5 ? m.d * 0.4 : 2.7; },
-  // Estimated mass of one way between decks: the way itself, and 5 kg for each metre of frame and guard rail round each opening.
-  structMass(p, m) {
+  // Height of an interior wall: up to the deck above, or as high as a round hull lying on its side leaves room over most of the floor.
+  wallHeight(m) { return +(Math.min(this.deckStep(m), m.o === 'standing' ? 9 : m.d * 0.84) - 0.15).toFixed(2); },
+  // Estimated mass (t) of one part. A way between decks: the way itself, and 5 kg for each metre of frame and guard rail round each opening. A door: its leaf, and 2 kg for each metre of frame. A wall: without the doors in it, which are in `all`.
+  structMass(p, m, all) {
+    const s = STRUCTS[p.t];
+    if (s.is === 'door') return (s.kg * p.w * p.h + 2 * (p.w + 2 * p.h)) / 1000;
+    if (s.is === 'wall') {
+      const open = (all || []).filter((d) => d.on === p.id).reduce((t, d) => t + d.w * d.h, 0);
+      return s.kg * Math.max(0, Math.hypot(p.x2 - p.x, p.y2 - p.y) * this.wallHeight(m) - open) / 1000;
+    }
     const step = this.deckStep(m), n = p.t === 'lift' ? Math.max(1, (p.to || 0) - p.dk) : 1, rise = step * n, round = p.t === 'spiral';
     const rail = 5 * n * (round ? Math.PI * p.w : 2 * (p.w + p.h));
     const own = p.t === 'ladder' ? 5 * rise : p.t === 'stair' ? 25 * Math.hypot(step, p.w) * p.h : round ? 20 * rise * p.w : 120 + 40 * p.w * p.h + 12 * rise;
@@ -1470,10 +1487,31 @@ Object.assign(Component.prototype, {
     const list = (a, n) => (Array.isArray(a) ? a.slice(0, n) : []);
     const links = list(v.links, 80).filter((l) => l && has(seen, l.a) && has(seen, l.b) && l.a !== l.b).map((l) => ({ a: l.a, b: l.b, t: has(CONNS, l.t) ? l.t : 'tunnel' }));
     const items = list(v.items, 500).filter((i) => i && has(INT_OF, i.t) && has(seen, i.m)).map((i, k) => ({ id: 'F' + k, t: i.t, m: i.m, dk: Math.round(num(i.dk, 0, 7, 0)), x: num(i.x, -20, 20, 0), y: num(i.y, -20, 20, 0), r: i.r ? 1 : 0 }));
-    const structure = list(v.structure, 200).filter((p) => p && has(STRUCTS, p.t) && has(seen, p.m)).map((p, k) => {
-      const s = STRUCTS[p.t], dk = Math.round(num(p.dk, 0, 6, 0)), w = num(p.w, s.low[0], s.high[0], s.w);
-      return Object.assign({ id: 'S' + (k + 1), t: p.t, m: p.m, dk: dk, x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: Math.round(num(p.r, 0, 3, 0)), w: w, h: p.t === 'spiral' ? w : num(p.h, s.low[1], s.high[1], s.h) }, p.t === 'lift' ? { to: Math.round(num(p.to, dk + 1, 7, dk + 1)) } : {});
+    // Walls first, because a door belongs to a wall or to a connector. A door in a wall gets its module and deck from the wall.
+    const raw = list(v.structure, 200).filter((p) => p && has(STRUCTS, p.t)), walls = new Map(), gates = new Set(), joined = (a, b) => links.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+    raw.filter((p) => STRUCTS[p.t].is === 'wall' && has(seen, p.m)).forEach((p) => {
+      if (walls.has(p.id)) return;
+      const at = { x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), x2: num(p.x2, -20, 20, 0), y2: num(p.y2, -20, 20, 0) }, len = Math.hypot(at.x2 - at.x, at.y2 - at.y);
+      if (len >= SHORTEST) walls.set(p.id, { raw: p, len: len, part: Object.assign({ t: p.t, m: p.m, dk: Math.round(num(p.dk, 0, 7, 0)) }, at) });
     });
+    const structure = raw.map((p) => {
+      const s = STRUCTS[p.t], wall = walls.get(s.is === 'wall' ? p.id : p.on), turn = Math.round(num(p.r, 0, 3, 0));
+      if (s.is === 'wall') return wall && wall.raw === p ? { old: p.id, part: wall.part } : null;
+      if (s.is === 'door') {
+        const size = { w: num(p.w, s.low[0], s.high[0], s.w), h: num(p.h, s.low[1], s.high[1], s.h), r: turn };
+        if (p.link !== undefined) {
+          if (!has(seen, p.m) || !has(seen, p.link) || !joined(p.m, p.link) || gates.has(p.m + '-' + p.link)) return null;
+          gates.add(p.m + '-' + p.link);
+          return { part: Object.assign({ t: p.t, m: p.m, link: p.link }, size) };
+        }
+        if (!wall) return null;
+        const half = Math.min(size.w, wall.len) / 2;
+        return { part: Object.assign({ t: p.t, m: wall.part.m, dk: wall.part.dk, on: p.on, at: num(p.at, half, wall.len - half, wall.len / 2) }, size) };
+      }
+      if (!has(seen, p.m)) return null;
+      const dk = Math.round(num(p.dk, 0, 6, 0)), w = num(p.w, s.low[0], s.high[0], s.w);
+      return { part: Object.assign({ t: p.t, m: p.m, dk: dk, x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: turn, w: w, h: p.t === 'spiral' ? w : num(p.h, s.low[1], s.high[1], s.h) }, p.t === 'lift' ? { to: Math.round(num(p.to, dk + 1, 7, dk + 1)) } : {}) };
+    }).filter(Boolean).map((x, k) => { x.id = 'S' + (k + 1); return x; }).map((x, k, all) => Object.assign({ id: x.id }, x.part, x.part.on !== undefined ? { on: all.find((w) => w.part.x2 !== undefined && w.old === x.part.on).id } : {}));
     const place = (id, p) => {
       if (KITDECK.indexOf(libOf(id).cats[0]) < 0) return Array.isArray(p) ? [num(p[0], -300, 300, 0), num(p[1], -300, 300, 0), num(p[2], -360, 360, 0)] : null;
       return p && has(seen, p.m) ? { m: p.m, dk: Math.round(num(p.dk, 0, 7, 0)), x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: p.r ? 1 : 0 } : null;
@@ -1724,7 +1762,9 @@ export const autoArrange = (c) => S.autoArrange(c.crew, c.design);
 export const layoutScore = (c) => S.layoutScore(c.crew, c.design);
 // Height from one deck of a module to the next (m), and the estimated mass (t) of one part of the interior structure.
 export const deckStep = (m) => S.deckStep(m);
-export const structureMass = (part, m) => S.structMass(part, m);
+// structure: the whole list, so that a wall is counted without the doors in it.
+export const structureMass = (part, m, structure) => S.structMass(part, m, structure);
+export const wallHeight = (m) => S.wallHeight(m);
 export const floorOf = (m) => S.floorOf(m);
 export const itemRect = (item) => S.rectOf(item);
 export const fitsFloor = (floor, item) => S.fitsFloor(floor, S.rectOf(item));

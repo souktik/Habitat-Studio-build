@@ -2,7 +2,7 @@
 import * as E from '../../core/engine.js';
 import { edit } from './edit.js';
 import { keepInside } from './rooms.js';
-import { asItem, kindOfWay, lostWays } from './ways.js';
+import { asItem, kindOfWay, lostParts } from './ways.js';
 
 export const MOST_PARTS = 200; // of the interior structure, as in a design file
 
@@ -43,5 +43,6 @@ export const usualOpening = (app, id) => change(app, id, (p) => ({ ...p, w: kind
 // The lowest and the highest deck of an elevator, or the lower deck of the others.
 export const joinDecks = (app, id, dk, to) => change(app, id, (p) => ({ ...p, dk, ...(p.t === 'lift' ? { to } : {}) }));
 
-export const removeWay = (app, id) => edit(app, (layout) => { layout.structure = layout.structure.filter((p) => p.id !== id); });
-export const dropLostWays = (layout) => { const lost = new Set(lostWays(layout).map((p) => p.id)); layout.structure = layout.structure.filter((p) => !lost.has(p.id)); };
+// Removes any part of the structure; the doors of a wall go with it.
+export const removePart = (app, id) => edit(app, (layout) => { layout.structure = layout.structure.filter((p) => p.id !== id && p.on !== id); });
+export const dropLostParts = (layout) => { const lost = new Set(lostParts(layout).map((p) => p.id)); layout.structure = layout.structure.filter((p) => !lost.has(p.id)); };

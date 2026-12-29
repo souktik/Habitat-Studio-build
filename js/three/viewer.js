@@ -10,6 +10,7 @@ import { VIEWS, makeLens } from './lens.js';
 import { mark } from './mark.js';
 import { paintRuler, pointAt, rayTo, showRuler } from './ruler.js';
 import { makeSection } from './section.js';
+import { makeSwing } from './swing.js';
 import { isHigh } from '../detail.js';
 
 // How a picture is seen at first (degrees; least: nearest first distance; rise: free space above) and how near and far the camera may go.
@@ -161,6 +162,8 @@ function make() {
     wake();
   }
 
+  const fresh = () => { renderer.shadowMap.needsUpdate = true; wake(); };
+  const swing = makeSwing((id) => base && base.group.children.find((x) => x.userData.key === id && x.userData.swing), fresh);
   controls.addEventListener('change', wake);
   controls.addEventListener('start', () => { if (at) at.view.touched = true; });
   canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); frame = 0; });
@@ -240,14 +243,11 @@ function make() {
     },
     again() { return at && at.picture ? this.set(at.picture) : Promise.resolve(false); }, // after "Detail" was changed
     setBase(c, soil) { return this.set(basePicture(c, soil)); },
-    // Moves one thing of the picture while it is being dragged, without building anything again.
-    // size: { w, h } if it is being resized.
-    move(id, x, y, size) {
-      if (!isMine() || !base.move || !base.move(id, x, y, size)) return;
-      if (size) outline(); // the brackets follow the size
-      renderer.shadowMap.needsUpdate = true;
-      wake();
-    },
+    // Moves one thing of the picture while it is being dragged, without building anything again. size: { w, h } if it is being resized; the brackets follow it.
+    move(id, x, y, size) { if (isMine() && base.move && base.move(id, x, y, size)) { if (size) outline(); fresh(); } },
+    // The same for walls and doors: structure is the whole list as it is now.
+    rebuild(structure) { if (isMine() && base.rebuild) { base.rebuild(structure); outline(); fresh(); } },
+    swing, // (id of a door, open)
     setNames(on) { at.options.names = on; wake(); },
     spin(degrees) { camera.position.sub(controls.target).applyAxisAngle(new Vector3(0, 1, 0), degrees * Math.PI / 180).add(controls.target); moved(); },
     zoom(by) { const way = camera.position.clone().sub(controls.target); way.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, way.length() * by))); camera.position.copy(controls.target).add(way); moved(); },

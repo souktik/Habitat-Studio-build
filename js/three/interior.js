@@ -7,10 +7,12 @@ import { box, model } from './models.js';
 import { mesh } from './parts.js';
 import { person } from './person.js';
 import { plate } from './plate.js';
+import { builtNodes, dropNodes, gateWidth } from './walls.js';
 import { guardRail, wayBody } from './ways.js';
 import { kindOf, modelOf } from '../library/units.js';
 import { isUsual, rectOf, sizeOf } from '../studio/sizes.js';
 import { buildStack } from './decks.js';
+import { wallZones } from '../studio/walls.js';
 import { asItem, fromItem, landing, openingOf, topDeck } from '../studio/ways.js';
 import { reflections } from './world.js';
 
@@ -51,13 +53,13 @@ function makeRoom(renderer) {
 const slab = (w, h, d, x, y, z) => new BoxGeometry(w, h, d).translate(x, y, z);
 const plain = (thing) => { thing.castShadow = false; return thing; };
 
-// Floor, walkway, lines every metre and walls. The walkway is the one on the floor plan. holes: openings to the deck below.
-function room({ round, r, L, W }, PAINT, holes) {
+// Floor, walkway, lines every metre and walls. The walkway is the one on the floor plan. holes: openings to the deck below. gaps: doorways in the walls, as { x, y, ux, w }.
+function room({ round, r, L, W }, PAINT, holes, gaps) {
   const out = new Group();
   if (round) {
-    const at = r + THICK / 2, turn = (thing) => { thing.rotation.x = Math.PI / 2; return thing; };
+    const at = r + THICK / 2, turn = (thing) => { thing.rotation.x = Math.PI / 2; return thing; }, arcs = arcsOf(gaps.map((g) => [Math.atan2(-g.y, g.x), g.w / at]));
     out.add(plain(mesh(plate({ w: 2 * (r + THICK), round }, holes, -0.14, 0), PAINT.floor)), plain(mesh(plate({ w: 0.8, round }, holes, 0, 0.01), PAINT.aisle)),
-      plain(mesh(new CylinderGeometry(at, at, WALL, 72, 1, true), PAINT.wall, 0, WALL / 2)), turn(plain(mesh(new TorusGeometry(at, 0.025, 8, 96), PAINT.edge, 0, WALL))));
+      plain(mesh(mergeGeometries(arcs.map(([from, long]) => new CylinderGeometry(at, at, WALL, 72, 1, true, Math.PI / 2 - from - long, long))), PAINT.wall, 0, WALL / 2)), turn(plain(mesh(mergeGeometries(arcs.map(([from, long]) => new TorusGeometry(at, 0.025, 8, 96, long).rotateZ(from))), PAINT.edge, 0, WALL))));
     return out;
   }
   const lines = [], strip = (x, z, w, d) => { // a line stops at an opening
@@ -68,11 +70,26 @@ function room({ round, r, L, W }, PAINT, holes) {
   for (let k = 0; k < L / 2; k += 1) [...new Set([k, -k])].forEach((v) => strip(v, 0, 0.02, W));
   for (let k = 0; k < W / 2; k += 1) [...new Set([k, -k])].forEach((v) => strip(0, v, L, 0.02));
   const x = L / 2 + THICK / 2, z = W / 2 + THICK / 2, long = L + THICK * 2;
-  const sides = (tall, y, wide) => mergeGeometries([slab(long, tall, wide, 0, y, z), slab(long, tall, wide, 0, y, -z), slab(wide, tall, W, x, y, 0), slab(wide, tall, W, -x, y, 0)]);
+  const cut = (most, mine, put) => { let at = -most / 2; [...mine.sort((a, b) => a[0] - b[0]), [most / 2, most / 2]].forEach(([a, b]) => { if (a - at > 0.01) put(a - at, (a + at) / 2); at = Math.max(at, b); }); };
+  const sides = (tall, y, wide) => {
+    const list = [];
+    for (const k of [1, -1]) {
+      cut(long, gaps.filter((g) => Math.abs(g.ux) > 0.5 && g.y * k < 0).map((g) => [g.x - g.w / 2, g.x + g.w / 2]), (size, at) => list.push(slab(size, tall, wide, at, y, k * z)));
+      cut(W, gaps.filter((g) => Math.abs(g.ux) < 0.5 && g.x * k > 0).map((g) => [-g.y - g.w / 2, -g.y + g.w / 2]), (size, at) => list.push(slab(wide, tall, size, k * x, y, at)));
+    }
+    return mergeGeometries(list);
+  };
   out.add(plain(mesh(plate({ w: long, h: W + THICK * 2 }, holes, -0.14, 0), PAINT.floor)), plain(mesh(mergeGeometries(lines), PAINT.line)),
     plain(mesh(sides(WALL, WALL / 2, THICK), PAINT.wall)), plain(mesh(sides(0.04, WALL, THICK), PAINT.edge)));
   if (W >= 3) out.add(plain(mesh(plate({ w: L, h: 0.8 }, holes, 0, 0.01), PAINT.aisle)));
   return out;
+}
+
+// What is left of a circle: [from, length] of each stretch, in radians. gaps: [middle, width].
+function arcsOf(gaps) {
+  const full = 2 * Math.PI, list = gaps.map(([middle, wide]) => [((middle - wide / 2) % full + full) % full, wide]).sort((a, b) => a[0] - b[0]);
+  if (!list.length) return [[0, full]];
+  return list.map(([from, wide], i) => { const next = i + 1 < list.length ? list[i + 1][0] : list[0][0] + full; return [from + wide, next - from - wide]; }).filter(([, long]) => long > 0.01);
 }
 
 // A free place in the walkway for that person, or null.
@@ -134,13 +151,16 @@ function wayOnDeck(part, { floor, mod, dk, alone, rider }) {
 }
 
 // light: for a light screen. bare: only the fittings, as simple models, and the ways, for the section cut. mod, dk and ways: this deck's place in its module, and the ways that it has. stacked: other decks stand above and below. rider: with a person on each way that starts here.
-// Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting or way, and resizes it if there is a size; false if it is not on this deck.
-export function buildDeck({ mod, dk, floor, items, ways = [], bare, stacked, rider }, light) {
+// gates, built and open: walls and doors, see walls.js.
+// Returns { group, labels, solids, crowded, extent, reach, move, rebuild }. rebuild(structure) draws the walls and doors again while one is dragged. move(id, x, y, size) moves one fitting or way, and resizes it if there is a size; false if it is not on this deck.
+export function buildDeck({ mod, dk, floor, items, ways = [], gates = [], built = [], open, bare, stacked, rider }, light) {
   const group = new Group(), labels = [], things = new Map(), alone = !bare && !stacked, paint = light ? PAINT.light : PAINT;
   let joins = ways.map((p) => wayOnDeck(p, { floor, mod, dk, alone, rider })), ground = null;
-  const spot = alone && standAt(floor, [...items, ...ways.map((p) => ({ t: 'zone', r: 0, ...openingOf(p) }))]);
-  const lay = () => { if (bare) return; if (ground) { ground.removeFromParent(); ground.traverse((x) => { if (x.isMesh) x.geometry.dispose(); }); } ground = room(floor, paint, joins.map((j) => j.hole).filter(Boolean)); group.add(ground); };
+  const spot = alone && standAt(floor, [...items, ...ways.map((p) => ({ t: 'zone', r: 0, ...openingOf(p) })), ...wallZones({ structure: built.filter((p) => !p.link) })]);
+  const lay = () => { if (bare) return; if (ground) { ground.removeFromParent(); ground.traverse((x) => { if (x.isMesh) x.geometry.dispose(); }); } ground = room(floor, paint, joins.map((j) => j.hole).filter(Boolean), gates.map((g) => ({ ...g, w: gateWidth(g, built) }))); group.add(ground); };
   lay();
+  let walls = builtNodes({ mod, gates, built, open }, bare);
+  walls.forEach((node) => group.add(node));
   items.forEach((item) => {
     const thing = { t: item.t, kind: kindOf(item), r: item.r, ...fitting(item, bare) };
     thing.node.userData.key = item.id;
@@ -160,6 +180,12 @@ export function buildDeck({ mod, dk, floor, items, ways = [], bare, stacked, rid
   return {
     group, labels, solids: [], crowded: true, reach: Math.hypot(floor.L, floor.W) / 2,
     extent: new Box3(new Vector3(-floor.L / 2, 0, -floor.W / 2), new Vector3(floor.L / 2, TALL, floor.W / 2)), // the camera keeps still when fittings move
+    rebuild(structure) {
+      const now = new Map(structure.map((p) => [p.id, p]));
+      dropNodes(walls);
+      walls = builtNodes({ mod, gates, built: built.map((p) => now.get(p.id) || p), open }, bare);
+      walls.forEach((node) => group.add(node));
+    },
     move(id, x, y, size) {
       const thing = things.get(id), join = joins.find((j) => j.part.id === id);
       if (join) {
@@ -183,6 +209,6 @@ export function buildDeck({ mod, dk, floor, items, ways = [], bare, stacked, rid
 
 // What the viewer needs to show one deck, or all decks of a module (see viewer.js, set).
 export function deckPicture(deck) {
-  const { mod, dk, floor, items, ways = [], all } = deck, of = all ? `decks ${mod.id}` : `deck ${mod.id} ${dk}`;
-  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map(modelOf))], looks: JSON.stringify([of, floor, E.deckStep(mod), items, ways]), build: () => (all ? buildStack(deck, true) : buildDeck(deck, true)) };
+  const { mod, dk, floor, items, ways = [], gates = [], built = [], all } = deck, of = all ? `decks ${mod.id}` : `deck ${mod.id} ${dk}`;
+  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map(modelOf))], looks: JSON.stringify([of, floor, E.deckStep(mod), items, ways, gates, built]), build: () => (all ? buildStack(deck, true) : buildDeck(deck, true)) };
 }

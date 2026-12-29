@@ -70,7 +70,7 @@
 [data-look=ice] .plan.floor .body.shelter{fill-opacity:.3;stroke:var(--focus);stroke-dasharray:7 4}
 .plan .name{fill:var(--text);font-weight:500;text-anchor:middle;pointer-events:none}
 .plan .rings{fill:none;pointer-events:none}
-.plan .rings rect{stroke:none;vector-effect:non-scaling-stroke}
+.plan .rings :is(rect,path){stroke:none;vector-effect:non-scaling-stroke}
 .plan .ring .dashes{stroke:var(--focus);stroke-width:1.5px;stroke-dasharray:7 4} /* the shelter stays in sight under a large bunk */
 .plan .ring.bad .red{stroke:var(--miss);stroke-width:3px}
 .plan .ring.on .white{stroke:var(--focus);stroke-width:3px}
@@ -98,6 +98,26 @@
 .plan .way .gate{stroke-width:4px;stroke:#D89A17}
 .plan .way .arrow{stroke:var(--focus);stroke-width:2px}
 .plan .way.ghost{opacity:.8;cursor:crosshair}
+
+/* Walls and doors on the floor plan */
+.plan .part path{vector-effect:non-scaling-stroke}
+.plan .part .mass{fill:var(--text);stroke:var(--text);stroke-width:1px}
+.plan .part .mass.fabric{fill:#E6D9BF;stroke-dasharray:5 3}
+.plan .part .mass.waterwall{fill:#9CCBEE}
+.plan .part .ripple{fill:none;stroke:var(--focus);stroke-width:1px;pointer-events:none}
+.plan .part .gap{fill:var(--solid);stroke:none}
+.plan .part :is(.jamb,.leaf,.swing,.arrow,.frame){fill:none;stroke:var(--text);stroke-width:2px;pointer-events:none}
+.plan .part .leaf{stroke-width:3px}
+.plan .part .leaf.thin{stroke-width:1.5px}
+.plan .part .swing{stroke-width:1px;stroke-opacity:.7}
+.plan .part .arrow{stroke-width:1.5px;stroke:var(--focus)}
+.plan .part .frame{stroke-width:5px}
+.plan .part .land{fill:var(--select);fill-opacity:.5;stroke:var(--focus);stroke-width:1px;stroke-dasharray:4 3;pointer-events:none}
+.plan .part.gate :is(.jamb,.leaf,.frame){stroke:var(--focus)}
+.plan .part.ghost{opacity:.85;cursor:crosshair}
+.plan .name.to{fill:var(--focus)}
+.kinds .choice{flex-direction:column;align-items:stretch;height:auto}
+.kinds .choice button{min-height:var(--ctl);text-align:left;padding:0 10px}
 .iconbtn[aria-disabled=true]{color:var(--edge)}
 .onpicture{position:absolute;z-index:1;top:8px;right:8px}
 .onpicture .choice{background:var(--solid)}

@@ -7,7 +7,8 @@ import { allReady, load } from './models.js';
 import { mesh } from './parts.js';
 import { plate } from './plate.js';
 import { axisHeight, lengths } from './shell.js';
-import { openingOf, reaches } from '../studio/ways.js';
+import { gatesOf } from '../studio/walls.js';
+import { isWay, openingOf, reaches } from '../studio/ways.js';
 
 const WIDE = 0.07, SLAB = 0.12, INK = new MeshBasicMaterial({ color: '#1F5FBF', side: DoubleSide, toneMapped: false, fog: false }), DECK = new MeshStandardMaterial({ color: '#C9D3DC', roughness: 0.8 }); // metres
 const SMALL = /^(webbing|rail|steel|rubber|door|glass)$/; // parts of a hull that are too thin for a cut edge of their own
@@ -15,18 +16,18 @@ INK.userData.keep = DECK.userData.keep = true;
 
 // What stands inside the modules. Without items of your own it is the engine's arrangement, as in the build film.
 export function insides(c) {
-  const { mods, structure } = E.layout(c), { items } = fittings(c);
-  return { key: JSON.stringify([mods, items, structure]), items, structure, models: [...new Set(items.map(modelOf))].map((name) => (/^library/.test(name) ? name : 'light/' + name)) };
+  const layout = E.layout(c), { mods, structure } = layout, { items } = fittings(c), gates = mods.flatMap((m) => gatesOf(layout, m));
+  return { key: JSON.stringify([mods, items, structure, gates]), items, structure, gates, models: [...new Set(items.map(modelOf))].map((name) => (/^library/.test(name) ? name : 'light/' + name)) };
 }
 
 // Height of a deck's floor above the ground, as in the build film (from v2).
 const floorAt = (m, dk) => { const H = axisHeight(m); return m.o === 'standing' ? H - m.d / 2 + 0.3 + dk * 2.7 : m.d >= 5.5 ? H - m.d * 0.36 + dk * m.d * 0.4 : H - m.d * 0.34; };
 
 // The decks of one module, in the module's own directions, with the openings between them.
-function decksOf(m, items, structure) {
+function decksOf(m, items, structure, gates) {
   const out = new Group(), floor = E.floorOf(m), H = axisHeight(m), r = m.d / 2 * 0.97;
   for (let dk = 0; dk < floor.decks; dk += 1) {
-    const y = floorAt(m, dk), ways = structure.filter((p) => p.m === m.id && reaches(p, dk, floor.decks)), { group } = buildDeck({ mod: m, dk, floor, ways, items: items.filter((i) => i.m === m.id && i.dk === dk), bare: true }), low = Math.max(Math.abs(y - H), Math.abs(y - SLAB - H));
+    const y = floorAt(m, dk), doorways = gates.filter((g) => g.m === m.id && g.dk === dk), ways = structure.filter((p) => p.m === m.id && reaches(p, dk, floor.decks)), { group } = buildDeck({ mod: m, dk, floor, ways, gates: doorways, built: structure.filter((p) => !isWay(p) && p.m === m.id && (p.link ? doorways.some((g) => g.link === p.link) : p.dk === dk)), items: items.filter((i) => i.m === m.id && i.dk === dk), bare: true }), low = Math.max(Math.abs(y - H), Math.abs(y - SLAB - H));
     const holes = ways.filter((p) => p.dk < dk).map((p) => ({ ...openingOf(p), round: p.t === 'spiral' })), slab = mesh(plate(floor.round ? { w: floor.r * 2, round: true } : { w: floor.L, h: 2 * Math.sqrt(Math.max(0.1, r * r - low * low)) }, holes, y - SLAB, y), DECK);
     group.position.y = y;
     group.userData.fittings = true;
@@ -118,9 +119,9 @@ export function makeSection(changed) {
     lines.position.copy(base.group.position).negate(); // its points are places in the world
     base.group.add(lines);
   }
-  function furnish({ items, structure }) {
+  function furnish({ items, structure, gates }) {
     base.group.children.filter((x) => x.userData.mod).forEach((place) => {
-      const m = place.userData.mod, room = decksOf(m, items, structure);
+      const m = place.userData.mod, room = decksOf(m, items, structure, gates);
       room.rotation.y = m.a * Math.PI / 180 - place.rotation.y; // a standing module is turned so that its door faces the right way
       place.add(room);
       place.updateMatrixWorld(true);
