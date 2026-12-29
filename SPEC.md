@@ -10,7 +10,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 2. Build, six views:
    - Systems: the 12 functions with their status in a list, the base in 3D, the choices of one function in the inspector, and a short lesson the first time a part is added.
    - Site plan: add, drag, turn, resize and connect pressure shells; make them mobile; move outside items.
-   - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; layout score; Arrange all.
+   - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; ladders, stairs and elevators between decks, with their openings; all decks of a module in 3D; layout score; Arrange all.
    - 3D view: the whole base on its site.
    - Component library: 62 technologies as tiles, search and a menu of kinds; each tile shows its model; the model beside a person 1.8 m tall, sizes, sources and "Add to my base" in the inspector. Modules and airlocks join the base as modules; air, water, tank, food, plant and spacesuit parts stand on a deck; landers are parked on the site; everything else stands outside. Except for modules and airlocks they add only mass (landers not even that), and the inspector says so.
    - Air and water loop: the diagram, with what is lost and what must be resupplied.
@@ -22,7 +22,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 - All sums come from core/engine.js (see ENGINE_API.md). Screens only show and edit.
 - Every figure keeps its tag (published, maker claim, reported, estimate, calculated) and a source one tap away.
 - No server, no accounts, no analytics, no cookies. Keep the last design in localStorage (inside try/catch); real saving is a JSON file.
-- core/engine.js may be edited only to place and save library parts (stage 7) and for the audit fixes; no mass, power, dose or capacity figure may change, and each change has a test. Old design files and build codes must still open, and every export must still work.
+- core/engine.js may be edited only to place and save library parts (stage 7) for the audit fixes, and for the interior structure (docs/PLAN-INTERIOR.md), which adds its own estimated mass and nothing else; apart from that no mass, power, dose or capacity figure may change, and each change has a test. Old design files and build codes must still open, and every export must still work.
 - No runtime CDNs: libraries live in vendor/ and load through an import map. No build step. Plain ES modules.
 - Every file under 300 lines. One job per file. Do not rewrite files you were not asked to change.
 - Plain words on screen. Buttons say what happens.

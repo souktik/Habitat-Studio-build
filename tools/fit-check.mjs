@@ -15,7 +15,8 @@ const SCREENS = {
   'start': [['ask', '.what [aria-expanded]', '.popover']],
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
   'build/studio-plan': [...BASE, ['part', '[data-leaf=lib-cruiser-1]', CLOSE], ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
-  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip']],
+  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]:not(.way)', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip'], ['ladder', '[data-does=ladder]', '[data-does=ladder].on, .panel-right .notice'], ['stair', '[data-does=stair]', '[data-does=stair].on, .panel-right .notice'], ['elevator', '[data-does=lift]', '[data-does=lift].on, .panel-right .notice'], ['keys', '[data-help]', '.keysheet']],
+  'build/studio-interior+decks': [['arranged', '.splitbar [title^=Fills]', '.floor .way'], ['way', '.floor .way', CLOSE], ['hand', '[data-does=ladder]', '.way.ghost'], ['stair', '[data-does=stair]', '.way.ghost'], ['placed', '.way.ghost', CLOSE], ['all', '.onpicture button:last-child', '.onpicture button:last-child[aria-pressed=true]']],
   'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]'], ['inside', '[data-leaf=lib-nors-0]', CLOSE], ['ondeck', '[data-do=deck]', '.floor .ring.on']],
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]'], ['added', '.panelfoot .main', '.notice'], ['tall', '[data-part=hls]', '.parttile.on[data-part=hls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
@@ -55,7 +56,9 @@ const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemi
   for (let i = 0; i < 15; i += 1) c.flights = E.addFlight(c, c.flights, cycle[i % cycle.length]);
   BASES.fifteen = JSON.stringify({ file: E.saveData(c, '', ''), off: {} });
 }
-const wanted = (kind, [w], screen) => kind !== 'fifteen' || (w > 860 && w < 1280 && screen === 'launch');
+// Only for Interior: modules with two decks.
+BASES.decks = base('good', { orient: 'lying', dia: 6, len: 8 });
+const wanted = (kind, [w], screen) => (kind === 'decks') === screen.endsWith('+decks') && (kind !== 'fifteen' || (w > 860 && w < 1280 && screen === 'launch'));
 
 // Runs in the page. Returns what is wrong with it.
 function inspect(strict) {
@@ -120,7 +123,7 @@ async function visit([width, height], kind, saved) {
       if (folder) { mkdirSync(folder, { recursive: true }); await page.screenshot({ path: `${folder}/${name}${state.replace(', ', '-')}.jpg`, type: 'jpeg', quality: 88 }); }
     };
     await page.evaluate(() => [...document.querySelectorAll('main > *')].forEach((x) => x.setAttribute('data-old', '')));
-    await page.goto(address + '#' + screen);
+    await page.goto(address + '#' + screen.split('+')[0]);
     await page.waitForSelector('main > :not([data-old])', { state: 'attached' }); // a screen is fetched when it is first opened; until then the last one is still there
     if (screen === 'start') await page.waitForFunction(() => { const image = document.querySelector('.startpicture'); return image && image.complete && image.naturalWidth > 0; }); // the landing page has no frame, but a picture
     else await page.waitForSelector('.statusbar .gauge', { state: 'attached' });

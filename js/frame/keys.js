@@ -9,7 +9,7 @@ const GROUPS = [
   ['Site plan and 3D view', [['remove', 'Delete', 'Delete the chosen part', 'delete'], ['hide', 'H', 'Hide or show the chosen part', 'h'], ['showAll', 'Shift H', 'Show all parts', 'H'], ['measure', 'M', 'Measure', 'm'], ['fit', 'F', 'Show the whole base', 'f'], ['zoomIn', '+', 'Zoom in', '+'], ['zoomOut', '-', 'Zoom out', '-'], ['escape', 'Esc', 'Put the tool down, then clear the choice', 'escape']]],
   ['Site plan', [['select', 'V', 'Select and move', 'v'], ['connect', 'C', 'Connect two modules', 'c'], ['copy', 'D', 'Duplicate the module', 'd'], ['turn', 'R', 'Turn the module by 15°', 'r'], ['snap', 'S', 'Snap on or off', 's'], [null, 'Arrows', 'Move the part that has the focus']]],
   ['3D pictures', [...VIEWS, ['project', 'P', 'Perspective or parallel', 'p'], ['section', 'X', 'Section cut', 'x'], ['names', 'N', 'Names on or off', 'n']]],
-  ['Interior', [[null, 'Delete', 'Delete the chosen item'], [null, 'R', 'Turn the chosen item by 90°'], [null, 'M', 'Measure'], [null, 'Shift Arrows', 'Resize the item that has the focus']]],
+  ['Interior', [[null, 'Delete', 'Delete the chosen item'], [null, 'R', 'Turn the chosen item by 90°'], [null, 'M', 'Measure'], [null, 'Shift Arrows', 'Resize the item that has the focus'], ['ladder', 'L', 'Place a ladder', 'l'], ['stair', 'T', 'Place a stair', 't'], ['lift', 'E', 'Place an elevator', 'e'], ['decks', 'A', 'This deck or all decks in 3D', 'a']]],
   ['Model tree', [[null, 'Up, Down', 'Go through the parts'], [null, 'Left, Right', 'Close or open a group']]]
 ];
 const ALL = GROUPS.flatMap(([, list]) => list).filter(([id]) => id);

@@ -1,11 +1,13 @@
 // The section cut through the base in 3D: a flat cut, the cut edges as strong lines, and the decks and fittings that then come into sight.
 import * as E from '../../core/engine.js';
-import { BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Vector3, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, Vector3, Vector4 } from 'three';
 import { fittings, modelOf } from '../library/units.js';
 import { buildDeck } from './interior.js';
 import { allReady, load } from './models.js';
 import { mesh } from './parts.js';
+import { plate } from './plate.js';
 import { axisHeight, lengths } from './shell.js';
+import { openingOf, reaches } from '../studio/ways.js';
 
 const WIDE = 0.07, SLAB = 0.12, INK = new MeshBasicMaterial({ color: '#1F5FBF', side: DoubleSide, toneMapped: false, fog: false }), DECK = new MeshStandardMaterial({ color: '#C9D3DC', roughness: 0.8 }); // metres
 const SMALL = /^(webbing|rail|steel|rubber|door|glass)$/; // parts of a hull that are too thin for a cut edge of their own
@@ -13,19 +15,19 @@ INK.userData.keep = DECK.userData.keep = true;
 
 // What stands inside the modules. Without items of your own it is the engine's arrangement, as in the build film.
 export function insides(c) {
-  const { mods } = E.layout(c), { items } = fittings(c);
-  return { key: JSON.stringify([mods, items]), items, models: [...new Set(items.map(modelOf))].map((name) => (/^library/.test(name) ? name : 'light/' + name)) };
+  const { mods, structure } = E.layout(c), { items } = fittings(c);
+  return { key: JSON.stringify([mods, items, structure]), items, structure, models: [...new Set(items.map(modelOf))].map((name) => (/^library/.test(name) ? name : 'light/' + name)) };
 }
 
 // Height of a deck's floor above the ground, as in the build film (from v2).
 const floorAt = (m, dk) => { const H = axisHeight(m); return m.o === 'standing' ? H - m.d / 2 + 0.3 + dk * 2.7 : m.d >= 5.5 ? H - m.d * 0.36 + dk * m.d * 0.4 : H - m.d * 0.34; };
 
-// The decks of one module, in the module's own directions.
-function decksOf(m, items) {
+// The decks of one module, in the module's own directions, with the openings between them.
+function decksOf(m, items, structure) {
   const out = new Group(), floor = E.floorOf(m), H = axisHeight(m), r = m.d / 2 * 0.97;
   for (let dk = 0; dk < floor.decks; dk += 1) {
-    const y = floorAt(m, dk), { group } = buildDeck({ floor, items: items.filter((i) => i.m === m.id && i.dk === dk), bare: true }), low = Math.max(Math.abs(y - H), Math.abs(y - SLAB - H));
-    const slab = mesh(new BoxGeometry(floor.round ? floor.r * 1.9 : floor.L, SLAB, floor.round ? floor.r * 1.9 : 2 * Math.sqrt(Math.max(0.1, r * r - low * low))), DECK, 0, y - SLAB / 2);
+    const y = floorAt(m, dk), ways = structure.filter((p) => p.m === m.id && reaches(p, dk, floor.decks)), { group } = buildDeck({ mod: m, dk, floor, ways, items: items.filter((i) => i.m === m.id && i.dk === dk), bare: true }), low = Math.max(Math.abs(y - H), Math.abs(y - SLAB - H));
+    const holes = ways.filter((p) => p.dk < dk).map((p) => ({ ...openingOf(p), round: p.t === 'spiral' })), slab = mesh(plate(floor.round ? { w: floor.r * 2, round: true } : { w: floor.L, h: 2 * Math.sqrt(Math.max(0.1, r * r - low * low)) }, holes, y - SLAB, y), DECK);
     group.position.y = y;
     group.userData.fittings = true;
     out.add(slab, group);
@@ -116,9 +118,9 @@ export function makeSection(changed) {
     lines.position.copy(base.group.position).negate(); // its points are places in the world
     base.group.add(lines);
   }
-  function furnish({ items }) {
+  function furnish({ items, structure }) {
     base.group.children.filter((x) => x.userData.mod).forEach((place) => {
-      const m = place.userData.mod, room = decksOf(m, items);
+      const m = place.userData.mod, room = decksOf(m, items, structure);
       room.rotation.y = m.a * Math.PI / 180 - place.rotation.y; // a standing module is turned so that its door faces the right way
       place.add(room);
       place.updateMatrixWorld(true);

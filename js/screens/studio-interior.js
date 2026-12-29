@@ -1,4 +1,4 @@
-// Build > Interior: one deck as a floor plan and in 3D, side by side. Add, move, turn and arrange what stands on it.
+// Build > Interior: one deck as a floor plan and in 3D, side by side. Add, move, turn and arrange what stands on it, and join it to the decks above and below.
 import * as E from '../../core/engine.js';
 import { h } from '../dom.js';
 import { button, choice, select } from '../frame/controls.js';
@@ -8,27 +8,30 @@ import { makeWay, moveUnit, putOnDeck, removeUnit, turnOnDeck } from '../library
 import { isUnit, nameOf, find, onDecks } from '../library/units.js';
 import { stageBox, stageFailed } from '../stage-box.js';
 import { moveKeys, moveTools, saveTool, tool } from '../studio/base-view.js';
+import { arrangeBase } from '../studio/arrange.js';
 import { ON_DECK, addMark, cad, measured } from '../studio/cad.js';
 import { chosen, letGo, moduleName, redraw, take } from '../studio/chosen.js';
 import { deckInspector } from '../studio/deck-inspector.js';
-import { floorPlan } from '../studio/floor-svg.js';
+import { NEW, floorPlan } from '../studio/floor-svg.js';
+import { openFix } from '../studio/fixes.js';
 import * as rooms from '../studio/rooms.js';
 import { scheduleCsv } from '../studio/schedule.js';
-import { arrange as arrangement } from '../studio/sizes.js';
 import { emptyBase } from '../studio/start.js';
+import * as ways from '../studio/ways-edit.js';
+import { TWO_DECKS, bestSpot, facing, isWay, lostWays, reaches } from '../studio/ways.js';
 
-// Kept while the page is open. mod and dk: the deck on show. sel: the chosen item. note: the result of the last button, for that design only.
-const ui = { mod: null, dk: 0, sel: null, focus: null, note: null, noteFor: null };
+// Kept while the page is open. mod and dk: the deck on show. sel: the chosen item or way. adding: the kind of way in the hand (a key of E.STRUCTURE), or null. all: the 3D picture shows every deck. note: the result of the last button, for that design only.
+const ui = { mod: null, dk: 0, sel: null, adding: null, all: false, focus: null, note: null, noteFor: null };
 const say = (note) => { ui.note = note; ui.noteFor = null; };
 
 function arrange(app) {
-  const { items, left } = arrangement(app.c);
-  ui.sel = null;
+  const { items, structure, left } = arrangeBase(app.c);
+  ui.sel = ui.adding = null;
   // If next to nothing landed on the deck on show, go to the fullest one, so that the result can be seen.
   const on = (m, dk) => items.filter((i) => i.m === m && i.dk === dk).length, full = items.reduce((best, i) => (on(i.m, i.dk) > on(best.m, best.dk) ? i : best), items[0]);
   if (full && on(ui.mod, ui.dk) < 3) Object.assign(ui, { mod: full.m, dk: full.dk });
-  say(left.length ? { ok: false, text: `No room left for ${[...new Set(left)].join(', ').toLowerCase()}. Add a module, make one bigger, or make an area smaller.` } : { ok: true, text: 'Everything on the list is placed.' });
-  rooms.arrangeAll(app, items, makeWay);
+  say(left.length ? { ok: false, text: `No room left for ${[...new Set(left)].join(', ').toLowerCase().replace(/ in m(?=\d)/g, ' in M')}. Add a module, make one bigger, or make an area smaller.` } : { ok: true, text: 'Everything on the list is placed.' });
+  rooms.arrangeAll(app, items, (layout) => { layout.structure = structure; makeWay(layout); });
 }
 
 // Which module and deck, its size, and Arrange all.
@@ -36,7 +39,7 @@ function bar(app, layout, things, { mod, dk, floor }, show) {
   const { decks, round, L, W } = floor, all = Array.from({ length: decks }, (_, k) => [k, `Deck ${k + 1}`]);
   const pick = decks > 4 ? select('Deck', all, dk, (k) => show(mod.id, +k)) : choice('Deck', all, dk, (k) => show(mod.id, k));
   return h('div', { class: 'splitbar' }, select('Module and its number of items', layout.mods.map((m) => [m.id, `${m.id} ${moduleName(m)} (${things.filter((i) => i.m === m.id).length})`]), mod.id, (id) => show(id, 0)), decks > 1 && pick,
-    decks > 0 && h('span', { class: 'muted' }, round ? `${L.toFixed(1)} m across` : `${L.toFixed(1)} × ${W.toFixed(1)} m`), h('span', { class: 'push' }), button('Arrange all', () => arrange(app), { sign: 'layout-grid', title: 'Fills every deck of the base and replaces what is there. Undo brings it back.' }));
+    decks > 0 && h('span', { class: 'muted' }, round ? `${L.toFixed(1)} m across` : `${L.toFixed(1)} × ${W.toFixed(1)} m`), h('span', { class: 'push' }), button('Arrange all', () => arrange(app), { sign: 'layout-grid', title: 'Fills every deck of the base, replaces the items that are there, and adds a ladder where nothing joins two decks. Undo brings it back.' }));
 }
 
 const emptyDeck = (app) => h('div', { class: 'glass empty' }, h('h2', null, 'This deck is empty'), h('p', { class: 'muted' }, 'Arrange all places everything the crew needs, on every deck. Or add items one by one from the Inspector.'),
@@ -55,34 +58,56 @@ export function render(root, app) {
   const mod = mods.find((m) => m.id === ui.mod) || mods.find((m) => E.floorOf(m).decks > 0) || mods[0], floor = E.floorOf(mod), wrong = rooms.problems(app.c);
   ui.mod = mod.id;
   ui.dk = Math.max(0, Math.min(ui.dk, floor.decks - 1));
-  const { dk } = ui, deck = { mod, floor, dk, items: all.filter((i) => i.m === mod.id && i.dk === dk) }, sel = deck.items.find((i) => i.id === ui.sel);
+  const { dk } = ui, deck = { mod, floor, dk, items: all.filter((i) => i.m === mod.id && i.dk === dk), ways: layout.structure.filter((p) => p.m === mod.id && reaches(p, dk, floor.decks)) };
+  const chosenWay = deck.ways.find((p) => p.id === ui.sel), sel = chosenWay ? { id: chosenWay.id, way: chosenWay } : deck.items.find((i) => i.id === ui.sel);
+  if (floor.decks < 2) { ui.adding = null; ui.all = false; }
   if (!sel) ui.sel = null;
   if (ui.noteFor === null) ui.noteFor = app.c.design;
   if (ui.noteFor !== app.c.design) ui.note = null;
 
-  const moved = (id, act) => { ui.sel = id; say(null); act(); }, remove = (gone) => { ui.sel = null; say(null); rooms.removeItems(app, gone); }, lost = rooms.lostItems(layout);
+  const moved = (id, act) => { ui.sel = id; say(null); act(); }, remove = (gone) => { ui.sel = null; say(null); rooms.removeItems(app, gone); }, lost = [...rooms.lostItems(layout), ...lostWays(layout)];
+  const kind = (id, way, unit, item) => (isWay(id) ? way : isUnit(id) ? unit : item);
   const act = {
-    show(m, k, id = null) { Object.assign(ui, { mod: m, dk: k, sel: id }); redraw(app); },
+    show(m, k, id = null) { Object.assign(ui, { mod: m, dk: k, sel: id, adding: null }); redraw(app); },
     tap(id) { ui.sel = id; if (!id || isUnit(id)) chosen.key = id; if (id) showInspector(); redraw(app); },
-    move: (id, x, y) => moved(id, () => (isUnit(id) ? moveUnit : rooms.moveItem)(app, id, x, y)), turn: (id) => moved(id, () => (isUnit(id) ? turnOnDeck : rooms.turnItem)(app, id)),
-    remove: (id) => { if (isUnit(id)) { chosen.key = null; ui.sel = null; say(null); removeUnit(app, id); } else remove((i) => i.id === id); },
+    move: (id, x, y) => moved(id, () => kind(id, ways.moveWay, moveUnit, rooms.moveItem)(app, id, x, y)), turn: (id) => moved(id, () => kind(id, ways.turnWay, turnOnDeck, rooms.turnItem)(app, id)),
+    remove: (id) => { if (isUnit(id)) { chosen.key = null; ui.sel = null; say(null); removeUnit(app, id); } else if (isWay(id)) { ui.sel = null; say(null); ways.removeWay(app, id); } else remove((i) => i.id === id); },
     toDeck: (id, m, k) => { Object.assign(ui, { mod: m, dk: k, sel: id }); putOnDeck(app, id, m, k, (free) => say(free ? null : { ok: false, text: `No free room for ${nameOf(find(id.slice(4, id.lastIndexOf('-'))))} on this deck. Move it, or choose another deck.` })); },
-    resize: (id, wide, deep, at) => moved(id, () => rooms.resizeItem(app, id, wide, deep, at)), usual: (id) => moved(id, () => rooms.usualSize(app, id)), sizeAll: (id) => moved(id, () => rooms.sizeAll(app, id)),
+    resize: (id, wide, deep, at) => moved(id, () => (isWay(id) ? ways.resizeWay : rooms.resizeItem)(app, id, wide, deep, at)), usual: (id) => moved(id, () => (isWay(id) ? ways.usualOpening : rooms.usualSize)(app, id)),
+    kind: (id, t) => moved(id, () => ways.changeKind(app, id, t)), join: (id, from, to) => { if (dk < from || dk > to) ui.dk = from; moved(id, () => ways.joinDecks(app, id, from, to)); }, resizeModule: (id) => openFix(app, { key: id }),
+    addLadder(k) { const spot = bestSpot(layout, mod, k, 'ladder', { free: true }) || bestSpot(layout, mod, k, 'ladder'); if (spot) { const { x, y, r, w, h: deep } = spot; ways.addWay(app, { t: 'ladder', m: mod.id, dk: k, x, y, r, w, h: deep }, (id) => { ui.sel = id; if (k !== dk && k + 1 !== dk) ui.dk = k; say(null); }); } else { say({ ok: false, text: 'No room for a ladder here. Move something, or make the module bigger.' }); redraw(app); } }, sizeAll: (id) => moved(id, () => rooms.sizeAll(app, id)),
     gone() { ui.sel = null; chosen.key = null; say(null); }, added(u) { if (u && u.at) act.show(u.at.m, u.at.dk, u.key); else { ui.sel = null; say({ ok: false, text: 'It is in your base, but no deck has free room for it.' }); redraw(app); } },
-    clear: () => remove((i) => i.m === mod.id && i.dk === dk), dropLost: () => remove((i) => lost.some((x) => x.id === i.id)),
+    clear: () => remove((i) => i.m === mod.id && i.dk === dk), dropLost: () => { ui.sel = null; say(null); rooms.arrangeAll(app, layout.items.filter((i) => !lost.includes(i)), ways.dropLostWays); },
     add: (kind) => rooms.addItem(app, mod, dk, kind.id, (id, free) => { ui.sel = null; say(free ? { ok: true, text: `${kind.name} added.` } : { ok: false, text: `No free room for ${kind.name.toLowerCase()} on this deck. Move it, or choose another deck.` }); })
   };
+  // A way in the hand: it starts at the best free place, and goes where the pointer or the arrow keys take it. From the top deck it leads down.
+  const low = Math.min(dk, floor.decks - 2);
+  function inTheHand(t) {
+    if (floor.decks < 2) { say({ ok: false, text: `${mod.id} has one deck, so there is nowhere to go. ${TWO_DECKS}` }); ui.sel = null; showInspector(true); redraw(app); return; }
+    if (chosen.tool !== 'select') take(app, chosen.tool);
+    Object.assign(ui, { adding: ui.adding === t ? null : t, sel: null, focus: NEW });
+    redraw(app);
+  }
+  function inHand() {
+    const t = ui.adding, { w, h: deep } = E.STRUCTURE[t], spot = bestSpot(layout, mod, low, t, { free: true });
+    return { t, m: mod.id, dk: low, ...(t === 'lift' ? { to: low + 1 } : {}), ...(spot ? { x: spot.x, y: spot.y, r: spot.r } : { x: 0, y: 0, r: facing(floor, t, 0, 0) }), w, h: deep };
+  }
+  const placeWay = (part) => ways.addWay(app, part, (id) => { Object.assign(ui, { adding: null, sel: id }); say(null); showInspector(); });
+  const wayTool = (does, sign, name, t) => tool(sign, name, () => inTheHand(t), { on: !!ui.adding && ui.adding === t, 'data-does': does, 'aria-disabled': floor.decks < 2 ? 'true' : null });
+  const stairs = floor.round ? 'spiral' : 'stair', wayTools = [wayTool('ladder', 'ladder', 'Place a ladder', 'ladder'), wayTool('stair', 'stairs-arrow-up-right', 'Place a stair', stairs), wayTool('lift', 'elevator', 'Place an elevator', 'lift')];
+  // In the picture of all decks, a press goes to the deck of what was pressed.
+  function pickAny(id) { const it = id && [...all, ...layout.structure].find((i) => i.id === id); if (it && !(isWay(id) && deck.ways.some((p) => p.id === id))) ui.dk = it.dk; act.tap(id); }
   let shown = null, over = false;
   const ask = (fn) => () => { if (shown && shown.viewer) fn(shown.viewer); }, hold = (id) => { ui.focus = id; }; // from the plan, so the keyboard stays on the item
   const measuring = chosen.tool === 'measure', tell = (name) => { note.textContent = measured(cad.marks[name], ON_DECK); };
-  const plan = floor.decks > 0 && floorPlan(app, deck, ui, { measuring, marked: () => tell('floor'), moving: (id, x, y, size) => ask((v) => v.move(id, x, y, size))(), tap: (id) => { hold(id); act.tap(id); }, remove: act.remove, move: (id, x, y) => { hold(id); act.move(id, x, y); }, turn: (id) => { hold(id); act.turn(id); }, resize: (id, ...size) => { hold(id); act.resize(id, ...size); } });
-  const words = measuring ? measured([], ON_DECK) : sel && sel.part ? 'Drag to move, or press R to turn it. A library part keeps the size of its model.' : floor.round ? 'Drag to move. Choose an item and drag a corner to resize it. The circle in the middle must stay clear.' : `Drag to move. Choose an item and drag a corner to resize it. Squares are 0.5 m.${floor.W >= 3 ? ' Keep the shaded walkway clear.' : ''}`, note = h('p', { class: 'muted', role: 'status' }, words);
-  const picture = stageBox('fill'), moves = moveTools(ask, 'Show the whole deck'), save = saveTool(app, ask, `${mod.id} deck ${dk + 1}`, (text) => { note.textContent = text; });
+  const plan = floor.decks > 0 && floorPlan(app, deck, ui, { measuring, adding: ui.adding && inHand(), place: placeWay, marked: () => tell('floor'), moving: (id, x, y, size) => ask((v) => v.move(id, x, y, size))(), tap: (id) => { hold(id); act.tap(id); }, remove: act.remove, move: (id, x, y) => { hold(id); act.move(id, x, y); }, turn: (id) => { hold(id); act.turn(id); }, resize: (id, ...size) => { hold(id); act.resize(id, ...size); } });
+  const words = measuring ? measured([], ON_DECK) : ui.adding ? 'Press where it should stand. R turns it, the arrow keys move it, Enter places it, Esc puts it away.' : sel && sel.part ? 'Drag to move, or press R to turn it. A library part keeps the size of its model.' : floor.round ? 'Drag to move. Choose an item and drag a corner to resize it. The circle in the middle must stay clear.' : `Drag to move. Choose an item and drag a corner to resize it. Squares are 0.5 m.${floor.W >= 3 ? ' Keep the shaded walkway clear.' : ''}`, note = h('p', { class: 'muted', role: 'status' }, words);
+  const allDecks = (on) => { ui.all = on; redraw(app); }, picture = stageBox('fill'), moves = moveTools(ask, 'Show the whole deck'), save = saveTool(app, ask, `${mod.id} deck ${dk + 1}`, (text) => { note.textContent = text; });
   const schedule = tool('download', 'Save the room schedule', () => download(fileName(app, ' schedule.csv'), 'text/csv;charset=utf-8', '\ufeff' + scheduleCsv(app.c)));
   const view = h('div', { class: 'board' }, bar(app, layout, all, deck, act.show),
-    plan ? h('div', { class: 'panes' }, h('section', { class: 'pane', 'aria-label': 'Floor plan' }, plan.el, !deck.items.length && emptyDeck(app)), h('section', { class: 'pane', id: 'deck-3d', 'aria-label': '3D picture of this deck' }, picture))
+    plan ? h('div', { class: 'panes' }, h('section', { class: 'pane', 'aria-label': 'Floor plan' }, plan.el, !deck.items.length && !deck.ways.length && !ui.adding && emptyDeck(app)), h('section', { class: 'pane', id: 'deck-3d', 'aria-label': '3D picture of this deck' }, picture, floor.decks > 1 && h('div', { class: 'onpicture' }, choice('Decks in the 3D picture', [[false, 'This deck'], [true, 'All decks']], ui.all, allDecks))))
       : h('div', { class: 'panes' }, h('p', { class: 'nothing muted' }, 'This module is an airlock. Nothing else is fitted inside it.')), plan && note);
-  const space = workspace(root, { tools: plan ? [...moves, null, tool('ruler', 'Measure', () => take(app, 'measure'), { on: measuring, 'data-does': 'measure' }), null, save, schedule] : [schedule], right: { ...deckInspector(app, deck, sel, { all: items, wrong, lost, note: ui.note, parts }, act), needed: plan && !deck.items.length }, view, refit: () => { if (plan) plan.fit(); ask((v) => v.refit())(); } });
+  const space = workspace(root, { tools: plan ? [...moves, null, tool('ruler', 'Measure', () => { ui.adding = null; take(app, 'measure'); }, { on: measuring, 'data-does': 'measure' }), null, ...wayTools, null, save, schedule] : [schedule], right: { ...deckInspector(app, deck, sel, { layout, all: items, wrong, lost, note: ui.note, parts }, act), needed: plan && !deck.items.length && !deck.ways.length }, view, refit: () => { if (plan) plan.fit(); ask((v) => v.refit())(); } });
   space.fit();
   if (!plan) return space.stop;
   if (ui.focus) plan.focus(ui.focus);
@@ -90,10 +115,10 @@ export function render(root, app) {
   // three.js is large, so the floor plan does not wait for it.
   import('../three/stage.js').then(({ stage }) => {
     if (over) return;
-    shown = stage(picture, app, { view: `deck ${mod.id} ${dk}`, deck, names: true, small: window.innerWidth <= 860, chosen: ui.sel, ruler: 'deck', ...(measuring ? { onPoint: (point) => { addMark('deck', point); tell('deck'); } } : { onPick: act.tap }), label: `3D picture of ${mod.id}, deck ${dk + 1}, with its roof off` });
+    shown = stage(picture, app, { view: ui.all ? `decks ${mod.id}` : `deck ${mod.id} ${dk}`, deck: ui.all ? { mod, floor, items: all.filter((i) => i.m === mod.id), ways: layout.structure.filter((p) => p.m === mod.id), all: true } : deck, names: true, small: window.innerWidth <= 860, chosen: ui.sel, ruler: 'deck', ...(measuring ? { onPoint: (point) => { addMark('deck', point); tell('deck'); } } : { onPick: ui.all ? pickAny : act.tap }), label: ui.all ? `3D picture of ${mod.id} with all its decks` : `3D picture of ${mod.id}, deck ${dk + 1}, with its roof off` });
     save.disabled = !shown.viewer;
     if (!shown.viewer) moves.forEach((x) => { x.disabled = true; });
   }).catch((error) => stageFailed(picture, error));
-  const keys = moveKeys(ask, { measure: () => take(app, 'measure'), ...(sel ? { remove: () => act.remove(sel.id), turn: () => act.turn(sel.id) } : {}), escape: () => { if (measuring) letGo(app, cad.marks.floor.length ? 'floor' : 'deck'); else if (sel) act.tap(null); } });
-  return () => { over = true; keys(); space.stop(); if (shown) shown.stop(); };
+  const keys = moveKeys(ask, { measure: () => { ui.adding = null; take(app, 'measure'); }, ladder: () => inTheHand('ladder'), stair: () => inTheHand(stairs), lift: () => inTheHand('lift'), ...(floor.decks > 1 ? { decks: () => allDecks(!ui.all) } : {}), ...(sel ? { remove: () => act.remove(sel.id), turn: () => act.turn(sel.id) } : {}), escape: () => { if (ui.adding) { ui.adding = null; redraw(app); } else if (measuring) letGo(app, cad.marks.floor.length ? 'floor' : 'deck'); else if (sel) act.tap(null); } });
+  return () => { over = true; if (app.tab !== 'studio-interior') ui.adding = null; keys(); space.stop(); if (shown) shown.stop(); };
 }
