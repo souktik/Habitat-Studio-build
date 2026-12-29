@@ -11,7 +11,7 @@ import { BARRIER, LAND, OPENING, RAIL, TWO_DECKS, asItem, isPublished, kindOfWay
 
 const SIGN = { ladder: 'ladder', stair: 'stairs-arrow-up-right', spiral: 'stairs-arrow-up-right', lift: 'elevator' };
 const deckNames = (decks, from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, k) => [k + from, `Deck ${k + from + 1}`]);
-const kinds = (floor, now) => Object.values(E.STRUCTURE).filter((k) => k.id !== 'spiral' || floor.round || now === 'spiral').map((k) => [k.id, k.name]);
+const kinds = (floor, now) => Object.values(E.STRUCTURE).filter((k) => k.is === 'way' && (k.id !== 'spiral' || floor.round || now === 'spiral')).map((k) => [k.id, k.name]);
 
 // deck: { mod, dk, floor }. why: what is wrong with it. act: what the buttons of the screen do.
 export function wayPanel({ mod, dk, floor }, way, why, act) {

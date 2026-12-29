@@ -15,8 +15,9 @@ const SCREENS = {
   'start': [['ask', '.what [aria-expanded]', '.popover']],
   'build/systems': [['power', '[data-fn=power]', '.leaf.on[data-fn=power]'], ['air', '[data-fn=air]', '.leaf.on[data-fn=air]']],
   'build/studio-plan': [...BASE, ['part', '[data-leaf=lib-cruiser-1]', CLOSE], ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
-  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]:not(.way)', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip'], ['ladder', '[data-does=ladder]', '[data-does=ladder].on, .panel-right .notice'], ['stair', '[data-does=stair]', '[data-does=stair].on, .panel-right .notice'], ['elevator', '[data-does=lift]', '[data-does=lift].on, .panel-right .notice'], ['keys', '[data-help]', '.keysheet']],
-  'build/studio-interior+decks': [['arranged', '.splitbar [title^=Fills]', '.floor .way'], ['way', '.floor .way', CLOSE], ['hand', '[data-does=ladder]', '.way.ghost'], ['stair', '[data-does=stair]', '.way.ghost'], ['placed', '.way.ghost', CLOSE], ['all', '.onpicture button:last-child', '.onpicture button:last-child[aria-pressed=true]']],
+  'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]:not(.way,.part)', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip'], ['ladder', '[data-does=ladder]', '[data-does=ladder].on, .panel-right .notice'], ['stair', '[data-does=stair]', '[data-does=stair].on, .panel-right .notice'], ['elevator', '[data-does=lift]', '[data-does=lift].on, .panel-right .notice'], ['keys', '[data-help]', '.keysheet']],
+  'build/studio-interior+decks': [['arranged', '.splitbar [title^=Fills]', '.floor .way'], ['way', '.floor .way', CLOSE], ['hand', '[data-does=ladder]', '.way.ghost'], ['stair', '[data-does=stair]', '.way.ghost'], ['placed', '.way.ghost', CLOSE], ['all', '.onpicture button:last-child', '.onpicture button:last-child[aria-pressed=true]'],
+    ['wall', '[data-does=wall]', '.part.wall.ghost'], ['door', '[data-does=door]', '.part.door.ghost'], ['away', '[data-does=door]', '[data-does=door]:not(.on)'], ['built', '.part.wall:not(.ghost)', '.panel-right [data-do=doorin]'], ['leaf', '.part.door:not(.gate,.ghost)', '.panel-right [data-do=swing]'], ['open', '[data-do=swing]', '[data-do=swing]'], ['gate', '.part.gate', '.panel-right select[aria-label=Type]']],
   'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]'], ['inside', '[data-leaf=lib-nors-0]', CLOSE], ['ondeck', '[data-do=deck]', '.floor .ring.on']],
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]'], ['added', '.panelfoot .main', '.notice'], ['tall', '[data-part=hls]', '.parttile.on[data-part=hls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
@@ -46,8 +47,8 @@ await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
 const address = `http://127.0.0.1:${server.address().port}/`;
 
 // Bases to look at: none, the sample, and a large one with faults and library parts, saved as before those had places.
-const withParts = (design, kit) => { const layout = structuredClone(E.editableLayout({ site: 'pole', crew: 4, days: 180, design })); layout.links = layout.links.map(([a, b, t]) => ({ a: layout.mods[a].id, b: layout.mods[b].id, t })); return { ...design, design: { ...layout, kit } }; };
-const base = (kind, more, plan, kit) => { const plain = { ...E.presets('pole', 4, 180)[kind], ...more }, design = kit ? withParts(plain, kit) : plain; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: plan ? E.missionTemplate({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, plan) : [] }, '', ''), off: {} }); };
+const withParts = (design, kit, structure = []) => { const layout = structuredClone(E.editableLayout({ site: 'pole', crew: 4, days: 180, design })); layout.links = layout.links.map(([a, b, t]) => ({ a: layout.mods[a].id, b: layout.mods[b].id, t })); return { ...design, design: { ...layout, kit, structure } }; };
+const base = (kind, more, plan, kit, structure) => { const plain = { ...E.presets('pole', 4, 180)[kind], ...more }, design = kit ? withParts(plain, kit, structure) : plain; return JSON.stringify({ file: E.saveData({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: plan ? E.missionTemplate({ site: 'pole', crew: 4, days: 180, design, off: {}, flights: [] }, plan) : [] }, '', ''), off: {} }); };
 const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemis'), large: base('flawed', { extra: 8, pattern: 'racetrack', masts: 12, fission: 2, exit2: true }, 'mixed', [{ id: 'cruiser', n: 2 }, { id: 'nors', n: 4 }, { id: 'lion', n: 1 }, { id: 'vsatxl', n: 1 }]) };
 
 // Only for Launch in a window with drawers: 15 flights, with the inspector open.
@@ -56,8 +57,8 @@ const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemi
   for (let i = 0; i < 15; i += 1) c.flights = E.addFlight(c, c.flights, cycle[i % cycle.length]);
   BASES.fifteen = JSON.stringify({ file: E.saveData(c, '', ''), off: {} });
 }
-// Only for Interior: modules with two decks.
-BASES.decks = base('good', { orient: 'lying', dia: 6, len: 8 });
+// Only for Interior: modules with two decks, a wall with two doors and a hatch at the connector.
+BASES.decks = base('good', { orient: 'lying', dia: 6, len: 8, extra: 1 }, null, [], [{ id: 'S1', t: 'panel', m: 'M1', dk: 0, x: 0.9, y: 2.58, x2: 0.9, y2: -2.58 }, { t: 'hinged', on: 'S1', at: 2.58 }, { t: 'curtain', on: 'S1', at: 1 }, { t: 'hatch', m: 'M1', link: 'M2' }]);
 const wanted = (kind, [w], screen) => (kind === 'decks') === screen.endsWith('+decks') && (kind !== 'fifteen' || (w > 860 && w < 1280 && screen === 'launch'));
 
 // Runs in the page. Returns what is wrong with it.

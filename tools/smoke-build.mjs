@@ -50,7 +50,7 @@ export function buildScreens({ app, E, fail, settle, window, sample, bases }) {
     window.HTMLAnchorElement.prototype.click = () => {};
     await named('Save the room schedule');
     if (!file || (await file.text()).split('\r\n').length < items() + 3) fail('the room schedule is missing or too short');
-    const key = async (name) => { page.querySelector('.floor [role=button]:not(.way)').dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true })); await settle(); };
+    const key = async (name) => { page.querySelector('.floor [role=button]:not(.way,.part)').dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true })); await settle(); };
     await key('Enter');
     if (!page.querySelector('.ring.on') || !page.querySelector('.insphead .iconbtn')) fail('the chosen item is not marked');
     const turned = () => JSON.stringify(E.layout(app.c).items.map((i) => i.r)), before = turned();
@@ -89,7 +89,7 @@ export function buildScreens({ app, E, fail, settle, window, sample, bases }) {
     await press('button[aria-label=Undo]', 0);
     if (items() !== start + kinds) fail('Undo did not bring the item back');
     await named('Clear this deck');
-    if (page.querySelector('.floor [role=button]:not(.way)')) fail('a cleared deck is not empty');
+    if (page.querySelector('.floor [role=button]:not(.way,.part)')) fail('a cleared deck is not empty');
   }
 
   // Library: every kind and the search; then make each technology bigger, add it, and check the mass, the design file, Undo and Remove.

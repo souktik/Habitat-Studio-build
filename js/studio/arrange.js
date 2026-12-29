@@ -1,8 +1,8 @@
-// Arrange all: the engine's arrangement, with a way up between all decks. Ways that are there stay. A module with more than one deck gets a ladder where it has none, and what would stand in the way moves.
+// Arrange all: the engine's arrangement, with a way up between all decks. Ways, walls and doors that are there stay. A module with more than one deck gets a ladder where it has none, and what would stand in the way moves.
 import * as E from '../../core/engine.js';
 import { spotFor } from './rooms.js';
 import { MOST_PARTS, freshId } from './ways-edit.js';
-import { bestSpot, inZone, lostWays, reaches, zones } from './ways.js';
+import { bestSpot, inZone, lostParts, reaches, zones } from './ways.js';
 import { arrange, blocks, fits, layoutScore, rectOf } from './sizes.js';
 
 // The lower decks of a module from which nothing leads up.
@@ -13,7 +13,7 @@ export function gaps(layout, mod) {
 
 const TRIES = 24; // places compared for one item that has to move
 
-// Moves one item off the ways between decks: the free place with the best layout score, as near as it can be. False if there is none.
+// Moves one item off the ways between decks, walls and doors: the free place with the best layout score, as near as it can be. False if there is none.
 function rehouse(c, layout, item, decks) {
   const others = layout.items.filter((i) => i !== item), spots = [], taken = zones(layout), touch = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.02 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 0.02;
   const isFree = (moved) => {
@@ -39,7 +39,7 @@ function rehouse(c, layout, item, decks) {
 
 // One try. small: see bestSpot. Returns { items, structure, left, lost: how much found no room because of the ladders }.
 function attempt(c, { items, left }, small) {
-  const now = E.layout(c), gone = new Set(lostWays(now).map((p) => p.id)), out = [];
+  const now = E.layout(c), gone = new Set(lostParts(now).map((p) => p.id)), out = [];
   const layout = { ...structuredClone(E.editableLayout(c)), items: structuredClone(items) };
   layout.structure = layout.structure.filter((p) => !gone.has(p.id));
   layout.mods.forEach((mod) => gaps(layout, mod).forEach((dk) => {

@@ -2,21 +2,24 @@
 // A part is { id, t, m, dk (the lower deck), to (elevator only: the highest deck), x, y (middle of the opening), r (quarter turns), w, h (the opening along and across, before it is turned) }.
 // Before it is turned, people get on and off a ladder, a spiral stair and an elevator on the side y > 0. A straight stair starts at x > 0 and arrives at x < 0.
 import * as E from '../../core/engine.js';
+import { LAND, overlap } from './polys.js';
 import { blocks, fits, rectOf } from './sizes.js';
+import { lostWalls, wallZones } from './walls.js';
 
-export const LAND = 0.6; // metres of floor kept free at the foot and at the head: room for one person
+export { LAND };
 export const RAIL = 1.07; // height of the guard rail
 export const TWO_DECKS = 'Two decks need a module that lies down and is 5.5 m wide or more, or one that stands up and is 5.4 m long or more.';
 const NASA = { title: 'Vertical Translation System for the Common Habitat Architecture (Howard and Campbell, NASA, 2022)', url: 'https://ntrs.nasa.gov/api/citations/20220010356/downloads/Vertical%20Translation%20System%20for%20the%20Common%20Habitat%20Architecture.pdf' };
 export const OPENING = { ...NASA, says: 'The hatches and the passage between decks measure 40 × 60 inches (1.02 × 1.52 m), so that a person in a suit and a rack-sized load fit through.' };
 export const BARRIER = { ...NASA, says: 'The safety barrier round the passage is 42 inches (1.07 m) tall.' };
 
-export const isWay = (id) => /^S\d+$/.test(id || '');
+export const isPart = (id) => /^S\d+$/.test(id || ''); // of the structure: a way, a wall or a door
+export const isWay = (part) => E.STRUCTURE[part.t].is === 'way';
 export const kindOfWay = (part) => E.STRUCTURE[part.t];
 export const isPublished = ({ w, h }) => w === 1.52 && h === 1.02;
 // The highest deck it reaches in a module with this many decks.
 export const topDeck = (part, decks) => Math.min(part.t === 'lift' ? Math.max(part.to || 0, part.dk + 1) : part.dk + 1, decks - 1);
-export const reaches = (part, dk, decks) => dk >= part.dk && dk <= topDeck(part, decks) && part.dk + 1 < decks;
+export const reaches = (part, dk, decks) => isWay(part) && dk >= part.dk && dk <= topDeck(part, decks) && part.dk + 1 < decks;
 
 // A point given before the turn, on the floor.
 export function onFloor({ x, y, r }, [a, b]) {
@@ -47,37 +50,37 @@ export function guard({ t, w, h }) {
   return { rail: [[[from, b], [-a, b], [-a, -b], [a, -b], [a, b], [to, b]]], gate: [[from, b], [to, b]] };
 }
 
-const overlap = (p, q) => Math.abs(p.x - q.x) < (p.w + q.w) / 2 - 0.02 && Math.abs(p.y - q.y) < (p.h + q.h) / 2 - 0.02;
 const decksIn = (layout) => new Map(layout.mods.map((m) => [m.id, E.floorOf(m)]));
 
-// The floor that one way takes on every deck it reaches, in the shape of items, so that others can keep clear of it. land: only somebody stands there.
+// The floor that one way takes on every deck it reaches, in the shape of items, so that others can keep clear of it. land: somebody only stands there.
 export function zonesOf(part, decks) {
   if (part.dk + 1 >= decks) return [];
   return Array.from({ length: topDeck(part, decks) - part.dk + 1 }, (_, k) => k + part.dk).flatMap((dk) => {
-    const zone = { t: 'zone', of: part.id, m: part.m, dk, r: 0 };
+    const zone = { t: 'zone', kind: 'way', of: part.id, m: part.m, dk, r: 0 };
     return [{ ...zone, ...openingOf(part) }, { ...zone, ...landing(part, dk > part.dk), land: true }];
   });
 }
+// The same for the whole structure, walls and doors included. A thing that stands at an angle has its shape in `poly`.
 export function zones(layout, m, dk) {
   if (!layout.structure || !layout.structure.length) return [];
   const floors = decksIn(layout);
-  return layout.structure.flatMap((p) => zonesOf(p, floors.get(p.m).decks)).filter((z) => (m === undefined || z.m === m) && (dk === undefined || z.dk === dk));
+  return [...layout.structure.filter(isWay).flatMap((p) => zonesOf(p, floors.get(p.m).decks)), ...wallZones(layout)].filter((z) => (m === undefined || z.m === m) && (dk === undefined || z.dk === dk));
 }
-// Does this thing stand in a way up? rect: its place on the floor.
+// Does this thing stand in a way up, in a wall or in front of a door? rect: its place on the floor.
 export const inZone = (list, { m, dk }, rect) => list.find((z) => z.m === m && z.dk === dk && overlap(z, rect));
 
-// Ways whose module no longer has a deck above.
-export const lostWays = (layout) => { const floors = decksIn(layout); return (layout.structure || []).filter((p) => p.dk + 1 >= floors.get(p.m).decks); };
+// Ways whose module no longer has a deck above, and walls and doors whose deck is gone.
+export const lostParts = (layout) => { const floors = decksIn(layout); return [...(layout.structure || []).filter((p) => isWay(p) && p.dk + 1 >= floors.get(p.m).decks), ...lostWalls(layout)]; };
 
 // Way id → what is wrong with it.
 export function wayFaults(layout) {
   const found = new Map(), floors = decksIn(layout), all = zones(layout);
-  (layout.structure || []).forEach((p) => {
+  (layout.structure || []).filter(isWay).forEach((p) => {
     const floor = floors.get(p.m), mine = zonesOf(p, floor.decks);
     if (!mine.length) { found.set(p.id, 'has no deck above it'); return; }
     const why = [mine.some((z) => !z.land && !fits(floor, z)) ? 'does not fit on this floor' : mine.some((z) => !fits(floor, z)) && 'has no room for a person at its foot or head',
       p.t === 'spiral' && !floor.round && 'needs a round deck', !floor.round && blocks(floor, mine[0]) && 'blocks the walkway',
-      mine.some((z) => all.some((o) => o.of !== p.id && o.m === z.m && o.dk === z.dk && !(o.land && z.land) && overlap(o, z))) && 'stands in another way up'].filter(Boolean);
+      ...['way', 'wall', 'door'].map((kind) => mine.some((z) => all.some((o) => o.kind === kind && o.of !== p.id && o.m === z.m && o.dk === z.dk && !(o.land && z.land) && overlap(o, z))) && { way: 'stands in another way up', wall: 'stands in a wall', door: 'stands in front of a door' }[kind])].filter(Boolean);
     if (why.length) found.set(p.id, why.join(' and '));
   });
   return found;

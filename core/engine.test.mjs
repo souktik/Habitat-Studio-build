@@ -97,6 +97,26 @@ for (const site of ['pole', 'equator', 'mars']) {
   check(E.deckStep(tower) === 2.7 && Math.abs(E.deckStep(hull('M2', 'rigid', 6, 10, 0)) - 2.4) < 1e-9, 'height between decks');
   check(E.layout({ ...c, design: { ...c.design, shell: 'none' } }).structure.length === 0 && E.layout({ ...c, design: E.emptyDesign() }).structure.length === 0, 'no modules, no structure');
 }
+// Walls and doors: a door follows its wall or its connector through the design file, and only their own mass is added.
+{
+  const mods = [hull('M1', 'rigid', 6, 10, 0, true), hull('M2', 'rigid', 6, 10, 13)], bare = withModules(mods), text = JSON.stringify, reopen = (x) => E.openData(JSON.parse(text(E.saveData(x))));
+  const put = (structure) => ({ ...bare, design: { ...bare.design, design: { ...bare.design.design, structure } } });
+  const parts = [{ id: 'S1', t: 'hinged', m: 'M1', dk: 1, on: 'S2', at: 2, w: 0.9, h: 2, r: 3 }, { id: 'S2', t: 'panel', m: 'M1', dk: 1, x: 1, y: -2, x2: 1, y2: 2 }, { id: 'S3', t: 'waterwall', m: 'M2', dk: 0, x: 0, y: 0, x2: 2, y2: 1 }, { id: 'S4', t: 'hatch', m: 'M1', link: 'M2', w: 1.02, h: 1.52, r: 0 }], c = put(parts), kept = (x) => reopen(put(x)).design.design.structure;
+  check(bare.design.design.links.length === 1, 'the two modules are joined');
+  check(text(E.layout(c).structure) === text(parts) && text(E.editableLayout(c).structure) === text(parts) && text(kept(parts)) === text(parts), `walls and doors are kept: ${text(kept(parts))}`);
+  const extra = parts.reduce((sum, p) => sum + E.structureMass(p, mods.find((m) => m.id === p.m), parts), 0);
+  check(extra > 0.4 && Math.abs(E.mass(c).total - E.mass(bare).total - extra) < 1e-9 && Math.abs(E.cargo(c).by['Interior structure'].t - extra) < 1e-9, `walls and doors add ${extra} t of cargo`);
+  check(Math.abs(E.structureMass(parts[1], mods[0], []) - E.structureMass(parts[1], mods[0], parts) - 9 * 0.9 * 2 / 1000) < 1e-9, 'a wall is lighter by its door');
+  const { max, ...a } = E.simulate(c), { max: _, ...b } = E.simulate(bare);
+  check(text([a, max]) === text([b, _]) && text(E.layoutScore(c)) === text(E.layoutScore(bare)), 'walls and doors change no simulation, dose or score');
+  const gone = kept([{ id: 'S7', t: 'panel', m: 'M9', x: 0, y: 0, x2: 3, y2: 0 }, { id: 'S8', t: 'zip', on: 'S7', at: 1 }, { id: 'S9', t: 'fabric', m: 'M1', x: 0, y: 0, x2: 0.1, y2: 0 }, { t: 'curtain', on: 'S9' }, { t: 'curtain' }, { ...parts[3], link: 'M1' }, { ...parts[3], link: 'M7' }, { t: 'panel', m: 'M1', x: NaN }]);
+  check(text(gone) === '[]', `walls that are too short, and doors without a wall or connector, go: ${text(gone)}`);
+  const wild = kept([{ id: 'x', t: 'panel', m: 'M1', dk: 99, x: -1e9, y: 0, x2: 1e9, y2: 0 }, { id: 'x', t: 'panel', m: 'M2', dk: 0, x: 0, y: 0, x2: 1, y2: 0 }, { t: 'zip', m: 'M2', dk: 3, on: 'x', at: 99, w: 9, h: 0, r: 8 }, parts[3], parts[3]]);
+  check(text(wild) === text([{ id: 'S1', t: 'panel', m: 'M1', dk: 7, x: -20, y: 0, x2: 20, y2: 0 }, { id: 'S2', t: 'zip', m: 'M1', dk: 7, on: 'S1', at: 39.3, w: 1.4, h: 1.2, r: 3 }, { ...parts[3], id: 'S3' }]), `limits of walls and doors: ${text(wild)}`);
+  const apart = { ...c, design: { ...c.design, design: { ...c.design.design, links: [] } } };
+  check(!E.layout(apart).structure.some((p) => p.link) && !reopen(apart).design.design.structure.some((p) => p.link), 'the door at a connector goes with it');
+  check(E.wallHeight(mods[0]) === 2.25 && E.wallHeight({ ...mods[0], o: 'standing' }) === 2.55 && E.wallHeight({ ...mods[0], d: 2.5 }) === 1.95, 'height of a wall');
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');

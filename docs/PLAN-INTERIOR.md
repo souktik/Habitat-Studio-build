@@ -3,7 +3,7 @@ Stairs, ladders, elevators, walls, doors and windows, so that the inside of a ha
 
 ## Stages
 - [x] 1. Moving between decks (pictures in docs/review/interior-1/)
-- [ ] 2. Walls and doors
+- [x] 2. Walls and doors (pictures in docs/review/interior-2/)
 - [ ] 3. Windows, checks and exports
 
 ## Rules for all stages

@@ -1,6 +1,7 @@
 /* Controls and texts inside the frame: buttons, fields, switches, tables, notices, the model tree and the small boxes that open from a button. */
 .iconbtn{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--ctl);height:var(--ctl);padding:0;border:1px solid transparent;border-radius:var(--r-ctl);background:none;transition:background var(--quick)}
 .toolrail .iconbtn{width:32px;height:32px}
+@media (min-width:861px) and (max-height:720px){.toolrail .iconbtn{width:28px;height:28px}}
 .iconbtn:hover:not(:disabled){background:var(--over)}
 .iconbtn:active:not(:disabled){background:var(--down)}
 .iconbtn.on,.views .iconbtn[aria-pressed=true]{border-color:var(--focus);background:var(--select)}

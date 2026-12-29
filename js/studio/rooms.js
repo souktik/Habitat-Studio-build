@@ -3,16 +3,17 @@ import * as E from '../../core/engine.js';
 import { edit } from './edit.js';
 import { snap } from './shapes.js';
 import { standing } from '../library/units.js';
+import { overlap } from './polys.js';
+import { wallFaults } from './walls.js';
 import { inZone, wayFaults, zones } from './ways.js';
 import { LEAST, alone, blocks, faults, fits, rectOf, setSize, sizeOf } from './sizes.js';
 
 export const MOST_ITEMS = 500; // a design file keeps 500 items
-const overlapRect = (a, c) => Math.abs(a.x - c.x) < (a.w + c.w) / 2 - 0.02 && Math.abs(a.y - c.y) < (a.h + c.h) / 2 - 0.02;
 
-// First free spot for one item on a deck: clear of others, of the ways between decks and of the walkway if it can be. From v2. others: items, and what zones() gives. what: a kind, or an item like it. strict: null if there is no such spot.
+// First free spot for one item on a deck: clear of others, of ways between decks, walls and doors, and of the walkway if it can be. From v2. others: items, and what zones() gives. what: a kind, or an item like it. strict: null if there is no such spot.
 export function spotFor(f, others, what, strict) {
   const like = what.t ? what : { t: what };
-  return alone(like, () => search(f, others.filter((o) => (like.t === 'shelter' ? o.t === 'zone' : o.t !== 'shelter')).map(rectOf), like, strict ? 1 : 3)) || (strict ? null : { x: 0, y: 0, r: 0, free: false });
+  return alone(like, () => search(f, others.filter((o) => (like.t === 'shelter' ? o.t === 'zone' : o.t !== 'shelter')).map((o) => (o.poly ? o : rectOf(o))), like, strict ? 1 : 3)) || (strict ? null : { x: 0, y: 0, r: 0, free: false });
 }
 function search(f, others, like, passes) {
   const { t } = like;
@@ -22,7 +23,7 @@ function search(f, others, like, passes) {
         for (let x = -f.L / 2; x <= f.L / 2; x += 0.1) {
           const q = { ...like, r, x: snap(x, 0.1), y: snap(y, 0.1) };
           if (!E.fitsFloor(f, q)) continue;
-          if (pass < 2 && others.some((o) => overlapRect(rectOf(q), o))) continue;
+          if (pass < 2 && others.some((o) => overlap(rectOf(q), o))) continue;
           if (pass < 1 && t !== 'shelter' && E.inWalkway(f, q)) continue;
           return { x: q.x, y: q.y, r: r, free: pass === 0 };
         }
@@ -141,15 +142,15 @@ export function lostItems({ mods, items }) {
   return items.filter((i) => !(i.dk < decks.get(i.m)));
 }
 
-// Id of an item, a library part or a way between decks → what is wrong with it. `items` and `structure` replace the ones in the design, to look at a move before it is made.
+// Id of an item, a library part or a part of the structure → what is wrong with it. `items` and `structure` replace the ones in the design, to look at a move before it is made.
 export function problems(c, items = standing(E.layout(c)), structure = E.layout(c).structure) {
   if (!c.design.design || !(items.length + structure.length)) return new Map();
-  const layout = { ...E.layout(c), structure }, found = wayFaults(layout), taken = zones(layout);
+  const layout = { ...E.layout(c), structure }, taken = zones(layout), found = new Map([...wayFaults(layout), ...wallFaults(layout, taken)]);
   const bad = items.length ? faults(c, items) : {}; // goes by place in the list
   const floors = new Map(layout.mods.map((m) => [m.id, E.floorOf(m)]));
   items.forEach((item, i) => {
     const zone = inZone(taken, item, rectOf(item));
-    const why = [bad[i] === 'out' && 'does not fit on this floor', bad[i] === 'over' && 'overlaps another item', zone && (zone.land ? 'stands at the foot or head of a way between decks' : 'stands in a way between decks'),
+    const why = [bad[i] === 'out' && 'does not fit on this floor', bad[i] === 'over' && 'overlaps another item', zone && (zone.kind === 'wall' ? 'stands in a wall' : zone.kind === 'door' ? 'stands in front of a door' : zone.land ? 'stands at the foot or head of a way between decks' : 'stands in a way between decks'),
       item.t !== 'shelter' && floors.has(item.m) && blocks(floors.get(item.m), item) && 'blocks the walkway'].filter(Boolean);
     if (why.length) found.set(item.id, why.join(' and '));
   });

@@ -3,7 +3,9 @@ import * as E from '../../core/engine.js';
 import { Box3, Group, Vector3 } from 'three';
 import { DECK_FRAME, buildDeck } from './interior.js';
 import { rectOf } from '../studio/sizes.js';
+import { isWall, wallZone } from '../studio/walls.js';
 import { openingOf, reaches } from '../studio/ways.js';
+import { builtNodes, dropNodes } from './walls.js';
 
 const HEAD = 2.1, FAINT = 0.16; // metres shown above the highest floor; how strong the things are that stand in front of a way
 
@@ -23,20 +25,31 @@ function fade(node, copies) {
   node.traverse((x) => { if (x.isMesh) { x.material = Array.isArray(x.material) ? x.material.map(faint) : faint(x.material); x.castShadow = false; } });
 }
 
-// deck: { mod, floor, items, ways }: everything in the module. Returns the same as buildDeck.
-export function buildStack({ mod, floor, items, ways }, light) {
+// deck: { mod, floor, items, ways, gates, built, open }: everything in the module. Returns the same as buildDeck.
+export function buildStack({ mod, floor, items, ways, gates = [], built = [], open }, light) {
   const step = E.deckStep(mod), group = new Group(), labels = [], tall = step * (floor.decks - 1) + HEAD, { around } = stackFrame({ floor, ways }), copies = new Map(), a = around * Math.PI / 180;
+  const partsOf = (dk, list) => { const mine = gates.filter((g) => g.dk === dk); return { mod, open, gates: mine, built: list.filter((p) => (p.link ? mine.some((g) => g.link === p.link) : p.dk === dk)) }; };
+  // Walls that hide a way are faint too, with the doors in them.
+  const raise = (nodes, dk, list) => {
+    const here = ways.filter((p) => reaches(p, dk, floor.decks)), hiding = inFront(list.filter((p) => isWall(p) && p.dk === dk).map((p) => ({ ...wallZone(p), id: p.id })), here, around);
+    nodes.forEach((x) => { const { key } = x.userData, part = list.find((p) => p.id === key); x.position.y += dk * step; if (hiding.includes(key) || (part && hiding.includes(part.on))) fade(x, copies); group.add(x); });
+    return nodes;
+  };
+  const wallsOf = (list) => Array.from({ length: floor.decks }, (_, dk) => raise(builtNodes(partsOf(dk, list)), dk, list)).flat();
   const decks = Array.from({ length: floor.decks }, (_, dk) => {
-    const here = ways.filter((p) => reaches(p, dk, floor.decks)), hiding = inFront(items.filter((i) => i.dk === dk), here, around), one = buildDeck({ mod, dk, floor, items: items.filter((i) => i.dk === dk), ways: here, stacked: true, rider: true }, light);
+    const here = ways.filter((p) => reaches(p, dk, floor.decks)), hiding = inFront(items.filter((i) => i.dk === dk), here, around), one = buildDeck({ mod, dk, floor, items: items.filter((i) => i.dk === dk), ways: here, ...(gates.some((g) => g.dk === dk) ? { gates: gates.filter((g) => g.dk === dk), built: built.filter((p) => p.link) } : {}), stacked: true, rider: true }, light);
+    dropNodes(one.group.children.filter((x) => x.userData.built)); // they come below, all together
     [...one.group.children].forEach((x) => { x.position.y += dk * step; if (hiding.includes(x.userData.key)) fade(x, copies); group.add(x); }); // straight into the picture, so that each thing can be pressed and marked
     return one;
   });
+  let walls = wallsOf(built);
   // Only the decks have names here: the names of all items would cover the ways.
   const left = [Math.sin(a) * floor.L / 2, floor.round ? -Math.cos(a) * floor.L / 2 : Math.sin(a) * floor.W / 2]; // the left edge of the picture
   decks.forEach((_, dk) => labels.push({ at: new Vector3(left[0], dk * step + 0.3, -left[1]), text: `Deck ${dk + 1}`, main: true }));
   return {
     group, labels, solids: [], crowded: true, reach: Math.hypot(floor.L, floor.W, tall) / 2,
     extent: new Box3(new Vector3(-floor.L / 2, 0, -floor.W / 2), new Vector3(floor.L / 2, tall, floor.W / 2)),
-    move: () => false
+    move: () => false,
+    rebuild(structure) { const now = new Map(structure.map((p) => [p.id, p])); dropNodes(walls); walls = wallsOf(built.map((p) => now.get(p.id) || p)); }
   };
 }
