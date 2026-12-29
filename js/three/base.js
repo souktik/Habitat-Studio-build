@@ -4,8 +4,10 @@ import { Box3, BoxGeometry, Group, Vector3 } from 'three';
 import { bankOf, footprint } from '../library/units.js';
 import { bank, box, model } from './models.js';
 import { PAINT, connector, mesh, steps, suit } from './parts.js';
-import { KIT, axisHeight, insideHull, shell, topOf } from './shell.js';
+import { KIT, axisHeight, holesOf, insideHull, shell, topOf } from './shell.js';
 import { heap } from './cover.js';
+import { OUT_AT, doorAngle, linkAngles } from '../studio/hull.js';
+import { isWindow } from '../studio/windows.js';
 import { insides } from './section.js';
 import { WORLD, makeWorld } from './world.js';
 
@@ -28,7 +30,7 @@ export function needed(c) {
 // Two bases with the same text look the same, so nothing has to be built again.
 export function looks(c, soil) {
   const { plan, outside } = parts(c), { exit, cover, mobile } = c.design;
-  return JSON.stringify([c.site, soil, exit, cover, mobile, plan.mods, plan.links, plan.hatches, outside]);
+  return JSON.stringify([c.site, soil, exit, cover, mobile, plan.mods, plan.links, plan.hatches, plan.structure.filter(isWindow), outside]);
 }
 
 export const hasSoil = (c) => c.design.cover > 0 && !c.design.mobile && E.layout(c).mods.some((m) => !m.mob && m.type !== 'airlock');
@@ -54,20 +56,6 @@ function outsideItem(e, site) {
   else if (e.kind === 'comms') out.rotation.y = WORLD[site].earth[0] * RAD;
   else out.rotation.y = TURN[e.kind] || 0;
   return out;
-}
-
-// Directions, in degrees and seen from the module itself, in which its connectors leave.
-const linkAngles = (plan, i) => plan.links.filter(([a, b]) => a === i || b === i).map(([a, b]) => {
-  const m = plan.mods[i], o = plan.mods[a === i ? b : a];
-  return Math.atan2(o.y - m.y, o.x - m.x) / RAD - m.a;
-});
-const gap = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-
-// Which way a module's way out points (degrees, seen from the module): away from connectors, and to the sunny front if it can.
-function doorAngle(plan, i) {
-  const m = plan.mods[i], busy = linkAngles(plan, i), choices = m.o === 'standing' ? [0, 90, 180, 270] : m.type === 'airlock' ? [0, 180] : [90, 270];
-  const cost = (a) => (busy.some((b) => gap(a, b) < 50) ? 10 : 0) + gap(a + m.a, 270) / 180;
-  return choices.reduce((best, a) => (cost(a) < cost(best) - 1e-6 ? a : best));
 }
 
 // The way out, going along +Z from the hull at the origin. H: height of the module's axis.
@@ -123,20 +111,20 @@ export function buildBase(c, soil, ground) {
 
   mods.forEach((m, i) => {
     const open = hatches.includes(i), angle = open ? doorAngle(plan, i) : 0, upright = m.o === 'standing', side = angle === 270 ? 1 : -1; // 270 is the module's +Z side
-    const place = new Group(), H = axisHeight(m), sacks = thick && !m.mob && m.type !== 'airlock', body = shell(m, open && !upright ? side : 0, !!sacks);
+    const place = new Group(), H = axisHeight(m), sacks = thick && !m.mob && m.type !== 'airlock', wins = { list: plan.structure.filter((p) => isWindow(p) && p.m === m.id), turn: upright ? angle * RAD : 0, soil: sacks ? thick / 100 : 0 }, body = shell(m, open && !upright ? side : 0, !!sacks, wins);
     place.position.set(m.x, 0, -m.y);
     place.rotation.y = (m.a + (upright ? angle : 0)) * RAD;
     body.userData.fn = 'shell';
     Object.assign(place.userData, { step: 'mod' + i, mod: m, key: m.id });
     place.add(body);
     if (sacks) {
-      const gaps = linkAngles(plan, i).map((a) => ({ angle: (a - (upright ? angle : 0)) * RAD })), cover = heap(m, thick, open ? [...gaps, { door: true, angle: upright ? 0 : angle * RAD, x: m.len * 0.3 }] : gaps, ground);
+      const gaps = linkAngles(plan, i).map((a) => ({ angle: (a - (upright ? angle : 0)) * RAD })), cover = heap(m, thick, open ? [...gaps, { door: true, angle: upright ? 0 : angle * RAD, x: m.len * OUT_AT }] : gaps, ground, holesOf(m, wins));
       Object.assign(cover.userData, { fn: 'rad', step: 'cover' });
       place.add(cover);
     }
     if (open) {
       const bare = m.type === 'airlock', { node, long } = wayOut(design.exit, H, bare), at = new Vector3();
-      if (upright) at.set(m.d / 2, 0, 0); else if (bare) at.set((angle ? -1 : 1) * m.len / 2, 0, 0); else at.set(m.len * 0.3, 0, side * m.d / 2);
+      if (upright) at.set(m.d / 2, 0, 0); else if (bare) at.set((angle ? -1 : 1) * m.len / 2, 0, 0); else at.set(m.len * OUT_AT, 0, side * m.d / 2);
       node.position.copy(at);
       node.rotation.y = upright ? Math.PI / 2 : bare ? (angle ? -Math.PI / 2 : Math.PI / 2) : side > 0 ? 0 : Math.PI;
       Object.assign(node.userData, { fn: 'exit', step: hatches.indexOf(i) ? 'exit1' : 'exit0' });

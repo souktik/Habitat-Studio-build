@@ -87,10 +87,10 @@ function along(wall, other) {
   return p[1] < 0.05 && q[1] < 0.05 && Math.min(a.len, Math.max(p[0], q[0])) - Math.max(0, Math.min(p[0], q[0])) > 0.1;
 }
 
-// Walls and doors on a deck that is no longer there.
+// Walls, doors and windows on a deck that is no longer there.
 export function lostWalls(layout) {
   const decks = new Map(layout.mods.map((m) => [m.id, E.floorOf(m).decks]));
-  return (layout.structure || []).filter((p) => (isWall(p) && p.dk >= decks.get(p.m)) || (isDoor(p) && (p.link ? !decks.get(p.m) : p.dk >= decks.get(p.m))));
+  return (layout.structure || []).filter((p) => ((isWall(p) || partKind(p).is === 'window') && p.dk >= decks.get(p.m)) || (isDoor(p) && (p.link ? !decks.get(p.m) : p.dk >= decks.get(p.m))));
 }
 
 // Id of a wall or door → what is wrong with it. all: what zones() gives for this layout.

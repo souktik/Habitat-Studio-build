@@ -1,6 +1,8 @@
 // The timetable of the build film: its scenes, when every part goes up, and the words. Only engine questions, no drawing.
 import * as E from '../../core/engine.js';
 import { fittings } from '../library/units.js';
+import { deckOf, gatesOf } from '../studio/walls.js';
+import { isWay, reaches } from '../studio/ways.js';
 
 export const SECONDS = 40, FPS = 30, FRAMES = SECONDS * FPS;
 // How long each scene lasts next to the others. A base without soil, for example, skips that scene and the rest share its time.
@@ -18,15 +20,15 @@ function sceneOf(key) {
   return { cover: 'soil', crew: '', fit: '' }[key] ?? 'gear';
 }
 
-// The deck to look into: the one with the most things in it. In a lying module the top deck comes first: the round hull is too narrow lower down. If nothing is placed yet, the engine's own arrangement is shown.
-function deckToShow(c, { mods }) {
-  const { own, items: all } = fittings(c);
+// The deck to look into: one with walls, doors or windows first, then the one with the most things in it. In a lying module the top deck comes first: the round hull is too narrow lower down. If nothing is placed yet, the engine's own arrangement is shown.
+function deckToShow(c, layout) {
+  const { mods, structure } = layout, { own, items: all } = fittings(c);
   let best = null;
-  const better = (a, b) => (a.items.length > 0) - (b.items.length > 0) || a.top - b.top || a.items.length - b.items.length;
+  const better = (a, b) => (a.items.length > 0) - (b.items.length > 0) || (a.built.length > 0) - (b.built.length > 0) || a.top - b.top || a.items.length - b.items.length;
   mods.forEach((mod) => {
-    const floor = E.floorOf(mod);
+    const floor = E.floorOf(mod), gates = gatesOf(layout, mod), mine = structure.filter((p) => p.m === mod.id);
     for (let dk = 0; dk < floor.decks; dk += 1) {
-      const one = { mod, dk, floor, own, top: mod.o === 'standing' || dk === floor.decks - 1, items: all.filter((i) => i.m === mod.id && i.dk === dk) };
+      const one = { mod, dk, floor, own, top: mod.o === 'standing' || dk === floor.decks - 1, items: all.filter((i) => i.m === mod.id && i.dk === dk), ways: mine.filter((p) => reaches(p, dk, floor.decks)), gates: gates.filter((g) => g.dk === dk), built: mine.filter((p) => !isWay(p) && deckOf(layout, p) === dk) };
       if (!best || better(one, best) > 0) best = one;
     }
   });

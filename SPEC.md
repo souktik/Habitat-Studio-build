@@ -10,7 +10,7 @@ A browser tool for mission designers and space architects to design a Moon or Ma
 2. Build, six views:
    - Systems: the 12 functions with their status in a list, the base in 3D, the choices of one function in the inspector, and a short lesson the first time a part is added.
    - Site plan: add, drag, turn, resize and connect pressure shells; make them mobile; move outside items.
-   - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; ladders, stairs and elevators between decks, with their openings; walls, and doors in walls and at connectors; all decks of a module in 3D; layout score; Arrange all.
+   - Interior: the floor plan of one deck beside the same deck in 3D; add, drag and turn items; ladders, stairs and elevators between decks, with their openings; walls, doors in walls and at connectors, windows in the hull; the checks "Can people live in it?"; all decks of a module in 3D; layout score; Arrange all.
    - 3D view: the whole base on its site.
    - Component library: 62 technologies as tiles, search and a menu of kinds; each tile shows its model; the model beside a person 1.8 m tall, sizes, sources and "Add to my base" in the inspector. Modules and airlocks join the base as modules; air, water, tank, food, plant and spacesuit parts stand on a deck; landers are parked on the site; everything else stands outside. Except for modules and airlocks they add only mass (landers not even that), and the inspector says so.
    - Air and water loop: the diagram, with what is lost and what must be resupplied.

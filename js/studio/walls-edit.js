@@ -1,7 +1,8 @@
-// Every change to walls and doors. Each one goes through edit(), so Undo works.
+// Every change to walls, doors and windows. Each one goes through edit(), so Undo works.
 import * as E from '../../core/engine.js';
 import { edit } from './edit.js';
 import { heldAt, isWall, longWall, partKind, swings, turnedWall, withPart } from './walls.js';
+import { across, isWindow, onEdge, settledIn, sizedWindow } from './windows.js';
 import { MOST_PARTS, freshId } from './ways-edit.js';
 
 const modOf = (layout, part) => layout.mods.find((m) => m.id === part.m);
@@ -20,7 +21,7 @@ const change = (app, id, fn) => edit(app, (layout) => { layout.structure = withP
 
 export const setPart = (app, part) => change(app, part.id, () => part);
 // Another kind of wall in the same place, or another kind of door with its own usual size.
-export const changeType = (app, id, t) => change(app, id, (p, layout) => (isWall(p) ? { ...p, t } : sized(layout, { ...p, t }, E.STRUCTURE[t].w, E.STRUCTURE[t].h)));
+export const changeType = (app, id, t) => change(app, id, (p, layout) => (isWindow(p) ? settledIn(modOf(layout, p), { ...p, t, w: E.STRUCTURE[t].w, h: E.STRUCTURE[t].h }) : isWall(p) ? { ...p, t } : sized(layout, { ...p, t }, E.STRUCTURE[t].w, E.STRUCTURE[t].h)));
 
 // A door never gets wider than its wall or taller than the deck.
 export const tallest = (mod, t) => Math.min(E.STRUCTURE[t].high[1], E.wallHeight(mod));
@@ -32,9 +33,13 @@ export const sizeDoor = (app, id, w, h) => change(app, id, (p, layout) => sized(
 export const placeDoor = (app, id, at) => change(app, id, (p, layout) => ({ ...p, at: heldAt(layout.structure.find((w) => w.id === p.on), at, p.w) }));
 export const lengthen = (app, id, len) => change(app, id, (p, layout) => longWall(E.floorOf(modOf(layout, p)), p, len));
 
-// A wall turns by a quarter. A door that swings goes through its four ways to open, a sliding one changes its side, and the others have only one way.
+export const sizeWindow = (app, id, w, h) => change(app, id, (p, layout) => settledIn(modOf(layout, p), sizedWindow(p, w, h)));
+// at: [x, y] on the floor plan. up: height of its middle above the floor, or nothing if it stays.
+export const placeWindow = (app, id, at, up) => change(app, id, (p, layout) => ({ ...onEdge(modOf(layout, p), p, at, (v) => v), ...(up === undefined ? {} : { up: limit(up, 0.3, 2.4) }) }));
+
+// A window goes to the other side of the module. A wall turns by a quarter. A door that swings goes through its four ways to open, a sliding one changes its side, and the others have only one way.
 export const nextTurn = (door) => (swings(door) ? (door.link ? (door.r & 1) ^ 1 : (door.r + 1) % 4) : door.t === 'sliding' ? door.r ^ 1 : door.r);
-export const turnPart = (app, id) => change(app, id, (p, layout) => (isWall(p) ? turnedWall(E.floorOf(modOf(layout, p)), p) : { ...p, r: nextTurn(p) }));
+export const turnPart = (app, id) => change(app, id, (p, layout) => (isWindow(p) ? across(modOf(layout, p), p) : isWall(p) ? turnedWall(E.floorOf(modOf(layout, p)), p) : { ...p, r: nextTurn(p) }));
 
 // The kind of door at a connector: a key of E.STRUCTURE, or '' for an open doorway. before(id or null) as above.
 export function setGate(app, m, link, t, before = () => {}) {

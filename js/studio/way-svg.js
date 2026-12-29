@@ -2,18 +2,19 @@
 import { s } from '../dom.js';
 import { guard, kindOfWay, landing, openingOf, topDeck } from './ways.js';
 
-const n = (v) => +v.toFixed(3), line = (points) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(-y)}`).join('');
+const n = (v) => +v.toFixed(3);
+export const line = (points) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(-y)}`).join('');
 export const treadsOf = (part, step) => Math.max(8, Math.round(step / 0.2)); // steps of 0.2 m
 
 // The lines of the thing itself, before it is turned.
-function body({ t, w, h }, steps) {
+export function body({ t, w, h }, steps) {
   const a = w / 2, b = h / 2;
   if (t === 'ladder') { const at = -a + 0.12, half = Math.min(b - 0.08, 0.24); return `M${n(at - 0.06)} ${n(-half)}V${n(half)}M${n(at + 0.06)} ${n(-half)}V${n(half)}` + [-1, -0.5, 0, 0.5, 1].map((k) => `M${n(at - 0.06)} ${n(k * half)}h0.12`).join(''); }
   if (t === 'stair') return Array.from({ length: steps - 1 }, (_, i) => `M${n(-a + w * (i + 1) / steps)} ${n(-b)}v${n(h)}`).join('');
   if (t === 'spiral') return Array.from({ length: steps }, (_, i) => { const k = Math.PI / 2 + 2 * Math.PI * i / steps; return `M${n(Math.cos(k) * 0.1)} ${n(-Math.sin(k) * 0.1)}L${n(Math.cos(k) * a)} ${n(-Math.sin(k) * a)}`; }).join('') + 'M0.1 0a0.1 0.1 0 1 0 -0.2 0a0.1 0.1 0 1 0 0.2 0';
   return `M${n(-a)} ${n(-b)}L${n(a)} ${n(b)}M${n(-a)} ${n(b)}L${n(a)} ${n(-b)}`;
 }
-const outline = ({ t, w, h }) => (t === 'spiral' ? { d: `M${n(w / 2)} 0a${n(w / 2)} ${n(w / 2)} 0 1 0 ${n(-w)} 0a${n(w / 2)} ${n(w / 2)} 0 1 0 ${n(w)} 0Z` } : { d: `M${n(-w / 2)} ${n(-h / 2)}h${n(w)}v${n(h)}h${n(-w)}Z` });
+export const outline = ({ t, w, h }) => (t === 'spiral' ? { d: `M${n(w / 2)} 0a${n(w / 2)} ${n(w / 2)} 0 1 0 ${n(-w)} 0a${n(w / 2)} ${n(w / 2)} 0 1 0 ${n(w)} 0Z` } : { d: `M${n(-w / 2)} ${n(-h / 2)}h${n(w)}v${n(h)}h${n(-w)}Z` });
 // An arrow in the direction of walking: up a stair, or onto the others.
 function arrow({ t, w, h }, up) {
   const [from, to] = t === 'stair' ? [[w / 2 - 0.15, 0], [-w / 2 + 0.15, 0]] : [[t === 'ladder' ? -w / 2 + 0.4 : 0, h / 2 + 0.1], [t === 'ladder' ? -w / 2 + 0.4 : 0, 0.12]], [p, q] = up ? [from, to] : [to, from];

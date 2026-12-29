@@ -1,6 +1,7 @@
 // The soil cover of a module that stays put: sacks of local soil laid in courses round the hull, as thick as the engine's soil cover, with loose soil at their foot.
 // They leave the two ends, the way out and every connector free.
 import { BufferAttribute, BufferGeometry, Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { cutHoles } from './cut.js';
 import { finish } from './finish.js';
 import { isFine } from './models.js';
 import { axisHeight, lengths, topOf } from './shell.js';
@@ -77,7 +78,8 @@ function arch(s, R, H) {
   return [Math.cos(a) * R, H + Math.sin(a) * R, a];
 }
 
-function lyingCover(m, thick, gaps, soil) {
+// clear(place): false for a sack that would cover a window.
+function lyingCover(m, thick, gaps, soil, clear) {
   const H = axisHeight(m), { body, middle } = lengths(m), r = m.d / 2, R = r + Math.max(thick, LEAST), deep = Math.min(MOST, Math.max(LEAST, thick)), x0 = middle - body / 2 + 0.12, long = body - 0.24, out = new Group(), places = [];
   // Where a way out or a connector goes through the side: [place along the module, side, half width, top].
   const holes = gaps.map(({ angle, door, x }) => {
@@ -95,7 +97,7 @@ function lyingCover(m, thick, gaps, soil) {
       if (isFree(x, y, z, wide * 0.4)) places.push({ at: new Vector3(x, y, z), along: new Vector3(1, 0, 0), out: new Vector3(0, Math.sin(a), Math.cos(a)), long: wide, tall, deep });
     }
   }
-  out.add(laid(places, soil));
+  out.add(laid(places.filter(clear), soil));
   // The fill behind the sacks: an outer and an inner skin and the two ends.
   const outer = R - deep * 0.32, inner = r + 0.02, full = (q) => H * 2 + Math.PI * q, open = (x, y, z) => !isFree(x, y, z), skin = (q, back) => (u, v) => { const [z, y] = arch((back ? 1 - v : v) * full(q), q, H); return [x0 + u * long, y, z]; };
   const end = (x, back) => (u, v) => { const [z, y] = arch((back ? 1 - v : v) * full(outer + (inner - outer) * u), outer + (inner - outer) * u, H); return [x, y, z]; };
@@ -111,7 +113,7 @@ function lyingCover(m, thick, gaps, soil) {
 }
 
 // Round a module on its end: a round wall up to the top of the body, then rings over the cap. The way out is at +X.
-function standingCover(m, thick, gaps, soil) {
+function standingCover(m, thick, gaps, soil, clear) {
   const r = m.d / 2, R = r + Math.max(thick, LEAST), deep = Math.min(MOST, Math.max(LEAST, thick)), mid = R - deep / 2, { fore } = lengths(m), wall = topOf(m) - fore, H = axisHeight(m), places = [], out = new Group();
   const holes = gaps.map(({ angle, door }) => { const [half, above] = door ? DOOR : JOINT; return { a: angle, half: Math.asin(Math.min(0.9, half / R)), top: H + above }; });
   const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), isFree = (a, y, more = 0) => !holes.some((hole) => off(a, hole.a) < hole.half + more && y < hole.top + more * 2);
@@ -123,7 +125,7 @@ function standingCover(m, thick, gaps, soil) {
     const a = (j + 0.5) / rings * Math.PI / 2, q = mid * Math.cos(a), lean = Math.atan2(Math.sin(a) / high, Math.cos(a) / mid);
     ring(wall + high * Math.sin(a), q, lean, HIGH * 1.12, Math.max(3, Math.round(Math.PI * 2 * q / LONG)), j % 2 / 2);
   }
-  out.add(laid(places, soil));
+  out.add(laid(places.filter(clear), soil));
   const q = R - deep * 0.32, dome = fore + Math.max(thick, LEAST) - deep * 0.5, turned = (u) => u * Math.PI * 2, open = (x, y, z) => !isFree(Math.atan2(-z, x), y);
   out.add(solid(sheet(72, 30, (u, v) => { const a = turned(u); return [Math.cos(a) * q, (1 - v) * wall, -Math.sin(a) * q]; }, open), soil));
   out.add(solid(sheet(72, 12, (u, v) => { const a = turned(u), b = (1 - v) * Math.PI / 2; return [Math.cos(a) * Math.cos(b) * q, wall + dome * Math.sin(b), -Math.sin(a) * Math.cos(b) * q]; }), soil));
@@ -134,5 +136,12 @@ function standingCover(m, thick, gaps, soil) {
   return out;
 }
 
-// cm: thickness. gaps: [{ angle (radians, on the plan, seen from the module), door, x (place of a way out along the module) }]. soil: the material of the ground.
-export const heap = (m, cm, gaps, soil) => (m.o === 'standing' ? standingCover : lyingCover)(m, cm / 100, gaps, soil);
+// Is a sack in the way of a window? spot: { at, long, tall }. hole: from windows.js, holesOf.
+const shades = ({ at, long, tall }, hole) => { const p = at.clone().applyMatrix4(hole.back); return p.z > -0.3 && Math.abs(p.x) < hole.w / 2 + long * 0.42 && Math.abs(p.y) < hole.h / 2 + tall * 0.42; };
+
+// cm: thickness. gaps: [{ angle (radians, on the plan, seen from the module), door, x (place of a way out along the module) }]. soil: the material of the ground. holes: windows, which stay clear.
+export function heap(m, cm, gaps, soil, holes = []) {
+  const out = (m.o === 'standing' ? standingCover : lyingCover)(m, cm / 100, gaps, soil, (place) => !holes.some((hole) => shades(place, hole)));
+  cutHoles(out, holes); // the fill behind the sacks
+  return out;
+}

@@ -11,7 +11,7 @@ import { gatesOf } from '../studio/walls.js';
 import { isWay, openingOf, reaches } from '../studio/ways.js';
 
 const WIDE = 0.07, SLAB = 0.12, INK = new MeshBasicMaterial({ color: '#1F5FBF', side: DoubleSide, toneMapped: false, fog: false }), DECK = new MeshStandardMaterial({ color: '#C9D3DC', roughness: 0.8 }); // metres
-const SMALL = /^(webbing|rail|steel|rubber|door|glass)$/; // parts of a hull that are too thin for a cut edge of their own
+const SMALL = /^(webbing|rail|steel|rubber|door|glass|lining)$/; // parts of a hull that are too thin for a cut edge of their own
 INK.userData.keep = DECK.userData.keep = true;
 
 // What stands inside the modules. Without items of your own it is the engine's arrangement, as in the build film.

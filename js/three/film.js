@@ -82,7 +82,8 @@ function cast(group, parts, reach) {
 
 // ---------- the look inside ----------
 // A flat cut through one module sinks from above its roof to just over the deck. Returns { open(k), box }.
-function opening(group, { mod, dk, floor, items }) {
+function opening(group, inside) {
+  const { mod, dk, floor } = inside;
   const place = group.children.find((x) => x.userData.mod === mod || (x.userData.mod && x.userData.mod.id === mod.id)), H = axisHeight(mod), copies = new Map(), cut = new Plane(new Vector3(0, -1, 0), 1e4);
   // Floor heights from v2's deckFloor.
   const y = mod.o === 'standing' ? H - mod.d / 2 + 0.3 + dk * 2.7 : mod.d >= 5.5 ? H - mod.d * 0.36 + dk * mod.d * 0.4 : H - mod.d * 0.34, top = new Box3().setFromObject(place).max.y + 0.2;
@@ -95,7 +96,7 @@ function opening(group, { mod, dk, floor, items }) {
     }
     x.material = copies.get(x.material);
   });
-  const { group: deck } = buildDeck({ floor, items }), lamp = new PointLight('#FFF0DA', 0, 16, 1.6), holder = new Group().add(deck, lamp), long = mod.o === 'standing' ? 0 : floor.L * 0.22;
+  const { group: deck } = buildDeck(inside), lamp = new PointLight('#FFF0DA', 0, 16, 1.6), holder = new Group().add(deck, lamp), long = mod.o === 'standing' ? 0 : floor.L * 0.22;
   lamp.position.set(-long, 3.4, 0.3);
   holder.position.set(place.position.x, y, place.position.z);
   holder.rotation.y = mod.a * Math.PI / 180;

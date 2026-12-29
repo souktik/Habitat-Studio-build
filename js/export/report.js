@@ -4,6 +4,12 @@ import * as E from '../../core/engine.js';
 import { NAME, SIGNED } from '../brand.js';
 import { reviewLimit } from '../source.js';
 import { lostItems, problems } from '../studio/rooms.js';
+import { outsideDoor } from '../studio/hull.js';
+import { LIMITS, living } from '../studio/living.js';
+import { partList } from '../studio/part-list.js';
+import { deckOf, gatesOf } from '../studio/walls.js';
+import { isWay, reaches } from '../studio/ways.js';
+import { WEAK } from '../studio/windows.js';
 import * as sizes from '../studio/sizes.js';
 import { eventsOff, withoutEvents } from './post-picture.js';
 import { SHARP, jpegOf, pages, pdfBytes } from './pdf-pages.js';
@@ -69,6 +75,7 @@ export function reportBlocks(app, cover) {
     head('Site plan (squares are 5 m)', site.h);
     show(site);
     decks(c, layout, { add, show, head });
+    inside(c, { add, head, tag });
   }
 
   const score = sizes.layoutScore(c);
@@ -103,13 +110,14 @@ export function reportBlocks(app, cover) {
 
 // The floor plan of every deck: one across the page if something stands on it, empty ones in pairs.
 function decks(c, layout, { add, show, head }) {
-  const { mods, items: own } = layout, items = standing(layout), wrong = problems(c), rows = [];
+  const { mods, structure, items: own } = layout, items = standing(layout), wrong = problems(c), rows = [], bare = (deck) => !deck.items.length && !deck.parts.length;
   mods.forEach((m) => {
     const floor = E.floorOf(m);
     for (let dk = 0; dk < floor.decks; dk += 1) {
-      const deck = { title: `${m.id}${floor.decks > 1 ? `, deck ${dk + 1} of ${floor.decks}` : ''}, ${floor.L.toFixed(1)} × ${floor.W.toFixed(1)} m`, floor, items: items.filter((i) => i.m === m.id && i.dk === dk) };
+      const on = (p) => p.m === m.id && (isWay(p) ? reaches(p, dk, floor.decks) : deckOf(layout, p) === dk), out = outsideDoor(layout, m);
+      const deck = { mod: m, dk, step: E.deckStep(m), parts: structure.filter(on), gates: gatesOf(layout, m).filter((g) => g.dk === dk), out: out && out.dk === dk ? out : null, title: `${m.id}${floor.decks > 1 ? `, deck ${dk + 1} of ${floor.decks}` : ''}, ${floor.L.toFixed(1)} × ${floor.W.toFixed(1)} m`, floor, items: items.filter((i) => i.m === m.id && i.dk === dk) };
       const last = rows[rows.length - 1];
-      if (!deck.items.length && last && last.length === 1 && !last[0].items.length) last.push(deck); else rows.push([deck]);
+      if (bare(deck) && last && last.length === 1 && bare(last[0])) last.push(deck); else rows.push([deck]);
     }
   });
   rows.forEach((row, i) => {
@@ -117,13 +125,28 @@ function decks(c, layout, { add, show, head }) {
     if (!i) head('Floor plans (squares are 1 m)', plan.h + 40);
     show(plan);
     if (here.length) add('text', `On this deck: ${[...new Set(names)].map((x) => { const many = names.filter((y) => y === x).length; return (many > 1 ? `${many} × ` : '') + x; }).join(', ')}.`);
-    const bad = here.filter((x) => wrong.has(x.id)).map((x) => `${kindOf(x).name} ${wrong.get(x.id)}`);
+    const bad = [...here, ...row[0].parts].filter((x) => wrong.has(x.id)).map((x) => `${(E.STRUCTURE[x.t] || kindOf(x)).name} ${wrong.get(x.id)}`);
     if (bad.length) add('text', `Outlined in red: ${bad.join('; ')}.`);
   });
   if (!own.length) add('note', 'To fill the decks, press Arrange all in Build > Interior.');
   const lost = lostItems({ mods, items: own }).length, unplaced = onDecks(layout).lost.length;
   if (lost) add('text', `${lost} ${lost === 1 ? 'item stands' : 'items stand'} on a deck that is no longer there.`);
   if (unplaced) add('text', `${unplaced} library ${unplaced === 1 ? 'part stands' : 'parts stand'} on no deck yet.`);
+}
+
+// The parts that divide the decks and join them, and whether people can live there.
+function inside(c, { add, head, tag }) {
+  const { doors, walls } = partList(c), checks = living(c).filter((r) => r.ok !== null);
+  const text = (r) => `${r.id}: ${r.name}, ${r.m}${r.deck ? `, deck ${r.deck}` : ''}${r.where ? `, ${r.where}` : ''}. ${r.t === 'round' ? `${r.w} m across` : `${r.w} × ${r.h} m`}, ${tag(...r.tag)}${r.open ? `, ${r.holds ? 'holds' : 'does not hold'} pressure` : ''}, ${E.format.number(r.kg)} kg, ${tag('estimate', 'est')}.${r.check === 'ok' ? '' : ` It ${r.check}.`}`;
+  if (doors.length) head(`Doors and windows: ${doors.length}`);
+  doors.forEach((r) => add('text', text(r), 10));
+  if (doors.some((r) => /window/i.test(r.name))) add('note', WEAK);
+  if (walls.length) { head(`Walls and ways between decks: ${walls.length}`); add('note', 'Walls: length × height. Ways: the opening in the floor above.'); }
+  walls.forEach((r) => add('text', text(r), 10));
+  if (!checks.length) return;
+  head(`Can people live in it? ${checks.filter((r) => r.ok).length} of ${checks.length} met`);
+  checks.forEach((r) => add('text', `${r.ok ? 'Met' : 'Missed'}. ${r.name}.${r.ok ? '' : ` ${r.bad}: ${r.faults.map((f) => f.text).join('; ')}.`}`));
+  add('note', `${LIMITS} These limits are ${tag('estimate', 'est')}.`);
 }
 
 // The 3D picture for the cover, as it stands on the screen; at this size its names can be read on paper. viewer: the 3D viewer that shows this base.

@@ -102,9 +102,9 @@ export function facing(floor, t, x, y) {
   return Math.abs(y) >= Math.abs(x) ? (y > 0 ? 2 : 0) : x > 0 ? 1 : 3;
 }
 
-// The best place for a new way from deck dk to the next one: { x, y, r, w, h, hits (ids of the items that would have to go) }. free: only a place where nothing has to go. near: { x, y } of the way below, so that two of them stand close together. small: 1 or 2 starts with a smaller opening.
-export function bestSpot(layout, mod, dk, t, { free, near, small = 0 } = {}) {
-  const floor = E.floorOf(mod), kind = E.STRUCTURE[t], taken = zones(layout, mod.id), items = layout.items.filter((i) => i.m === mod.id && (i.dk === dk || i.dk === dk + 1)).map((i) => ({ item: i, q: rectOf(i) }));
+// The best place for a new way from deck dk to the next one: { x, y, r, w, h, hits (ids of the items that would have to go) }. free: only a place where nothing has to go. near: { x, y } of the way below, so that two of them stand close together. keep: more zones to keep free. small: 1 or 2 starts with a smaller opening.
+export function bestSpot(layout, mod, dk, t, { free, near, small = 0, keep = [] } = {}) {
+  const floor = E.floorOf(mod), kind = E.STRUCTURE[t], taken = [...zones(layout, mod.id), ...keep.filter((z) => z.m === mod.id)], items = layout.items.filter((i) => i.m === mod.id && (i.dk === dk || i.dk === dk + 1)).map((i) => ({ item: i, q: rectOf(i) }));
   const sizes = [[kind.w, kind.h], [Math.min(kind.w, Math.max(kind.low[0], 1)), Math.max(kind.low[1], 0.8)], kind.low].map(([w, h]) => ({ w, h: t === 'spiral' ? w : h }));
   let best = null;
   for (const size of sizes.slice(small)) {

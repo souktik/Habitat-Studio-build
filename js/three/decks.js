@@ -4,6 +4,7 @@ import { Box3, Group, Vector3 } from 'three';
 import { DECK_FRAME, buildDeck } from './interior.js';
 import { rectOf } from '../studio/sizes.js';
 import { isWall, wallZone } from '../studio/walls.js';
+import { isWindow } from '../studio/windows.js';
 import { openingOf, reaches } from '../studio/ways.js';
 import { builtNodes, dropNodes } from './walls.js';
 
@@ -37,7 +38,7 @@ export function buildStack({ mod, floor, items, ways, gates = [], built = [], op
   };
   const wallsOf = (list) => Array.from({ length: floor.decks }, (_, dk) => raise(builtNodes(partsOf(dk, list)), dk, list)).flat();
   const decks = Array.from({ length: floor.decks }, (_, dk) => {
-    const here = ways.filter((p) => reaches(p, dk, floor.decks)), hiding = inFront(items.filter((i) => i.dk === dk), here, around), one = buildDeck({ mod, dk, floor, items: items.filter((i) => i.dk === dk), ways: here, ...(gates.some((g) => g.dk === dk) ? { gates: gates.filter((g) => g.dk === dk), built: built.filter((p) => p.link) } : {}), stacked: true, rider: true }, light);
+    const here = ways.filter((p) => reaches(p, dk, floor.decks)), hiding = inFront(items.filter((i) => i.dk === dk), here, around), one = buildDeck({ mod, dk, floor, items: items.filter((i) => i.dk === dk), ways: here, gates: gates.filter((g) => g.dk === dk), built: built.filter((p) => p.link || (isWindow(p) && p.dk === dk)), stacked: true, rider: true }, light);
     dropNodes(one.group.children.filter((x) => x.userData.built)); // they come below, all together
     [...one.group.children].forEach((x) => { x.position.y += dk * step; if (hiding.includes(x.userData.key)) fade(x, copies); group.add(x); }); // straight into the picture, so that each thing can be pressed and marked
     return one;

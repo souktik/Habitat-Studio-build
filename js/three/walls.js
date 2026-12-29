@@ -4,8 +4,11 @@ import * as E from '../../core/engine.js';
 import { BoxGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, MeshStandardMaterial, PlaneGeometry, Shape, TorusGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAINT, mesh } from './parts.js';
+import { deckHoles, deckWindow } from './windows.js';
+import { isWindow } from '../studio/windows.js';
 import { frameOf, hingeOf, isDoor, isWall, lineOf, sideOf } from '../studio/walls.js';
 
+export const HULL = 0.08; // metres: thickness of the hull in the picture of a deck
 const LOW = 1.2, MOST = 2.1, OPEN = 100 * Math.PI / 180; // metres: solid up to here, and the highest that a wall is drawn with the roof off
 const paint = (color, roughness, more) => { const m = new MeshStandardMaterial({ color, roughness, side: DoubleSide, ...more }); m.userData.keep = true; return m; };
 const glass = (color, opacity) => paint(color, 0.5, { transparent: true, opacity, depthWrite: false });
@@ -137,13 +140,14 @@ function doorway(door, frame, isOpen) {
 }
 export const gateWidth = (gate, built) => (built.find((p) => p.link === gate.link) || { w: 0.9 }).w;
 
-// gates: the doorways of connectors on this deck. built: its walls and doors. open: ids of the doors that stand open. whole: for the section cut. Returns the groups.
+// gates: the doorways of connectors on this deck. built: its walls, doors and windows. open: ids of the doors that stand open. whole: for the section cut. Returns the groups.
 export function builtNodes({ mod, gates = [], built = [], open }, whole) {
   const high = E.wallHeight(mod), tall = whole ? high : Math.min(high, MOST), isOpen = (id) => !!open && open.has(id), named = (node, key) => { Object.assign(node.userData, { key, built: true }); return node; };
   return [
     ...built.filter(isWall).map((w) => named(wall(w, built.filter((d) => d.on === w.id), tall, whole), w.id)),
     ...built.filter((d) => isDoor(d) && !d.link).map((d) => { const host = built.find((w) => w.id === d.on); return host && named(doorway(d, frameOf(d, host), isOpen(d.id)), d.id); }).filter(Boolean),
-    ...gates.map((g) => { const door = built.find((p) => p.link === g.link) || null; return named(doorway(door, { ...g, thick: 0.1 }, door && isOpen(door.id)), door ? door.id : g.id); })
+    ...gates.map((g) => { const door = built.find((p) => p.link === g.link) || null; return named(doorway(door, { ...g, thick: 0.1 }, door && isOpen(door.id)), door ? door.id : g.id); }),
+    ...(whole ? [] : deckHoles(mod, built.filter(isWindow), HULL).map((hole) => named(deckWindow(hole, HULL), hole.win.id))) // in the section cut the hull itself has them
   ];
 }
 export function dropNodes(nodes) {

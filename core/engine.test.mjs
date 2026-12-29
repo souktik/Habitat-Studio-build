@@ -117,6 +117,19 @@ for (const site of ['pole', 'equator', 'mars']) {
   check(!E.layout(apart).structure.some((p) => p.link) && !reopen(apart).design.design.structure.some((p) => p.link), 'the door at a connector goes with it');
   check(E.wallHeight(mods[0]) === 2.25 && E.wallHeight({ ...mods[0], o: 'standing' }) === 2.55 && E.wallHeight({ ...mods[0], d: 2.5 }) === 1.95, 'height of a wall');
 }
+// Windows: kept through the design file, inside their limits, and only their mass is added.
+{
+  const mods = [hull('M1', 'rigid', 6, 10, 0, true), { ...hull('M2', 'rigid', 6, 10, 13), o: 'standing' }], bare = withModules(mods), text = JSON.stringify, reopen = (x) => E.openData(JSON.parse(text(E.saveData(x))));
+  const put = (structure) => ({ ...bare, design: { ...bare.design, design: { ...bare.design.design, structure } } }), kept = (x) => reopen(put(x)).design.design.structure;
+  const parts = [{ id: 'S1', t: 'round', m: 'M1', dk: 1, x: 2, y: 2.58, up: 1.4, w: 0.51, h: 0.51 }, { id: 'S2', t: 'pane', m: 'M2', dk: 2, x: 0, y: -2.8, up: 1.5, w: 0.9, h: 0.6 }], c = put(parts);
+  check(text(E.layout(c).structure) === text(parts) && text(E.editableLayout(c).structure) === text(parts) && text(kept(parts)) === text(parts), `windows are kept: ${text(kept(parts))}`);
+  const extra = 110 * (0.51 ** 2 * Math.PI / 4 + 0.54) / 1000;
+  check(Math.abs(E.mass(c).total - E.mass(bare).total - extra) < 1e-9 && Math.abs(E.cargo(c).by['Interior structure'].t - extra) < 1e-9, `windows add ${extra} t of cargo`);
+  const { max, ...a } = E.simulate(c), { max: _, ...b } = E.simulate(bare);
+  check(text([a, max]) === text([b, _]) && text(E.layoutScore(c)) === text(E.layoutScore(bare)) && text(E.review(c, E.simulate(c)).map((r) => r.ok)) === text(E.review(bare, E.simulate(bare)).map((r) => r.ok)), 'windows change no simulation, dose or score');
+  const wild = kept([{ t: 'round', m: 'M1', dk: 99, x: 1e9, y: NaN, up: 9, w: 50, h: 0.3 }, { t: 'pane', m: 'M2', up: -1, w: 0, h: 9 }, { t: 'pane', m: 'M9' }]);
+  check(text(wild) === text([{ id: 'S1', t: 'round', m: 'M1', dk: 7, x: 20, y: 0, up: 2.4, w: 1.2, h: 1.2 }, { id: 'S2', t: 'pane', m: 'M2', dk: 0, x: 0, y: 0, up: 0.3, w: 0.3, h: 1.4 }]), `limits of windows: ${text(wild)}`);
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');
