@@ -7,6 +7,7 @@ import { sourceTag } from '../source.js';
 import { signOf, unitName } from '../library/units.js';
 import * as rooms from './rooms.js';
 import { deckBody, unitFoot } from './unit-panel.js';
+import { betweenPart, wayPanel } from './way-panel.js';
 import { LEAST, isUsual, layoutScore, rectOf, sameSize } from './sizes.js';
 
 const GOOD = 70; // a good layout, out of 100
@@ -63,20 +64,21 @@ function unitPanel(app, { mod, dk, floor }, item, why, act) {
   return { name: 'Inspector', of: item.id, foot: unitFoot(app, item.unit, { turn: () => act.turn(item.id), added: act.added, done: () => act.gone() }), body: [head(unitName(item.unit), `Library part on ${deckName(mod, dk)}`, () => act.tap(null)), deckBody(app, floor, item, why, act)] };
 }
 
-// deck: { mod, dk, floor, items }. info: { all (items of the base), wrong, lost, parts (library parts, from onDecks), note: { ok, text } }. act: what the buttons do.
-export function deckInspector(app, deck, sel, { all, wrong, lost, note, parts }, act) {
+// deck: { mod, dk, floor, items }. sel: the chosen item, or { way }. info: { layout, all (items of the base), wrong, lost, parts (library parts, from onDecks), note: { ok, text } }. act: what the buttons do.
+export function deckInspector(app, deck, sel, { layout, all, wrong, lost, note, parts }, act) {
+  if (sel && sel.way) return wayPanel(deck, sel.way, wrong.get(sel.way.id), act);
   if (sel && sel.part) return unitPanel(app, deck, sel, wrong.get(sel.id), act);
   if (sel) return itemPanel(app, deck, sel, all, wrong.get(sel.id), act);
   const { mod, dk, floor, items } = deck, elsewhere = new Map(), fits = floor.decks > 0;
   const own = items.filter((i) => !i.part), extra = items.length - own.length;
-  [...all, ...parts.items].filter((i) => wrong.has(i.id)).forEach((i) => { const key = `${i.m}/${i.dk}`; elsewhere.set(key, [...(elsewhere.get(key) || []), i]); });
+  [...all, ...parts.items, ...layout.structure].filter((i) => wrong.has(i.id)).forEach((i) => { const key = `${i.m}/${i.dk}`; elsewhere.set(key, [...(elsewhere.get(key) || []), i]); });
   const faults = [...elsewhere].map(([key, list]) => { const [m, k] = key.split('/'); return h('button', { type: 'button', class: 'btn', onClick: () => act.show(m, +k, list[0].id) }, `Show ${list.length} on ${m}, deck ${+k + 1}`); });
   return {
-    name: 'Inspector', of: `${mod.id} ${dk}`, foot: button('Clear this deck', act.clear, { sign: 'trash-2', class: 'btn danger', disabled: !own.length, title: 'Library parts stay' }),
+    name: 'Inspector', of: `${mod.id} ${dk}`, foot: button('Clear this deck', act.clear, { sign: 'trash-2', class: 'btn danger', disabled: !own.length, title: 'Library parts and the ways between decks stay' }),
     body: [head(fits ? deckName(mod, dk) : mod.id, fits ? `${own.length} ${own.length === 1 ? 'item' : 'items'}${extra ? ` and ${extra} library ${extra === 1 ? 'part' : 'parts'}` : ''} here, ${all.length} ${all.length === 1 ? 'item' : 'items'} in the whole base` : 'An airlock has no deck to fit out'),
       (note || lost.length > 0 || faults.length > 0) && h('div', { class: 'part', role: 'status' }, note && notice(note.ok, note.text),
-        lost.length > 0 && [notice(false, `${lost.length} ${lost.length === 1 ? 'item stands' : 'items stand'} on a deck that is no longer there.`), button('Remove them', act.dropLost)],
-        faults.length > 0 && [notice(false, 'Outlined in red: items that do not fit, overlap, or block the walkway.'), h('div', { class: 'btns' }, faults)]),
-      scorePart(app), parts.lost.length > 0 && fromLibrary(app, deck, parts, act), fits && palette(app, all, act.add), !parts.lost.length && fromLibrary(app, deck, parts, act)]
+        lost.length > 0 && [notice(false, `${lost.length} ${lost.length === 1 ? 'thing stands' : 'things stand'} on a deck that is no longer there, or that has no deck above it any more.`), button('Remove them', act.dropLost)],
+        faults.length > 0 && [notice(false, 'Outlined in red: things that do not fit, overlap, or block the walkway or a way between decks.'), h('div', { class: 'btns' }, faults)]),
+      betweenPart(deck, layout, act), scorePart(app), parts.lost.length > 0 && fromLibrary(app, deck, parts, act), fits && palette(app, all, act.add), !parts.lost.length && fromLibrary(app, deck, parts, act)]
   };
 }

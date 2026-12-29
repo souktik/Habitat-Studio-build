@@ -81,7 +81,7 @@ function make() {
     const right = new Vector3(0, 1, 0).cross(back).normalize(), up = back.clone().cross(right), tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * camera.aspect * at.free.width;
     const close = at.view.close && !!at.options.section && base.solids.length > 0; // only the modules, for a look at the cut
     const points = base.extent || close ? [] : base.labels.map((l) => l.at.clone()), box = new Box3(), low = new Vector3();
-    (base.extent ? [base.extent] : close ? base.solids.map((x) => x.place) : base.group.children).forEach((x) => { if (x.isBox3) box.copy(x); else box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone()))); });
+    (base.extent ? [base.extent] : close ? base.solids.map((x) => x.place) : base.group.children).forEach((x) => { if (x.isBox3) box.copy(x); else box.setFromObject(x); [box.min, box.max].forEach((p) => [box.min.x, box.max.x].forEach((q) => points.push(low.set(q, p.y, p.z).clone(), ...(x.isBox3 ? [new Vector3(q, p.y, box.min.z + box.max.z - p.z)] : [])))); });
     const target = new Vector3(0, 2, 0);
     let far = close ? 8 : look.least;
     for (let i = 0; i < 6 && points.length; i += 1) {

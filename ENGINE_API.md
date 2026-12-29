@@ -17,14 +17,15 @@ shell none|rigid|inflatable|telescopic · orient lying|standing · dia 2.5–10,
 - `review(c,result)` → [{ok,name,detail}] · `failureTest(c)` → {rows, passed, base} · `lifeSupportLoop(c,result)` → {nodes, arrows, out} (SVG-ready) · `marsFlightDose(days)`
 
 ## Layout (design studio)
-- `layout(c)` → {mods:[{id:'M1',type,o,d,len,x,y,a,…}], links:[{a,b,t}], exits, hatches, ways, items:[{id,t,m,dk,x,y,r}], kit, pos, auto, m:spec}
-- `editableLayout(c)` → {v,sync,mods,links,items,kit,pos,seq}. To let the user edit: store it in `design.design` and change that copy.
+- `layout(c)` → {mods:[{id:'M1',type,o,d,len,x,y,a,…}], links:[{a,b,t}], exits, hatches, ways, items:[{id,t,m,dk,x,y,r}], structure:[{id:'S1',t,m,dk,to?,x,y,r,w,h}] (ways between decks: dk is the lower deck, to the highest deck of an elevator, r 0 to 3 quarter turns, w and h the opening in metres before it is turned; 200 at most), kit, pos, auto, m:spec}
+- `editableLayout(c)` → {v,sync,mods,links,items,structure,kit,pos,seq}. To let the user edit: store it in `design.design` and change that copy.
 - `moduleSpec(c)` / `oneModule(mod)` → {vol, hull, chassis (t), packD, packL, decks, head, fits:[lander names]}
 - `exits(c)` → {ok, why, kind: 'none'|'one'|'cut' (only if not ok), and for 'cut': sealed (module id), cut (ids without a way out)} · `outsideItems(c)` → [{key,kind,x,y,label,n,top}], kind: mast, fission, battery, rfc, rtg, radiator, comms, crop, isru, rover, lander, library (a part of the component library, with part (its id), a (degrees), each (how many stand together) and a step of buildSteps). Move one by setting design.design.pos[key]=[x,y]; a library part by its entry in `kit` (next line).
 - design.design.kit: [{id, n, at}]. at has one place for each piece: [x, y, angle] outside, {m, dk, x, y, r} on a deck, or null (no deck has room). It changes no sum. `libraryUnits(kit)` → [{key:'lib-<id>-<i>', id, name, i, units, each, whole (the base counts the set once), deck (stands inside), step, at}]
 - `floorOf(mod)` → {round, L, W, decks} (metres, origin at the centre) · `itemRect(item)` → {x,y,w,h} · `fitsFloor(floor,item)`, `inWalkway(floor,item)` → bool
+- `deckStep(module)` → metres from one deck to the next · `structureMass(part, module)` → tonnes, estimate. All of them are cargo called "Interior structure", in pieces of 0.5 t at most.
 - `autoArrange(c)` → {items, left} · `layoutScore(c)` → {score 0–100, rows, bad:{itemId:…}} · `interiorNeeds(c)` · `buildSteps(c)` → [{key,label,days,eva}]
-- Constants: INTERIOR {id:{id,name,w,h,color,rgb}} (sleep, galley, ward, rec, exercise, hygiene, toilet, medical, lab, command, shelter, airlock, o2, co2, water, power, fire, store, crop) · SHELL_TYPES {type:[name, kg/m³]} · CONNECTORS {type:[name, tonnes, length m]} · BASE_PATTERNS · LANDERS [name, tonnes, max diameter, max length] · MARS_FLIGHTS
+- Constants: STRUCTURE {ladder, stair, spiral, lift: {id,name,w,h,low:[w,h],high:[w,h]}} · INTERIOR {id:{id,name,w,h,color,rgb}} (sleep, galley, ward, rec, exercise, hygiene, toilet, medical, lab, command, shelter, airlock, o2, co2, water, power, fire, store, crop) · SHELL_TYPES {type:[name, kg/m³]} · CONNECTORS {type:[name, tonnes, length m]} · BASE_PATTERNS · LANDERS [name, tonnes, max diameter, max length] · MARS_FLIGHTS
 
 ## Mission (bat chart)
 - `FLEET` {key:{name,color,cap (t),need (tankers),crew,land,ascend,ret,…}} keys: starship, bm2, bm1, argonaut, lupex, vikram, sls, china, tanker, gtank · `STOPS` {key:[label,…]} leo, refuel, orbit, dock, land, unload, ascend, earth · `VEHICLES` {key:{rocket,engines,thrust,height,…}}

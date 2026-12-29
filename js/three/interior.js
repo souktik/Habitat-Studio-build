@@ -1,12 +1,17 @@
 // One deck of a module with its roof off: the floor, low see-through walls, the int_ models where the plan has them, and one name per kind.
 // The engine's x goes right and its y goes away, so y becomes -Z here, and the picture lies the same way round as the floor plan.
 import * as E from '../../core/engine.js';
-import { Box3, BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import { Box3, BoxGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, MeshStandardMaterial, TorusGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, model } from './models.js';
 import { mesh } from './parts.js';
+import { person } from './person.js';
+import { plate } from './plate.js';
+import { guardRail, wayBody } from './ways.js';
 import { kindOf, modelOf } from '../library/units.js';
 import { isUsual, rectOf, sizeOf } from '../studio/sizes.js';
+import { buildStack } from './decks.js';
+import { asItem, fromItem, landing, openingOf, topDeck } from '../studio/ways.js';
 import { reflections } from './world.js';
 
 const WALL = 1.2, THICK = 0.08, TALL = 2.1; // metres. TALL: the most a fitting may measure
@@ -18,8 +23,7 @@ const PAINT = {
   floor: paint('#4A5570', 0.85), line: paint('#66728F', 0.85), aisle: paint('#7F8CAD', 0.8), edge: paint('#D0E3FF', 0.5),
   wall: paint('#B4C4E2', 0.4, { transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false }),
   // The same for the light screen of Interior. The build film keeps the dark ones above.
-  light: { floor: paint('#B9C6D2', 0.9), line: paint('#98A9B8', 0.9), aisle: paint('#8FB4E3', 0.8), edge: paint('#4A5D70', 0.5), wall: paint('#8FA6BC', 0.4, { transparent: true, opacity: 0.18, side: DoubleSide, depthWrite: false }) },
-  shirt: paint('#5F86C9', 0.85), trousers: paint('#2B3550', 0.9), skin: paint('#B98A6B', 0.7), hair: paint('#2A211D', 0.9)
+  light: { floor: paint('#B9C6D2', 0.9), line: paint('#98A9B8', 0.9), aisle: paint('#8FB4E3', 0.8), edge: paint('#4A5D70', 0.5), wall: paint('#8FA6BC', 0.4, { transparent: true, opacity: 0.18, side: DoubleSide, depthWrite: false }) }
 };
 
 // Plain bright room light: one lamp with shadows, and soft light from everywhere.
@@ -47,31 +51,27 @@ function makeRoom(renderer) {
 const slab = (w, h, d, x, y, z) => new BoxGeometry(w, h, d).translate(x, y, z);
 const plain = (thing) => { thing.castShadow = false; return thing; };
 
-// Floor, walkway, lines every metre and walls. The walkway is the one on the floor plan.
-function room({ round, r, L, W }, PAINT) {
+// Floor, walkway, lines every metre and walls. The walkway is the one on the floor plan. holes: openings to the deck below.
+function room({ round, r, L, W }, PAINT, holes) {
   const out = new Group();
   if (round) {
     const at = r + THICK / 2, turn = (thing) => { thing.rotation.x = Math.PI / 2; return thing; };
-    out.add(plain(mesh(new CylinderGeometry(r + THICK, r + THICK, 0.14, 72), PAINT.floor, 0, -0.07)), plain(mesh(new CylinderGeometry(0.4, 0.4, 0.01, 40), PAINT.aisle, 0, 0.005)),
+    out.add(plain(mesh(plate({ w: 2 * (r + THICK), round }, holes, -0.14, 0), PAINT.floor)), plain(mesh(plate({ w: 0.8, round }, holes, 0, 0.01), PAINT.aisle)),
       plain(mesh(new CylinderGeometry(at, at, WALL, 72, 1, true), PAINT.wall, 0, WALL / 2)), turn(plain(mesh(new TorusGeometry(at, 0.025, 8, 96), PAINT.edge, 0, WALL))));
     return out;
   }
-  const lines = [], x = L / 2 + THICK / 2, z = W / 2 + THICK / 2, long = L + THICK * 2;
-  for (let k = 0; k < L / 2; k += 1) [...new Set([k, -k])].forEach((v) => lines.push(slab(0.02, 0.006, W, v, 0.003, 0)));
-  for (let k = 0; k < W / 2; k += 1) [...new Set([k, -k])].forEach((v) => lines.push(slab(L, 0.006, 0.02, 0, 0.003, v)));
+  const lines = [], strip = (x, z, w, d) => { // a line stops at an opening
+    const along = w > d, [from, to] = along ? [x - w / 2, x + w / 2] : [z - d / 2, z + d / 2], cuts = holes.filter((o) => (along ? Math.abs(-o.y - z) < o.h / 2 : Math.abs(o.x - x) < o.w / 2)).map((o) => (along ? [o.x - o.w / 2, o.x + o.w / 2] : [-o.y - o.h / 2, -o.y + o.h / 2])).sort((a, b) => a[0] - b[0]);
+    let at = from;
+    [...cuts, [to, to]].forEach(([a, b]) => { const end = Math.min(a, to); if (end - at > 0.02) lines.push(along ? slab(end - at, 0.006, d, (at + end) / 2, 0.003, z) : slab(w, 0.006, end - at, x, 0.003, (at + end) / 2)); at = Math.max(at, b); });
+  };
+  for (let k = 0; k < L / 2; k += 1) [...new Set([k, -k])].forEach((v) => strip(v, 0, 0.02, W));
+  for (let k = 0; k < W / 2; k += 1) [...new Set([k, -k])].forEach((v) => strip(0, v, L, 0.02));
+  const x = L / 2 + THICK / 2, z = W / 2 + THICK / 2, long = L + THICK * 2;
   const sides = (tall, y, wide) => mergeGeometries([slab(long, tall, wide, 0, y, z), slab(long, tall, wide, 0, y, -z), slab(wide, tall, W, x, y, 0), slab(wide, tall, W, -x, y, 0)]);
-  out.add(plain(mesh(slab(long, 0.14, W + THICK * 2, 0, -0.07, 0), PAINT.floor)), plain(mesh(mergeGeometries(lines), PAINT.line)),
+  out.add(plain(mesh(plate({ w: long, h: W + THICK * 2 }, holes, -0.14, 0), PAINT.floor)), plain(mesh(mergeGeometries(lines), PAINT.line)),
     plain(mesh(sides(WALL, WALL / 2, THICK), PAINT.wall)), plain(mesh(sides(0.04, WALL, THICK), PAINT.edge)));
-  if (W >= 3) out.add(plain(mesh(slab(L, 0.01, 0.8, 0, 0.005, 0), PAINT.aisle)));
-  return out;
-}
-
-// A crew member, 1.75 m tall, so the size of everything is clear.
-function person() {
-  const out = new Group(), limb = (r, long, x, y, z, material) => out.add(mesh(new CapsuleGeometry(r, long, 4, 12), material, x, y, z));
-  [-1, 1].forEach((s) => { limb(0.08, 0.68, 0, 0.42, s * 0.1, PAINT.trousers); limb(0.05, 0.5, 0, 1.12, s * 0.25, PAINT.shirt); });
-  limb(0.155, 0.32, 0, 1.12, 0, PAINT.shirt);
-  out.add(mesh(new SphereGeometry(0.115, 20, 14), PAINT.skin, 0, 1.62), mesh(new SphereGeometry(0.12, 20, 14), PAINT.hair, 0.025, 1.65));
+  if (W >= 3) out.add(plain(mesh(plate({ w: L, h: 0.8 }, holes, 0, 0.01), PAINT.aisle)));
   return out;
 }
 
@@ -119,10 +119,28 @@ function nameGroups(things, labels) {
   });
 }
 
-// light: for a light screen. bare: only the fittings, as simple models, for the section cut. Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting, and resizes it if there is a size; false if it is not on this deck.
-export function buildDeck({ floor, items, bare }, light) {
-  const group = new Group(), labels = [], things = new Map(), spot = !bare && standAt(floor, items);
-  if (!bare) group.add(room(floor, light ? PAINT.light : PAINT));
+const holeOf = (part) => ({ ...openingOf(part), round: part.t === 'spiral' });
+// The ways of one deck: { node (its key is the way's), hole (in this floor), label }. alone: the deck is shown without the ones below it, so the way comes up out of the opening.
+function wayOnDeck(part, { floor, mod, dk, alone, rider }) {
+  const node = new Group(), above = dk > part.dk, step = E.deckStep(mod), rise = step * (topDeck(part, floor.decks) - part.dk), free = landing(part, above);
+  if (!above || alone) {
+    const body = wayBody(part, rise, rider && !above);
+    body.position.y = -step * (dk - part.dk);
+    node.add(body);
+  }
+  if (above) node.add(guardRail(part));
+  node.userData.key = part.id;
+  return { part, node, hole: above && holeOf(part), label: { at: new Vector3(free.x, 1.5, -free.y), text: `${E.STRUCTURE[part.t].name} ${above ? 'down' : 'up'}` } };
+}
+
+// light: for a light screen. bare: only the fittings, as simple models, and the ways, for the section cut. mod, dk and ways: this deck's place in its module, and the ways that it has. stacked: other decks stand above and below. rider: with a person on each way that starts here.
+// Returns { group, labels, solids, crowded, extent, reach, move }. move(id, x, y, size) moves one fitting or way, and resizes it if there is a size; false if it is not on this deck.
+export function buildDeck({ mod, dk, floor, items, ways = [], bare, stacked, rider }, light) {
+  const group = new Group(), labels = [], things = new Map(), alone = !bare && !stacked, paint = light ? PAINT.light : PAINT;
+  let joins = ways.map((p) => wayOnDeck(p, { floor, mod, dk, alone, rider })), ground = null;
+  const spot = alone && standAt(floor, [...items, ...ways.map((p) => ({ t: 'zone', r: 0, ...openingOf(p) }))]);
+  const lay = () => { if (bare) return; if (ground) { ground.removeFromParent(); ground.traverse((x) => { if (x.isMesh) x.geometry.dispose(); }); } ground = room(floor, paint, joins.map((j) => j.hole).filter(Boolean)); group.add(ground); };
+  lay();
   items.forEach((item) => {
     const thing = { t: item.t, kind: kindOf(item), r: item.r, ...fitting(item, bare) };
     thing.node.userData.key = item.id;
@@ -131,28 +149,40 @@ export function buildDeck({ floor, items, bare }, light) {
     group.add(thing.node);
     things.set(item.id, thing);
   });
+  joins.forEach((j) => group.add(j.node));
   if (spot) {
     const someone = person();
     someone.position.set(spot[0], 0, -spot[1]);
     group.add(someone);
   }
-  nameGroups(things, labels);
+  const name = () => { nameGroups(things, labels); labels.push(...joins.map((j) => j.label)); };
+  name();
   return {
     group, labels, solids: [], crowded: true, reach: Math.hypot(floor.L, floor.W) / 2,
     extent: new Box3(new Vector3(-floor.L / 2, 0, -floor.W / 2), new Vector3(floor.L / 2, TALL, floor.W / 2)), // the camera keeps still when fittings move
     move(id, x, y, size) {
-      const thing = things.get(id);
+      const thing = things.get(id), join = joins.find((j) => j.part.id === id);
+      if (join) {
+        const now = asItem(join.part), next = wayOnDeck(fromItem({ ...now, ...size, x, y }), { floor, mod, dk, alone, rider });
+        join.node.traverse((q) => { if (q.isMesh) q.geometry.dispose(); });
+        join.node.removeFromParent();
+        group.add(next.node);
+        joins = joins.map((j) => (j === join ? next : j));
+        if (next.hole) lay();
+        name();
+        return true;
+      }
       if (!thing) return false;
       if (size) resize(thing, { t: thing.t, ...size });
       stand(thing, x, y);
-      nameGroups(things, labels);
+      name();
       return true;
     }
   };
 }
 
-// What the viewer needs to show one deck (see viewer.js, set).
+// What the viewer needs to show one deck, or all decks of a module (see viewer.js, set).
 export function deckPicture(deck) {
-  const { mod, dk, floor, items } = deck, of = `deck ${mod.id} ${dk}`;
-  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map(modelOf))], looks: JSON.stringify([of, floor, items]), build: () => buildDeck(deck, true) };
+  const { mod, dk, floor, items, ways = [], all } = deck, of = all ? `decks ${mod.id}` : `deck ${mod.id} ${dk}`;
+  return { of, place: 'deck', makeWorld: makeRoom, models: [...new Set(items.map(modelOf))], looks: JSON.stringify([of, floor, E.deckStep(mod), items, ways]), build: () => (all ? buildStack(deck, true) : buildDeck(deck, true)) };
 }

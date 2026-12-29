@@ -3,7 +3,7 @@ import * as E from '../core/engine.js';
 import { sizeOf } from './studio/sizes.js';
 
 export const MOST = { name: 40, note: 140 }; // characters, as in the engine
-const LIMIT = { mods: 30, links: 80, items: 500, kit: 80, flights: 80, stops: 12 }; // as in the engine
+const LIMIT = { mods: 30, links: 80, items: 500, structure: 200, kit: 80, flights: 80, stops: 12 }; // as in the engine
 const SETTINGS = { orient: 'Position of new modules', dia: 'Diameter of new modules', len: 'Length of new modules', extra: 'Spare modules', pattern: 'Pattern of the modules', link: 'Connectors', exit2: 'Second way out', mobile: 'Whole base on wheels', capture: 'CO₂ capture', reduce: 'CO₂ reactor', rfc: 'Regenerative fuel cells', rtg: 'Radioisotope generators', cooling: 'Cooling', shell: 'Type of shell', hv: 'Room per person', atm: 'Air inside', shelter: 'Storm shelter', cover: 'Soil on the roof', area: 'Radiator area', mli: 'Insulation blankets', masts: 'Solar masts', batt: 'Battery units', fission: 'Fission units',
   air: 'Air supply', airDays: 'Oxygen reserve', rec: 'Water recycling', waterT: 'Water stored', crop: 'Crops', foodDays: 'Packaged food', exit: 'Way outside', fire: 'Fire protection', med: 'Medical care', comms: 'Link to Earth', o2isru: 'Oxygen plant', ice: 'Ice plant' };
 const UNITS = { dia: ' m', len: ' m', hv: ' m³', cover: ' cm', area: ' m²', airDays: ' days', waterT: ' t', foodDays: ' days' };
@@ -61,6 +61,12 @@ function layout(raw, got, add) {
     if (!now) { add(name, known ? 'in the file' : say(x && x.t), 'left out', i >= LIMIT.items ? `A base holds ${LIMIT.items} items at most.` : known ? 'Its module is not in the base.' : 'This app has no such item.'); return; }
     [['x', 'place along'], ['y', 'place across'], ['dk', 'deck']].forEach(([key, words]) => { if (!same(x[key], now[key])) add(`${name}, ${words}`, say(key === 'dk' && isNumber(x.dk) ? x.dk + 1 : x[key]), say(key === 'dk' ? now.dk + 1 : now[key]), key === 'dk' && isNumber(x.dk) && !Number.isInteger(x.dk) ? 'A deck is a whole number.' : range(x[key], now[key])); });
     if ((x.w !== undefined || x.h !== undefined) && !(same(x.w, now.w) && same(x.h, now.h))) { const { w, h } = sizeOf(now); add(`${name}, size`, `${say(x.w)} × ${say(x.h)}`, `${w} × ${h} m`, 'It has to be from 0.4 to 18 m each way, so this is the usual size.'); }
+  });
+  pairs(list(raw.structure), got.structure || [], (p, now) => p.t === now.t && p.m === now.m, (p, now, i) => {
+    const known = p && Object.hasOwn(E.STRUCTURE, p.t), name = `Way between decks ${i + 1}${known ? `, ${E.STRUCTURE[p.t].name.toLowerCase()} in ${cut(String(p.m))}` : ''}`;
+    if (!now) { add(name, known ? 'in the file' : say(p && p.t), 'left out', i >= LIMIT.structure ? `A base holds ${LIMIT.structure} of them at most.` : known ? 'Its module is not in the base.' : 'This app has no such way between decks.'); return; }
+    [['x', 'place along'], ['y', 'place across'], ['r', 'quarter turns'], ['dk', 'deck'], ['to', 'highest deck']].forEach(([key, words]) => { const deck = key === 'dk' || key === 'to', n = (v) => (deck && isNumber(v) ? v + 1 : v); if (now[key] !== undefined && !same(p[key], now[key])) add(`${name}, ${words}`, say(n(p[key])), say(n(now[key])), isNumber(p[key]) && Number.isInteger(now[key]) && !Number.isInteger(p[key]) ? 'It has to be a whole number.' : range(n(p[key]), n(now[key]))); });
+    [['w', 'length of the opening'], ['h', 'width of the opening']].forEach(([key, words]) => { if (!same(p[key], now[key])) add(`${name}, ${words}`, say(p[key], ' m'), say(now[key], ' m'), key === 'h' && p.t === 'spiral' ? 'The opening of a spiral stair is round.' : range(p[key], now[key])); });
   });
   pairs(list(raw.kit), got.kit, (k, now) => k.id === now.id, (k, now, i) => {
     const part = now && E.LIBRARY.tech.find((t) => t.id === k.id), name = part ? part.name : `Library part ${i + 1}`;

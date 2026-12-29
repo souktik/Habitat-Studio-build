@@ -1086,6 +1086,13 @@ const INTS = [['sleep', 'Crew quarters', 2.1, 1.1, '#8FA0FF'], ['galley', 'Galle
 const RACKS = ['o2', 'co2', 'water', 'power', 'fire', 'store', 'crop'];
 const INT_OF = {};
 INTS.forEach((x) => { INT_OF[x[0]] = { id: x[0], name: x[1], w: x[2], h: x[3], color: x[4], rgb: [1, 3, 5].map((i) => parseInt(x[4].slice(i, i + 2), 16)) }; });
+// The interior structure: ways between decks. Name, usual size of the deck opening along and across (m), least and most of each. All masses are estimates (t).
+const STRUCTS = {
+  ladder: { id: 'ladder', name: 'Ladder', w: 1.52, h: 1.02, low: [0.8, 0.8], high: [2.4, 1.6] },
+  stair: { id: 'stair', name: 'Straight stair', w: 2.4, h: 1.02, low: [1.5, 0.8], high: [4, 1.6] },
+  spiral: { id: 'spiral', name: 'Spiral stair', w: 1.8, h: 1.8, low: [1.4, 1.4], high: [2.6, 2.6] },
+  lift: { id: 'lift', name: 'Elevator', w: 1.52, h: 1.02, low: [0.9, 0.9], high: [2.4, 2] }
+};
 const KITFN = { air: 'air', water: 'water', o2: 'air', n2: 'shell', wtank: 'water', food: 'food', solar: 'power', battery: 'power', radiator: 'heat', fission: 'power', suit: 'exit', rover: 'isru', isru: 'isru' };
 const CORE_MASS = Component.prototype.masses;
 const KITDECK = ['air', 'o2', 'n2', 'water', 'wtank', 'food', 'suit']; // library equipment that stands on a deck; the rest stands outside
@@ -1148,10 +1155,10 @@ Object.assign(Component.prototype, {
 
   design(N, b) {
     const own = b.design, none = b.shell === 'none';
-    if (!own) return none ? { v: 1, mods: [], links: [], items: [], kit: [], pos: {}, auto: true } : Object.assign(this.autoDesign(N, b), { auto: true });
+    if (!own) return none ? { v: 1, mods: [], links: [], items: [], structure: [], kit: [], pos: {}, auto: true } : Object.assign(this.autoDesign(N, b), { auto: true });
     // Changing the shell type under Systems changes every plain module.
     const mods = none ? [] : own.mods.map((m) => (own.sync && own.sync !== b.shell && !m.part && m.type !== 'airlock' ? Object.assign({}, m, { type: b.shell }) : m));
-    return { v: 1, mods: mods, links: none ? [] : own.links, items: none ? [] : own.items, kit: own.kit || [], pos: own.pos || {}, auto: false };
+    return { v: 1, mods: mods, links: none ? [] : own.links, items: none ? [] : own.items, structure: none ? [] : own.structure || [], kit: own.kit || [], pos: own.pos || {}, auto: false };
   },
 
   modOne(m) {
@@ -1189,7 +1196,7 @@ Object.assign(Component.prototype, {
     d.mods.forEach((m, i) => { if (m.type === 'airlock') ways.push([i]); });
     links.forEach((l) => { if (l[2] === 'airlock') ways.push([l[0], l[1]]); });
     const exits = [].concat(...ways).filter((v, i, a) => a.indexOf(v) === i);
-    return { mods: d.mods, links: links, exits: exits, ways: ways.length, hatches: hatches, items: d.items.filter((it) => idx[it.m] !== undefined), kit: d.kit, pos: d.pos, pat: d.pat, asked: d.asked, auto: d.auto, m: this.modSpec(N, b) };
+    return { mods: d.mods, links: links, exits: exits, ways: ways.length, hatches: hatches, items: d.items.filter((it) => idx[it.m] !== undefined), structure: (d.structure || []).filter((p) => idx[p.m] !== undefined), kit: d.kit, pos: d.pos, pat: d.pat, asked: d.asked, auto: d.auto, m: this.modSpec(N, b) };
   },
 
   egress(N, b) {
@@ -1242,6 +1249,7 @@ Object.assign(Component.prototype, {
       for (let left = g.m.PV * (b.atm === 'earth' ? 1.2 : 0.67) / 1000; left > 0.0005; left -= 0.5) pieces.push({ fn: 'shell', name: 'Cabin gas', t: Math.min(0.5, left), bulk: true });
     }
     kit.forEach((k) => { if (k.mass > 0.0005) add(k.fn, k.part.name, k.mass); });
+    for (let left = g.structure.reduce((t, p) => t + this.structMass(p, g.mods.find((m) => m.id === p.m)), 0); left > 0.0005; left -= 0.5) pieces.push({ fn: 'shell', name: 'Interior structure', t: Math.min(0.5, left), bulk: true });
     const by = {};
     pieces.forEach((p) => { by[p.fn] = (by[p.fn] || 0) + p.t; });
     return { by: by, total: pieces.reduce((t, p) => t + p.t, 0), pieces: pieces };
@@ -1252,6 +1260,15 @@ Object.assign(Component.prototype, {
     const decks = this.modOne(m).decks;
     if (m.o === 'standing') return { round: true, r: m.d / 2 - 0.2, L: m.d - 0.4, W: m.d - 0.4, decks: decks };
     return { round: false, L: +(m.len - Math.max(0.4, m.d * 0.16)).toFixed(2), W: +(m.d * (m.d >= 5.5 ? 0.86 : 0.8)).toFixed(2), decks: decks };
+  },
+  // Height from one deck to the next, as in deckFloor.
+  deckStep(m) { return m.o !== 'standing' && m.d >= 5.5 ? m.d * 0.4 : 2.7; },
+  // Estimated mass of one way between decks: the way itself, and 5 kg for each metre of frame and guard rail round each opening.
+  structMass(p, m) {
+    const step = this.deckStep(m), n = p.t === 'lift' ? Math.max(1, (p.to || 0) - p.dk) : 1, rise = step * n, round = p.t === 'spiral';
+    const rail = 5 * n * (round ? Math.PI * p.w : 2 * (p.w + p.h));
+    const own = p.t === 'ladder' ? 5 * rise : p.t === 'stair' ? 25 * Math.hypot(step, p.w) * p.h : round ? 20 * rise * p.w : 120 + 40 * p.w * p.h + 12 * rise;
+    return (own + rail) / 1000;
   },
   deckFloor(m, dk) {
     const H = this.axisHeight(m);
@@ -1453,6 +1470,10 @@ Object.assign(Component.prototype, {
     const list = (a, n) => (Array.isArray(a) ? a.slice(0, n) : []);
     const links = list(v.links, 80).filter((l) => l && has(seen, l.a) && has(seen, l.b) && l.a !== l.b).map((l) => ({ a: l.a, b: l.b, t: has(CONNS, l.t) ? l.t : 'tunnel' }));
     const items = list(v.items, 500).filter((i) => i && has(INT_OF, i.t) && has(seen, i.m)).map((i, k) => ({ id: 'F' + k, t: i.t, m: i.m, dk: Math.round(num(i.dk, 0, 7, 0)), x: num(i.x, -20, 20, 0), y: num(i.y, -20, 20, 0), r: i.r ? 1 : 0 }));
+    const structure = list(v.structure, 200).filter((p) => p && has(STRUCTS, p.t) && has(seen, p.m)).map((p, k) => {
+      const s = STRUCTS[p.t], dk = Math.round(num(p.dk, 0, 6, 0)), w = num(p.w, s.low[0], s.high[0], s.w);
+      return Object.assign({ id: 'S' + (k + 1), t: p.t, m: p.m, dk: dk, x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: Math.round(num(p.r, 0, 3, 0)), w: w, h: p.t === 'spiral' ? w : num(p.h, s.low[1], s.high[1], s.h) }, p.t === 'lift' ? { to: Math.round(num(p.to, dk + 1, 7, dk + 1)) } : {});
+    });
     const place = (id, p) => {
       if (KITDECK.indexOf(libOf(id).cats[0]) < 0) return Array.isArray(p) ? [num(p[0], -300, 300, 0), num(p[1], -300, 300, 0), num(p[2], -360, 360, 0)] : null;
       return p && has(seen, p.m) ? { m: p.m, dk: Math.round(num(p.dk, 0, 7, 0)), x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: p.r ? 1 : 0 } : null;
@@ -1460,7 +1481,7 @@ Object.assign(Component.prototype, {
     const kit = list(v.kit, 80).filter((k) => k && libOf(k.id)).map((k) => Object.assign({ id: k.id, n: Math.round(num(k.n, 1, 40, 1)) }, Array.isArray(k.at) ? { at: k.at.slice(0, 40).map((p) => place(k.id, p)) } : {}));
     const pos = {};
     Object.keys(v.pos || {}).slice(0, 120).forEach((key) => { const p = v.pos[key]; if (/^[a-z]+\d{0,2}$/.test(key) && Array.isArray(p)) pos[key] = [num(p[0], -300, 300, 0), num(p[1], -300, 300, 0)]; });
-    return { v: 1, sync: has(SHELLS, v.sync) ? v.sync : 'rigid', mods: mods, links: links, items: items, kit: kit, pos: pos, seq: Math.round(num(v.seq, 100, 100000, 100)) };
+    return { v: 1, sync: has(SHELLS, v.sync) ? v.sync : 'rigid', mods: mods, links: links, items: items, structure: structure, kit: kit, pos: pos, seq: Math.round(num(v.seq, 100, 100000, 100)) };
   },
   isMars() { return this.mission().siteId === 'mars'; },
   mission2() { const m = this.state.mission; return m && Array.isArray(m.flights) ? m : { flights: [] }; },
@@ -1673,6 +1694,7 @@ export const VEHICLES = S.vehicles();
 export const SHELL_TYPES = SHELLS;
 export const CONNECTORS = CONNS;
 export const INTERIOR = INT_OF;
+export const STRUCTURE = STRUCTS;
 export const BASE_PATTERNS = PATTERNS;
 export const MARS_FLIGHTS = FLIGHTS;
 export { LANDERS, FLEET, STOPS };
@@ -1700,6 +1722,9 @@ export const libraryUnits = (kit) => S.kitUnits(kit);
 export const interiorNeeds = (c) => S.needs(c.crew, c.design, S.layoutBase(c.crew, c.design));
 export const autoArrange = (c) => S.autoArrange(c.crew, c.design);
 export const layoutScore = (c) => S.layoutScore(c.crew, c.design);
+// Height from one deck of a module to the next (m), and the estimated mass (t) of one part of the interior structure.
+export const deckStep = (m) => S.deckStep(m);
+export const structureMass = (part, m) => S.structMass(part, m);
 export const floorOf = (m) => S.floorOf(m);
 export const itemRect = (item) => S.rectOf(item);
 export const fitsFloor = (floor, item) => S.fitsFloor(floor, S.rectOf(item));
@@ -1708,7 +1733,7 @@ export const buildSteps = (c) => { use(c); return S.buildSteps(c.crew, c.design)
 // An editable copy of the automatic layout, to store in design.design before the user moves things.
 export const editableLayout = (c) => {
   const g = S.layoutBase(c.crew, c.design);
-  return plain({ v: 1, sync: c.design.shell, mods: g.mods, links: g.links, items: g.items, kit: g.kit || [], pos: g.pos || {}, seq: 100 });
+  return plain({ v: 1, sync: c.design.shell, mods: g.mods, links: g.links, items: g.items, structure: g.structure, kit: g.kit || [], pos: g.pos || {}, seq: 100 });
 };
 
 // Mission (bat chart).

@@ -76,6 +76,27 @@ for (const site of ['pole', 'equator', 'mars']) {
   const { m, ...old } = E.saveData({ ...heavy, flights: E.missionTemplate(heavy, 'artemis') }, 'Old');
   check(E.openData({ ...old, mission: m }).flights.length === m.flights.length, 'the flights of a file from the first version');
 }
+// Interior structure: it is stored, kept inside its limits, and adds mass only.
+{
+  const tower = { ...hull('M1', 'rigid', 6, 10, 0, true), o: 'standing' }, bare = withModules([tower, hull('M2', 'rigid', 6, 10, 13)]);
+  const ways = [{ id: 'S1', t: 'ladder', m: 'M1', dk: 1, x: 1, y: 0.5, r: 1, w: 1.52, h: 1.02 }, { id: 'S2', t: 'stair', m: 'M2', dk: 0, x: 1, y: -0.9, r: 0, w: 2.4, h: 1.02 }, { id: 'S3', t: 'spiral', m: 'M1', dk: 0, x: 0, y: 0, r: 3, w: 1.8, h: 1.8 }, { id: 'S4', t: 'lift', m: 'M1', dk: 0, x: -1, y: 0, r: 2, w: 1.52, h: 1.02, to: 2 }];
+  const put = (structure) => ({ ...bare, design: { ...bare.design, design: { ...bare.design.design, structure } } }), c = put(ways), reopen = (x) => E.openData(JSON.parse(JSON.stringify(E.saveData(x)))), text = JSON.stringify;
+  check(text(E.layout(c).structure) === text(ways) && text(E.editableLayout(c).structure) === text(ways), 'layout and editableLayout keep the structure');
+  check(text(reopen(c).design.design.structure) === text(ways), `the design file keeps the structure: ${text(reopen(c).design.design.structure)}`);
+  const extra = ways.reduce((sum, p) => sum + E.structureMass(p, E.layout(c).mods.find((m) => m.id === p.m)), 0), group = E.cargo(c).by['Interior structure'];
+  check(extra > 0.3 && Math.abs(E.mass(c).total - E.mass(bare).total - extra) < 1e-9 && Math.abs(group.t - extra) < 1e-9 && group.bulk, `the structure adds ${extra} t of cargo`);
+  check(!E.cargo(bare).by['Interior structure'], 'no structure, no cargo');
+  const many = E.cargo(put(Array.from({ length: 20 }, () => ways[3]))).by['Interior structure'];
+  check(many.units.length > 5 && many.units.every((t) => t <= 0.5), 'the structure can be split between flights');
+  const { max, ...a } = E.simulate(c), { max: _, ...b } = E.simulate(bare);
+  check(text([a, max]) === text([b, _]) && text(E.layoutScore(c)) === text(E.layoutScore(bare)) && text(E.lifeSupportLoop(c, E.simulate(c))) === text(E.lifeSupportLoop(bare, E.simulate(bare))), 'the structure changes no simulation, dose or score');
+  const wild = reopen(put([{ t: 'ladder', m: 'M1', dk: 99, x: 1e9, y: NaN, r: 9, w: 50, h: -1 }, { t: 'spiral', m: 'M1', w: 2, h: 1.5 }, { t: 'lift', m: 'M1', dk: 1, to: 0 }, { t: 'slide', m: 'M1' }, { t: 'ladder', m: 'M9' }, { t: '__proto__', m: 'M1' }, null, 7])).design.design.structure;
+  check(text(wild) === text([{ id: 'S1', t: 'ladder', m: 'M1', dk: 6, x: 20, y: 0, r: 3, w: 2.4, h: 0.8 }, { id: 'S2', t: 'spiral', m: 'M1', dk: 0, x: 0, y: 0, r: 0, w: 2, h: 2 }, { id: 'S3', t: 'lift', m: 'M1', dk: 1, x: 0, y: 0, r: 0, w: 1.52, h: 1.02, to: 2 }]), `limits of the structure: ${text(wild)}`);
+  check(reopen(put(Array.from({ length: 300 }, () => ways[0]))).design.design.structure.length === 200, 'at most 200 parts');
+  for (const none of [undefined, null, 'x', {}]) check(text(reopen(put(none)).design.design.structure) === '[]', 'a design without structure opens');
+  check(E.deckStep(tower) === 2.7 && Math.abs(E.deckStep(hull('M2', 'rigid', 6, 10, 0)) - 2.4) < 1e-9, 'height between decks');
+  check(E.layout({ ...c, design: { ...c.design, shell: 'none' } }).structure.length === 0 && E.layout({ ...c, design: E.emptyDesign() }).structure.length === 0, 'no modules, no structure');
+}
 check(E.makePdf([{ t: 'title', s: 'Test' }, { t: 'text', s: 'Hello' }]).startsWith('%PDF'), 'pdf');
 check(E.openData({ v: 2, s: '__proto__', b: {} }) === null, 'bad file rejected');
 console.log(bad ? `${bad} problems` : 'engine: all checks passed');

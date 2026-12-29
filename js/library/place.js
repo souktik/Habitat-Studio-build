@@ -4,6 +4,8 @@ import { cad } from '../studio/cad.js';
 import { edit } from '../studio/edit.js';
 import { keepInside, spotFor } from '../studio/rooms.js';
 import { corners, crosses, equipment, snap } from '../studio/shapes.js';
+import { rectOf } from '../studio/sizes.js';
+import { inZone, zones } from '../studio/ways.js';
 import { clash, find, footprint, isUnit, onDecks, standing } from './units.js';
 
 export const MOST = 40; // of one kind of equipment, as in the design file
@@ -55,7 +57,7 @@ function settleIn(c, layout, ids) {
       taken.push(corners(box({ x: at[0], y: at[1], ...footprint(u.id, u.each) })));
       return;
     }
-    entry.at[u.i] = full.has(u.id) ? null : floor(layout.mods, standing(layout), u.id, entry.at[u.i - 1]);
+    entry.at[u.i] = full.has(u.id) ? null : floor(layout.mods, [...standing(layout), ...zones(layout)], u.id, entry.at[u.i - 1]);
     if (!entry.at[u.i]) full.add(u.id); // no room for one, so none for the next
   });
 }
@@ -120,17 +122,18 @@ export const turnOnDeck = (app, key) => shift(app, key, (at, layout) => { at.r =
 export function putOnDeck(app, key, m, dk, free = () => {}) {
   const { id } = split(key), { w, h } = footprint(id);
   shift(app, key, (_, layout) => {
-    const spot = spotFor(E.floorOf(layout.mods.find((x) => x.id === m)), standing(layout).filter((i) => i.m === m && i.dk === dk && i.id !== key), { t: 'library', part: id, w, h });
+    const spot = spotFor(E.floorOf(layout.mods.find((x) => x.id === m)), [...standing(layout).filter((i) => i.m === m && i.dk === dk && i.id !== key), ...zones(layout, m, dk)], { t: 'library', part: id, w, h });
     free(spot.free);
     return { m, dk, x: spot.x, y: spot.y, r: spot.r };
   });
 }
 
-// After Arrange all: a part that now has an item in its place moves to free floor, if there is any.
+// After Arrange all: a part that now has an item or a way between decks in its place moves to free floor, if there is any.
 export function makeWay(layout) {
+  const taken = zones(layout);
   onDecks(layout).items.forEach((part) => {
-    if (!layout.items.some((i) => clash(part, i))) return;
-    const spot = floor(layout.mods, standing(layout).filter((i) => i.id !== part.id), part.part, part);
+    if (!layout.items.some((i) => clash(part, i)) && !inZone(taken, part, rectOf(part))) return;
+    const spot = floor(layout.mods, [...standing(layout).filter((i) => i.id !== part.id), ...taken], part.part, part);
     if (spot) entryOf(layout, part.part).at[part.unit.i] = spot;
   });
 }

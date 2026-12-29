@@ -2,6 +2,7 @@
 // Where each one stands is in design.design.kit (`at`, see ENGINE_API.md). place.js changes it.
 import * as E from '../../core/engine.js';
 import { rectOf } from '../studio/sizes.js';
+import { inZone, zones } from '../studio/ways.js';
 import { MODELS } from './model-table.js';
 
 const { tech } = E.LIBRARY;
@@ -54,11 +55,11 @@ export function clash(a, b) {
   const p = rectOf(a), q = rectOf(b);
   return Math.abs(p.x - q.x) < (p.w + q.w) / 2 - 0.02 && Math.abs(p.y - q.y) < (p.h + q.h) / 2 - 0.02;
 }
-// The same for a picture of the inside. Without items of your own it is the engine's suggestion, less what would stand in a library part.
+// The same for a picture of the inside. Without items of your own it is the engine's suggestion, less what would stand in a library part or in a way between decks.
 export function fittings(c) {
-  const layout = E.layout(c), own = layout.items.length > 0, parts = onDecks(layout).items;
+  const layout = E.layout(c), own = layout.items.length > 0, parts = onDecks(layout).items, taken = zones(layout);
   if (own) return { own, items: [...layout.items, ...parts] };
-  return { own, items: [...E.autoArrange(c).items.filter((i) => !parts.some((p) => clash(i, p))), ...parts] };
+  return { own, items: [...E.autoArrange(c).items.filter((i) => !parts.some((p) => clash(i, p)) && !inZone(taken, i, rectOf(i))), ...parts] };
 }
 
 // Words that fit on a floor plan, where a tank is half a metre wide.
