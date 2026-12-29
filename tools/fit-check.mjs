@@ -17,7 +17,8 @@ const SCREENS = {
   'build/studio-plan': [...BASE, ['part', '[data-leaf=lib-cruiser-1]', CLOSE], ['hidden', '[data-hide=M1]', '.panelfoot .btn'], ['measure', '[data-does=measure]', '[data-does=measure].on'], ['keys', '[data-help]', '.keysheet']],
   'build/studio-interior': [['arranged', '.splitbar [title^=Fills]', '.floor [role=button]'], ['item', '.floor [role=button]:not(.way,.part)', CLOSE], ['resized', '[aria-label="More: Size along"]', '.grip'], ['ladder', '[data-does=ladder]', '[data-does=ladder].on, .panel-right .notice'], ['stair', '[data-does=stair]', '[data-does=stair].on, .panel-right .notice'], ['elevator', '[data-does=lift]', '[data-does=lift].on, .panel-right .notice'], ['keys', '[data-help]', '.keysheet']],
   'build/studio-interior+decks': [['arranged', '.splitbar [title^=Fills]', '.floor .way'], ['way', '.floor .way', CLOSE], ['hand', '[data-does=ladder]', '.way.ghost'], ['stair', '[data-does=stair]', '.way.ghost'], ['placed', '.way.ghost', CLOSE], ['all', '.onpicture button:last-child', '.onpicture button:last-child[aria-pressed=true]'],
-    ['wall', '[data-does=wall]', '.part.wall.ghost'], ['door', '[data-does=door]', '.part.door.ghost'], ['away', '[data-does=door]', '[data-does=door]:not(.on)'], ['built', '.part.wall:not(.ghost)', '.panel-right [data-do=doorin]'], ['leaf', '.part.door:not(.gate,.ghost)', '.panel-right [data-do=swing]'], ['open', '[data-do=swing]', '[data-do=swing]'], ['gate', '.part.gate', '.panel-right select[aria-label=Type]']],
+    ['wall', '[data-does=wall]', '.part.wall.ghost'], ['door', '[data-does=door]', '.part.door.ghost'], ['away', '[data-does=door]', '[data-does=door]:not(.on)'], ['built', '.part.wall:not(.ghost)', '.panel-right [data-do=doorin]'], ['leaf', '.part.door:not(.gate,.ghost)', '.panel-right [data-do=swing]'], ['open', '[data-do=swing]', '[data-do=swing]'], ['gate', '.part.gate', '.panel-right select[aria-label=Type]'],
+    ['window', '[data-does=window]', '.part.window.ghost'], ['glass', '.part.window.ghost', '.part.window:not(.ghost)'], ['checks', CLOSE, '[data-check=private]'], ['fault', '[data-fault] button', CLOSE]],
   'build/studio-view': [BASE[0], ['cut', '[data-does=section]', '.sectionbar'], ['faced', '.sectionbar .btn', '.sectionbar'], ['views', '[data-menu=views]', '[data-view=iso]'], ['inside', '[data-leaf=lib-nors-0]', CLOSE], ['ondeck', '[data-do=deck]', '.floor .ring.on']],
   'build/library': [['part', '[data-part=acls]', '.parttile.on[data-part=acls]'], ['added', '.panelfoot .main', '.notice'], ['tall', '[data-part=hls]', '.parttile.on[data-part=hls]']],
   'build/loop': [['reactor', '[data-box=reactor]', '.loopbox.on[data-box=reactor]']],
@@ -58,7 +59,7 @@ const BASES = { empty: base('empty'), sample: base('good', { extra: 2 }, 'artemi
   BASES.fifteen = JSON.stringify({ file: E.saveData(c, '', ''), off: {} });
 }
 // Only for Interior: modules with two decks, a wall with two doors and a hatch at the connector.
-BASES.decks = base('good', { orient: 'lying', dia: 6, len: 8, extra: 1 }, null, [], [{ id: 'S1', t: 'panel', m: 'M1', dk: 0, x: 0.9, y: 2.58, x2: 0.9, y2: -2.58 }, { t: 'hinged', on: 'S1', at: 2.58 }, { t: 'curtain', on: 'S1', at: 1 }, { t: 'hatch', m: 'M1', link: 'M2' }]);
+BASES.decks = base('good', { orient: 'lying', dia: 6, len: 8, extra: 1 }, null, [], [{ id: 'S1', t: 'panel', m: 'M1', dk: 0, x: 0.9, y: 2.58, x2: 0.9, y2: -2.58 }, { t: 'hinged', on: 'S1', at: 2.58 }, { t: 'curtain', on: 'S1', at: 1 }, { t: 'hatch', m: 'M1', link: 'M2' }, { t: 'pane', x: 2.4, y: -2.6, up: 1.5 }]);
 const wanted = (kind, [w], screen) => (kind === 'decks') === screen.endsWith('+decks') && (kind !== 'fifteen' || (w > 860 && w < 1280 && screen === 'launch'));
 
 // Runs in the page. Returns what is wrong with it.

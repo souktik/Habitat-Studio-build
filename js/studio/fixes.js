@@ -1,4 +1,4 @@
-// Opens the place where a warning is put right. A fix is { fn } for a function under Systems, { key } for a part on the site plan, { second } for the module that needs a second way out, { room } for more room on the site plan, or { interior }.
+// Opens the place where a warning is put right. A fix is { fn } for a function under Systems, { key } for a part on the site plan, { second } for the module that needs a second way out, { room } for more room on the site plan, { interior }, or { deck: { m, dk, key } } for a place on a deck.
 import * as E from '../../core/engine.js';
 import { showInspector } from '../frame/workspace.js';
 import { cad } from './cad.js';
@@ -22,7 +22,7 @@ function onPlan(app, key) {
 }
 
 export function openFix(app, fix) {
-  if (fix.fn) { app.fn = fix.fn; app.go('build', 'systems'); } else if (fix.interior) { showOnDeck(app, null, 0, null); showInspector(true); } else if (fix.room) {
+  if (fix.fn) { app.fn = fix.fn; app.go('build', 'systems'); } else if (fix.deck) { showOnDeck(app, fix.deck.m, fix.deck.dk, fix.deck.key); showInspector(true); } else if (fix.interior) { showOnDeck(app, null, 0, null); showInspector(true); } else if (fix.room) {
     onPlan(app, null);
     setTimeout(() => { const add = document.querySelector('[data-menu=add]'); if (add && !add.disabled) add.click(); }); // more room is one more module; or make one bigger
   } else onPlan(app, fix.second ? secondWay(app.c) : fix.key);

@@ -62,6 +62,7 @@ const { audit } = await import(new URL('tools/smoke-audit.mjs', home));
 const { film } = await import(new URL('tools/smoke-film.mjs', home));
 const { ways, wayTools } = await import(new URL('tools/smoke-ways.mjs', home));
 const { walls, wallTools } = await import(new URL('tools/smoke-walls.mjs', home));
+const { windows, windowTools } = await import(new URL('tools/smoke-windows.mjs', home));
 const { checkModels } = await import(new URL('tools/smoke-models.mjs', home));
 const { checkScene } = await import(new URL('tools/smoke-scene.mjs', home));
 const { app } = await import(new URL('js/state.js', home));
@@ -172,6 +173,7 @@ where = 'ways between decks';
 try { await ways({ E, fail, sample, bases }); } catch (error) { fail(error); }
 where = 'walls and doors';
 try { await walls({ E, fail, sample, bases }); } catch (error) { fail(error); }
+try { await windows({ E, fail, sample, bases }); } catch (error) { fail(error); }
 
 // 2. The whole app: open every step and tab by pressing its button.
 where = 'app';
@@ -207,7 +209,7 @@ try {
       if (page.querySelector('.workspace')) await framed({ page, press, app, E, fail, settle, window, look });
       if (/^studio-(plan|view)$/.test(tab)) await cadTools({ page, press, app, E, fail, window });
       if (page.querySelector('[data-fn]')) await build.systems(page, press);
-      if (page.querySelector('.floor')) { const was = JSON.stringify(app.c); await wayTools({ page, app, E, fail, settle, window, sample, bases }); await wallTools({ page, app, E, fail, settle, window, sample, bases }); app.update((c) => Object.assign(c, JSON.parse(was))); await settle(); await build.interior(page, press); }
+      if (page.querySelector('.floor')) { const was = JSON.stringify(app.c); await wayTools({ page, app, E, fail, settle, window, sample, bases }); await wallTools({ page, app, E, fail, settle, window, sample, bases }); await windowTools({ page, app, E, fail, settle, window, sample, bases }); app.update((c) => Object.assign(c, JSON.parse(was))); await settle(); await build.interior(page, press); }
       if (page.querySelector('[data-part]')) await build.library(page, press);
       if (page.querySelector('[data-box]')) await build.loop(page, press);
     }

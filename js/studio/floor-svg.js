@@ -3,6 +3,7 @@ import * as E from '../../core/engine.js';
 import { s, clear } from '../dom.js';
 import { cad } from './cad.js';
 import { kindOf, standing } from '../library/units.js';
+import { outsideDoor } from './hull.js';
 import { ruler, spotsOf } from './ruler.js';
 import { keepInside, mostFor, problems, stretch } from './rooms.js';
 import { snap } from './shapes.js';
@@ -61,6 +62,15 @@ export function floorPlan(app, deck, ui, on) {
     const now = (i) => { const t = things.get(i.id); return t ? { ...t.item, x: t.x, y: t.y } : i; };
     const wrong = problems(app.c, all.map(now), [...made.live.map((p) => (isWay(p) ? fromItem(now(asItem(p))) : p)), ...(ghost ? [fromItem(now(ghost))] : [])]);
     things.forEach((t, id) => t.ring.setAttribute('class', 'ring' + (wrong.has(id) ? ' bad' : '') + (id === ui.sel ? ' on' : '')));
+  }
+
+  // The way out of the base, where it leaves this deck. It is fixed, so nothing can be done with it here.
+  function wayOut() {
+    const out = outsideDoor(layout, mod);
+    if (!out || out.dk !== dk) return null;
+    const { x, y, ux, uy } = out, up = Math.abs(ux) < 0.5, at = 0.06 + 9 * u;
+    return s('g', { class: 'wayout', transform: `translate(${n(x)} ${n(-y)})` }, s('title', null, 'The way out. Keep the floor in front of it free.'), s('path', { d: `M${n(-ux * 0.5)} ${n(uy * 0.5)}L${n(ux * 0.5)} ${n(-uy * 0.5)}` }),
+      s('text', { x: n(-uy * at), y: n(-ux * at), dy: n(3.5 * u), 'font-size': n(10 * u), transform: up ? `rotate(-90 ${n(-uy * at)} ${n(-ux * at)})` : null }, 'Way out'));
   }
 
   function background() {
@@ -145,7 +155,7 @@ export function floorPlan(app, deck, ui, on) {
       put(thing, item.x, item.y);
     });
     el.setAttribute('viewBox', [-width * u / 2, -height * u / 2, width * u, height * u].map(n).join(' '));
-    clear(el).append(...background(), pads, tops, high, rings, grips, tape.layer);
+    clear(el).append(...background(), wayOut() || '', pads, tops, high, rings, grips, tape.layer);
     el.classList.toggle('measuring', !!(on.measuring || on.adding));
     tape.draw();
     judge();

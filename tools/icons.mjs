@@ -8,8 +8,8 @@ const NAMES = ['atom', 'battery', 'circle-x', 'download', 'droplets', 'flame', '
   'panel-left', 'panel-right', 'pickaxe', 'plus', 'radiation', 'redo-2', 'rocket', 'rotate-ccw', 'rotate-cw', 'satellite-dish', 'sprout', 'sun', 'tag', 'trash-2', 'triangle-alert', 'undo-2', 'unfold-horizontal', 'x', 'zoom-in', 'zoom-out',
   'axis-3d', 'eye', 'eye-off', 'flip-horizontal-2', 'keyboard', 'magnet', 'ruler', 'slice',
   'arrow-left', 'arrow-right', 'clipboard-check', 'code-xml', 'file-braces', 'file-text', 'film', 'folder-open', 'image', 'pause', 'play', 'save', 'shield-alert', 'skip-back', 'stairs-arrow-up-right', 'elevator', 'brick-wall'];
-// Lucide has no ladder, so this one is drawn on the same 24 px grid with the same line.
-const OWN = { ladder: ['M8 2v20', 'M16 2v20', 'M8 6h8', 'M8 10h8', 'M8 14h8', 'M8 18h8'].map((d) => ['path', { d }]) };
+// Lucide has no ladder and no window of a room, so these are drawn on the same 24 px grid with the same line.
+const OWN = { ladder: ['M8 2v20', 'M16 2v20', 'M8 6h8', 'M8 10h8', 'M8 14h8', 'M8 18h8'].map((d) => ['path', { d }]), window: [['rect', { x: 4, y: 3, width: 16, height: 18, rx: 3 }], ['path', { d: 'M12 3v18' }], ['path', { d: 'M4 12h16' }]] };
 
 const from = new URL('../node_modules/lucide-static/', import.meta.url), { version } = JSON.parse(readFileSync(new URL('package.json', from), 'utf8'));
 const lines = NAMES.map((name) => {

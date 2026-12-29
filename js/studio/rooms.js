@@ -5,6 +5,7 @@ import { snap } from './shapes.js';
 import { standing } from '../library/units.js';
 import { overlap } from './polys.js';
 import { wallFaults } from './walls.js';
+import { windowFaults } from './windows.js';
 import { inZone, wayFaults, zones } from './ways.js';
 import { LEAST, alone, blocks, faults, fits, rectOf, setSize, sizeOf } from './sizes.js';
 
@@ -145,7 +146,7 @@ export function lostItems({ mods, items }) {
 // Id of an item, a library part or a part of the structure → what is wrong with it. `items` and `structure` replace the ones in the design, to look at a move before it is made.
 export function problems(c, items = standing(E.layout(c)), structure = E.layout(c).structure) {
   if (!c.design.design || !(items.length + structure.length)) return new Map();
-  const layout = { ...E.layout(c), structure }, taken = zones(layout), found = new Map([...wayFaults(layout), ...wallFaults(layout, taken)]);
+  const layout = { ...E.layout(c), structure }, taken = zones(layout), found = new Map([...wayFaults(layout), ...wallFaults(layout, taken), ...windowFaults(layout)]);
   const bad = items.length ? faults(c, items) : {}; // goes by place in the list
   const floors = new Map(layout.mods.map((m) => [m.id, E.floorOf(m)]));
   items.forEach((item, i) => {

@@ -1,6 +1,7 @@
 // What is wrong with the site plan, in plain words. The engine judges exits, landers and room; this file adds what only a drawing shows.
 import * as E from '../../core/engine.js';
 import { nameOf, find, onDecks } from '../library/units.js';
+import { livingWarnings } from './living.js';
 import { corners, crosses, equipment, gapBetween, overlaps } from './shapes.js';
 
 const LONG = 12, ROOM = 28.5; // metres of connector; m³ for each person, as on the Systems screen
@@ -40,5 +41,6 @@ export function check(c) {
   });
   if (loose.length) warn(names(loose, 'is', 'are') + ' not connected to anything.', { key: loose[0] });
   if (mobile && cover > 0) warn(`A mobile base cannot use soil cover, so the ${cover} cm chosen under Systems gives no protection.`, { fn: 'rad' });
+  warnings.push(...livingWarnings(c));
   return { exits: exitsOf(c), warnings };
 }

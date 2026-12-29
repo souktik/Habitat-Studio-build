@@ -4,7 +4,7 @@ Stairs, ladders, elevators, walls, doors and windows, so that the inside of a ha
 ## Stages
 - [x] 1. Moving between decks (pictures in docs/review/interior-1/)
 - [x] 2. Walls and doors (pictures in docs/review/interior-2/)
-- [ ] 3. Windows, checks and exports
+- [x] 3. Windows, checks and exports (pictures in docs/review/interior-3/)
 
 ## Rules for all stages
 - core/engine.js may be edited to store these parts and count their mass. They are in one list of the design, `structure`. design(), layoutBase(), editableLayout() and cleanDesign() each rebuild the layout from a fixed list of fields, so a new list goes into all four. Limits are set in cleanDesign() and tested in core/engine.test.mjs.

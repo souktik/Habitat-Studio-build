@@ -1,6 +1,7 @@
 // One pressure module, put together from its shell kit (SPEC, "3D models"). Stands on the ground at the origin, long side along X.
 import { BufferAttribute, Group, Quaternion, Vector3 } from 'three';
 import { MODELS } from '../library/model-table.js';
+import { addWindows, holesAt } from './windows.js';
 import { axisOf, box, flatten, model, part } from './models.js';
 import { PAINT, reach, strut, undercarriage } from './parts.js';
 
@@ -108,12 +109,12 @@ function legs(out, m, tops) {
   });
 }
 
-// keepClear: the side (1 or -1 in Z) that has a way out, where no window goes.
-function lying(m, keepClear, covered) {
+// keepClear: the side (1 or -1 in Z) that has a way out, where no window goes. bare: without the usual windows, because the module has windows of its own.
+function lying(m, keepClear, covered, bare) {
   const out = new Group(), inner = hull(m, covered), H = axisHeight(m), r = m.d / 2, { body, middle } = lengths(m), kit = kitOf(m);
   inner.position.y = H;
   out.add(inner);
-  const places = m.type === 'telescopic' ? [0] : [[0], [-0.2, 0.2], [-0.4, 0, 0.4]][Math.max(1, Math.min(3, Math.floor(m.len / 3.6))) - 1];
+  const places = bare ? [] : m.type === 'telescopic' ? [0] : [[0], [-0.2, 0.2], [-0.4, 0, 0.4]][Math.max(1, Math.min(3, Math.floor(m.len / 3.6))) - 1];
   const size = Math.min(m.d, 4.2), tilt = 0.25;
   places.forEach((x) => [1, -1].forEach((side) => {
     if (side === keepClear && x > -0.1) return;
@@ -134,7 +135,7 @@ function standOn(out, m) {
   legs(out, m, [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [new Vector3(c * r * 0.94, z0 + aft * 0.9 + 0.2, s * r * 0.94), new Vector3(c * (r + 1), 0.06, s * (r + 1))]; }));
 }
 
-function standing(m, covered) {
+function standing(m, covered, bare) {
   const out = new Group(), inner = hull(m, covered), z0 = foot(m), r = m.d / 2, { aft, body } = lengths(m), kit = kitOf(m), door = Math.min(m.d, 4.5), size = Math.min(m.d, 4.2);
   inner.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), new Vector3(0, 1, 0)));
   inner.position.y = z0 + m.len / 2;
@@ -142,7 +143,7 @@ function standing(m, covered) {
   const radius = (y) => radiusAt(m, (y - z0 - aft) / body - 0.5), low = z0 + aft, high = low + body;
   const hatchAt = Math.min(high - 0.3, Math.max(axisHeight(m) - 0.25, low + 0.17 * door));
   put(out, kit, 'hatch', [radius(hatchAt), hatchAt, 0], [door, door, door]);
-  for (let y = z0 + 1.7; y < z0 + m.len - 0.8; y += 2.7) {
+  for (let y = z0 + 1.7; !bare && y < z0 + m.len - 0.8; y += 2.7) {
     if (y < low + 0.3 || y > high - 0.3) continue;
     [0.8, 2.3, 3.98, 5.5].forEach((a) => put(out, kit, 'window', [Math.cos(a) * radius(y), y, Math.sin(a) * radius(y)], [size, size, size], [0, Math.PI / 2 - a, 0]));
   }
@@ -173,8 +174,15 @@ function ownShell(m) {
 
 const isKit = (kit) => !!(part(kit, 'body') || part(kit, 'bay'));
 
-// keepClear: see lying(). covered: soil will lie on it.
-export function shell(m, keepClear = 0, covered = false) {
+// keepClear: see lying(). covered: soil will lie on it. wins: { list (the windows that were placed in it), turn, soil }, see windows.js.
+export function shell(m, keepClear = 0, covered = false, wins = null) {
+  const own = !!wins && wins.list.length > 0, out = plain(m, keepClear, covered, own);
+  return own ? addWindows(out, m, holesOf(m, wins), middleOf(m)) : out;
+}
+// Height of the middle of the hull, and the windows that were placed in it as holes (windows.js).
+const middleOf = (m) => (m.o === 'standing' ? foot(m) + m.len / 2 : axisHeight(m));
+export const holesOf = (m, wins) => holesAt(m, wins, middleOf(m));
+function plain(m, keepClear, covered, own) {
   const mine = m.part && ownShell(m);
   if (mine) return mine;
   if (!isKit(kitOf(m))) { // no kit: a plain box of the right size
@@ -182,5 +190,5 @@ export function shell(m, keepClear = 0, covered = false) {
     out.position.y = lift(m);
     return m.mob ? new Group().add(out, undercarriage(long, m.d, lift(m))) : out;
   }
-  return flatten(m.o === 'standing' ? standing(m, covered) : lying(m, keepClear, covered));
+  return flatten(m.o === 'standing' ? standing(m, covered, own) : lying(m, keepClear, covered, own));
 }

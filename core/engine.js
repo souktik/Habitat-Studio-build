@@ -1086,7 +1086,7 @@ const INTS = [['sleep', 'Crew quarters', 2.1, 1.1, '#8FA0FF'], ['galley', 'Galle
 const RACKS = ['o2', 'co2', 'water', 'power', 'fire', 'store', 'crop'];
 const INT_OF = {};
 INTS.forEach((x) => { INT_OF[x[0]] = { id: x[0], name: x[1], w: x[2], h: x[3], color: x[4], rgb: [1, 3, 5].map((i) => parseInt(x[4].slice(i, i + 2), 16)) }; });
-// The interior structure. is: way (between decks), wall or door. Of a way: the usual size of the deck opening along and across (m), and least and most of each. Of a door: width and height. Of a wall: its thickness. kg: for each square metre. All masses are estimates.
+// The interior structure. is: way (between decks), wall, door or window (in the outer hull). Of a way: the usual size of the deck opening along and across (m), and least and most of each. Of a door or window: width and height. Of a wall: its thickness. kg: for each square metre. All masses are estimates.
 const STRUCTS = {
   ladder: { id: 'ladder', is: 'way', name: 'Ladder', w: 1.52, h: 1.02, low: [0.8, 0.8], high: [2.4, 1.6] },
   stair: { id: 'stair', is: 'way', name: 'Straight stair', w: 2.4, h: 1.02, low: [1.5, 0.8], high: [4, 1.6] },
@@ -1099,7 +1099,9 @@ const STRUCTS = {
   sliding: { id: 'sliding', is: 'door', name: 'Sliding door', w: 0.9, h: 2, low: [0.7, 1.2], high: [1.4, 2.1], kg: 17 },
   hatch: { id: 'hatch', is: 'door', name: 'Pressure hatch', w: 1.02, h: 1.52, low: [0.7, 1.2], high: [1.4, 2.1], kg: 60, seals: true },
   zip: { id: 'zip', is: 'door', name: 'Zip-up fabric door', w: 0.9, h: 1.9, low: [0.7, 1.2], high: [1.4, 2.1], kg: 2 },
-  curtain: { id: 'curtain', is: 'door', name: 'Curtain', w: 0.9, h: 2, low: [0.7, 1.2], high: [1.4, 2.1], kg: 1 }
+  curtain: { id: 'curtain', is: 'door', name: 'Curtain', w: 0.9, h: 2, low: [0.7, 1.2], high: [1.4, 2.1], kg: 1 },
+  round: { id: 'round', is: 'window', name: 'Round window', w: 0.51, h: 0.51, low: [0.2, 0.2], high: [1.2, 1.2], kg: 110 }, // several panes, frame and outer cover
+  pane: { id: 'pane', is: 'window', name: 'Rectangular window', w: 0.9, h: 0.6, low: [0.3, 0.3], high: [1.8, 1.4], kg: 110 }
 };
 const SHORTEST = 0.3; // metres of wall
 const KITFN = { air: 'air', water: 'water', o2: 'air', n2: 'shell', wtank: 'water', food: 'food', solar: 'power', battery: 'power', radiator: 'heat', fission: 'power', suit: 'exit', rover: 'isru', isru: 'isru' };
@@ -1274,10 +1276,11 @@ Object.assign(Component.prototype, {
   deckStep(m) { return m.o !== 'standing' && m.d >= 5.5 ? m.d * 0.4 : 2.7; },
   // Height of an interior wall: up to the deck above, or as high as a round hull lying on its side leaves room over most of the floor.
   wallHeight(m) { return +(Math.min(this.deckStep(m), m.o === 'standing' ? 9 : m.d * 0.84) - 0.15).toFixed(2); },
-  // Estimated mass (t) of one part. A way between decks: the way itself, and 5 kg for each metre of frame and guard rail round each opening. A door: its leaf, and 2 kg for each metre of frame. A wall: without the doors in it, which are in `all`.
+  // Estimated mass (t) of one part. A way between decks: the way itself, and 5 kg for each metre of frame and guard rail round each opening. A door: its leaf, and 2 kg for each metre of frame. A wall: without the doors in it, which are in `all`. A window: panes, frame and cover; the piece of hull that it replaces is not taken off.
   structMass(p, m, all) {
     const s = STRUCTS[p.t];
     if (s.is === 'door') return (s.kg * p.w * p.h + 2 * (p.w + 2 * p.h)) / 1000;
+    if (s.is === 'window') return s.kg * p.w * p.h * (p.t === 'round' ? Math.PI / 4 : 1) / 1000;
     if (s.is === 'wall') {
       const open = (all || []).filter((d) => d.on === p.id).reduce((t, d) => t + d.w * d.h, 0);
       return s.kg * Math.max(0, Math.hypot(p.x2 - p.x, p.y2 - p.y) * this.wallHeight(m) - open) / 1000;
@@ -1509,6 +1512,10 @@ Object.assign(Component.prototype, {
         return { part: Object.assign({ t: p.t, m: wall.part.m, dk: wall.part.dk, on: p.on, at: num(p.at, half, wall.len - half, wall.len / 2) }, size) };
       }
       if (!has(seen, p.m)) return null;
+      if (s.is === 'window') { // x and y: its place on the edge of the floor plan; up: from the floor to its middle
+        const w = num(p.w, s.low[0], s.high[0], s.w);
+        return { part: { t: p.t, m: p.m, dk: Math.round(num(p.dk, 0, 7, 0)), x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), up: num(p.up, 0.3, 2.4, 1.5), w: w, h: p.t === 'round' ? w : num(p.h, s.low[1], s.high[1], s.h) } };
+      }
       const dk = Math.round(num(p.dk, 0, 6, 0)), w = num(p.w, s.low[0], s.high[0], s.w);
       return { part: Object.assign({ t: p.t, m: p.m, dk: dk, x: num(p.x, -20, 20, 0), y: num(p.y, -20, 20, 0), r: turn, w: w, h: p.t === 'spiral' ? w : num(p.h, s.low[1], s.high[1], s.h) }, p.t === 'lift' ? { to: Math.round(num(p.to, dk + 1, 7, dk + 1)) } : {}) };
     }).filter(Boolean).map((x, k) => { x.id = 'S' + (k + 1); return x; }).map((x, k, all) => Object.assign({ id: x.id }, x.part, x.part.on !== undefined ? { on: all.find((w) => w.part.x2 !== undefined && w.old === x.part.on).id } : {}));

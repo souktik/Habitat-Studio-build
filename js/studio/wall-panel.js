@@ -8,6 +8,8 @@ import { partWords } from './wall-svg.js';
 import { isDoor, isWall, kindsOf, lengthOf, longest, partKind, swings } from './walls.js';
 import { tallest } from './walls-edit.js';
 import { OPENING } from './ways.js';
+import { handWindow } from './window-panel.js';
+import { isWindow } from './windows.js';
 
 const options = (what) => kindsOf(what).map((k) => [k.id, k.name]);
 const kilos = (t) => { const kg = t * 1000; return `${kg < 10 ? kg.toFixed(1) : Math.round(kg)} kg`; };
@@ -65,6 +67,7 @@ export function gatePanel({ mod, dk }, gate, door, why, act) {
 // While a wall or a door is in the hand: which kind it is.
 export function handPanel({ mod, dk }, t, act) {
   const wall = partKind({ t }).is === 'wall';
+  if (isWindow({ t })) return handWindow({ mod, dk }, t, act);
   return { name: 'Inspector', of: 'hand', body: [head(wall ? 'New wall' : 'New door', `${mod.id}, deck ${dk + 1}`, act.putAway),
     section('Kind', h('div', { class: 'kinds' }, choice(wall ? 'Kind of wall' : 'Kind of door', options(wall ? 'wall' : 'door'), t, act.inHand)),
       !wall && muted(t === 'hatch' ? 'It holds pressure.' : 'It holds no pressure. Only a pressure hatch does.')),

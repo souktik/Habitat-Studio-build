@@ -115,6 +115,9 @@
 .plan .part .land{fill:var(--select);fill-opacity:.5;stroke:var(--focus);stroke-width:1px;stroke-dasharray:4 3;pointer-events:none}
 .plan .part.gate :is(.jamb,.leaf,.frame){stroke:var(--focus)}
 .plan .part.ghost{opacity:.85;cursor:crosshair}
+.plan .wayout path{stroke:#D9533B;stroke-width:5px;vector-effect:non-scaling-stroke}
+.plan .wayout text{fill:var(--text);text-anchor:middle;font-weight:600}
+.plan .part .pane{fill:#BFE3FA;stroke:var(--focus);stroke-width:1.5px}
 .plan .name.to{fill:var(--focus)}
 .kinds .choice{flex-direction:column;align-items:stretch;height:auto}
 .kinds .choice button{min-height:var(--ctl);text-align:left;padding:0 10px}

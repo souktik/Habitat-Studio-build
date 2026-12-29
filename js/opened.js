@@ -35,19 +35,19 @@ function settings(b, design, add) {
   });
 }
 
-// Ways between decks, walls and doors.
-const PARTS = { way: 'Way between decks', wall: 'Wall', door: 'Door' }, WHERE = { x: 'place along', y: 'place across', x2: 'end along', y2: 'end across', at: 'place on its wall', r: 'quarter turns', dk: 'deck', to: 'highest deck' }, WHOLE = ['r', 'dk', 'to'];
+// Ways between decks, walls, doors and windows.
+const PARTS = { way: 'Way between decks', wall: 'Wall', door: 'Door', window: 'Window' }, WHERE = { up: 'height above the floor', x: 'place along', y: 'place across', x2: 'end along', y2: 'end across', at: 'place on its wall', r: 'quarter turns', dk: 'deck', to: 'highest deck' }, WHOLE = ['r', 'dk', 'to'];
 function structure(raw, got, add) {
   const walls = new Set(raw.filter((p) => p && Math.hypot(p.x2 - p.x, p.y2 - p.y) >= 0.3 && got.mods.some((m) => m.id === p.m)).map((p) => p.id)); // a door without its wall was left out
   pairs(raw, got.structure || [], (p, now) => p.t === now.t && (now.on ? p.link === undefined && walls.has(p.on) : p.m === now.m && p.link === now.link), (p, now, i) => {
     const kind = p && Object.hasOwn(E.STRUCTURE, p.t) ? E.STRUCTURE[p.t] : null, is = kind ? kind.is : 'way', name = `${PARTS[is]} ${i + 1}${kind ? `, ${kind.name.toLowerCase()}${p.m ? ` in ${cut(String(p.m))}` : ''}` : ''}`;
-    if (!now) { add(name, kind ? 'in the file' : say(p && p.t), 'left out', i >= LIMIT.structure ? `A base holds ${LIMIT.structure} ways, walls and doors at most.` : !kind ? 'This app has no such part.' : is === 'door' ? 'Its wall or connector is not in the base, or has a door already.' : is === 'wall' ? 'Its module is not in the base, or it is shorter than 0.3 m.' : 'Its module is not in the base.'); return; }
+    if (!now) { add(name, kind ? 'in the file' : say(p && p.t), 'left out', i >= LIMIT.structure ? `A base holds ${LIMIT.structure} ways, walls, doors and windows at most.` : !kind ? 'This app has no such part.' : is === 'door' ? 'Its wall or connector is not in the base, or has a door already.' : is === 'wall' ? 'Its module is not in the base, or it is shorter than 0.3 m.' : 'Its module is not in the base.'); return; }
     Object.entries(WHERE).forEach(([key, words]) => {
       const n = (v) => ((key === 'dk' || key === 'to') && isNumber(v) ? v + 1 : v);
       if (now[key] === undefined || (key === 'dk' && now.on) || same(p[key], now[key])) return;
       add(`${name}, ${words}`, say(n(p[key])), say(n(now[key])), isNumber(p[key]) && WHOLE.includes(key) && !Number.isInteger(p[key]) ? 'It has to be a whole number.' : range(n(p[key]), n(now[key])));
     });
-    [['w', is === 'door' ? 'width' : 'length of the opening'], ['h', is === 'door' ? 'height' : 'width of the opening']].forEach(([key, words]) => { if (now[key] !== undefined && !same(p[key], now[key])) add(`${name}, ${words}`, say(p[key], ' m'), say(now[key], ' m'), key === 'h' && p.t === 'spiral' ? 'The opening of a spiral stair is round.' : range(p[key], now[key])); });
+    [['w', is === 'door' || is === 'window' ? 'width' : 'length of the opening'], ['h', is === 'door' || is === 'window' ? 'height' : 'width of the opening']].forEach(([key, words]) => { if (now[key] !== undefined && !same(p[key], now[key])) add(`${name}, ${words}`, say(p[key], ' m'), say(now[key], ' m'), key === 'h' && p.t === 'spiral' ? 'The opening of a spiral stair is round.' : key === 'h' && p.t === 'round' ? 'A round window is as high as it is wide.' : range(p[key], now[key])); });
   });
 }
 

@@ -6,6 +6,7 @@ import { axisText, niceStep, placeMarks } from '../charts/graphs.js';
 import { shortName, textSize } from '../studio/floor-svg.js';
 import { problems } from '../studio/rooms.js';
 import { rectOf } from '../studio/sizes.js';
+import { partsOf } from './report-parts.js';
 import { TINT, cornerRadius, equipment, footLength, overlaps, viewOf, wheels } from '../studio/shapes.js';
 
 export const WIDE = 499; // the width of text on the page
@@ -87,8 +88,8 @@ export function siteDrawing(c) {
     outside.map((e) => e.label && name(e, (equipment(e).far || [0, equipment(e).h])[1] / 2 + 9 * u, 7.5, e.label, { fill: SOFT })), mods.map((m) => name(m, 3.5 * u, 10, m.id, BOLD))));
 }
 
-function floorPlan({ floor, items }, wrong, room, tall) {
-  const { L, W, r, round } = floor, k = Math.min(room / L, tall / W), u = 1 / k, thin = n(0.7 * u); // k: points in a metre
+function floorPlan(deck, wrong, room, tall) {
+  const { floor, items } = deck, { L, W, r, round } = floor, k = Math.min(room / L, tall / W), u = 1 / k, thin = n(0.7 * u); // k: points in a metre
   let grid = '';
   for (let x = Math.ceil(-L / 2); x < L / 2; x += 1) grid += `M${x} ${n(-W / 2)}v${n(W)}`;
   for (let y = Math.ceil(-W / 2); y < W / 2; y += 1) grid += `M${n(-L / 2)} ${y}h${n(L)}`;
@@ -103,11 +104,12 @@ function floorPlan({ floor, items }, wrong, room, tall) {
       el('rect', { x: n(-w / 2), y: n(-h / 2), width: n(w), height: n(h), rx: 0.08, fill: kind.color, 'fill-opacity': shelter ? 0.25 : 1, stroke: bad ? BAD : INK, 'stroke-width': n((bad ? 2.2 : 0.7) * u) }),
       size > 0 && write(0, at, size * u, words, { ...MIDDLE, transform: turned ? 'rotate(-90)' : null }));
   });
-  return el('svg', { viewBox: [-L / 2 - 2 * u, -W / 2 - 2 * u, L + 4 * u, W + 4 * u].map(n).join(' '), width: n(L * k + 4), height: n(W * k + 4) }, ground, things,
-    !items.length && write(0, -0.7, 9 * u, 'Empty deck', { ...MIDDLE, fill: SOFT }));
+  const built = partsOf(deck, wrong, u, PALE);
+  return el('svg', { viewBox: [-L / 2 - 2 * u, -W / 2 - 2 * u, L + 4 * u, W + 4 * u].map(n).join(' '), width: n(L * k + 4), height: n(W * k + 4) }, ground, built.under, things, built.over,
+    !items.length && !(deck.parts || []).length && write(0, -0.7, 9 * u, 'Empty deck', { ...MIDDLE, fill: SOFT }));
 }
 
-// One or two decks side by side: { title, floor, items }. Squares are 1 m.
+// One or two decks side by side: { title, floor, items, mod, dk, step, parts, gates, out (see report-parts.js) }. Squares are 1 m.
 export function deckPlans(c, decks) {
   const gap = 15, room = decks.length > 1 ? (WIDE - gap) / 2 : WIDE, tall = decks.length > 1 ? 130 : 250, wrong = problems(c);
   const high = Math.max(...decks.map(({ floor }) => floor.W * Math.min((room - 4) / floor.L, tall / floor.W)));
